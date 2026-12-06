@@ -343,3 +343,106 @@ fn a_voice_is_as_loud_as_its_gain_says() {
         assert!((ratio / 0.6).log10().abs() * 20.0 < 3.0, "{target}: {ratio}");
     }
 }
+
+/// A singer 30 cents sharp: with the tuning following him, the intervals between lead and voices
+/// (measured from the audio, no targets) are clean; on A440 they are 30 cents off. The check that
+/// would have caught round 1.
+#[test]
+fn voices_follow_the_singers_tuning() {
+    let sharp = 146.83 * 2f32.powf(30.0 / 1200.0);
+    let input = synth::held_vowel(SR, sharp, 2.0, VOWEL_A, 0.0).signal;
+    let go = |tuning: Tuning| {
+        let mut h = Harmonizer::new(SR, 2);
+        h.set_settings(Settings { lead: false, mix: 1.0, tuning, ..quiet() });
+        h.note_on(57, 127);
+        let o = run(&mut h, &input, 128);
+        let voice = o.voice[0][960..].to_vec();
+        let (lv, _) = analysis::harmony_check(&input[..voice.len()], &[voice], SR);
+        lv
+    };
+    let follow = go(Tuning::FollowSinger);
+    let a440 = go(Tuning::A440);
+    println!("follow {follow:?}\na440 {a440:?}");
+    assert!(follow.median_mistune < 4.0, "{follow:?}");
+    assert!((a440.median_mistune - 30.0).abs() < 5.0, "{a440:?}");
+}
+
+#[test]
+fn sounding_voices_form_no_seconds_and_no_doubles() {
+    let input = synth::held_vowel(SR, 164.81, 0.6, VOWEL_A, 0.0); // E3 = 52
+    let mut h = Harmonizer::new(SR, 8);
+    h.set_settings(Settings { max_sounding: 3, ..quiet() });
+    run(&mut h, &input.signal, 128);
+    // E4 and D#4 clash; G4 sits a minor third over E4; B3 comes twice.
+    h.set_notes(&[(64, 100), (63, 100), (59, 100), (67, 100), (59, 90)]);
+    let sounding: Vec<i32> = h.voices.iter().filter(|v| v.on && !v.muted).map(|v| v.pitch as i32).collect();
+    assert!(sounding.len() <= 3 && sounding.len() >= 2, "{sounding:?}");
+    for (i, a) in sounding.iter().enumerate() {
+        for b in &sounding[i + 1..] {
+            let d = a - b;
+            assert!(d != 0 && d.abs() > 2 && !matches!(d.rem_euclid(12), 1 | 11), "{sounding:?}");
+        }
+    }
+}
+
+#[test]
+fn correct_lead_pulls_the_lead_to_its_semitone_and_the_voices_follow() {
+    // D3 sung 30 cents sharp.
+    let sharp = 146.83 * 2f32.powf(30.0 / 1200.0);
+    let input = synth::held_vowel(SR, sharp, 2.0, VOWEL_A, 0.0).signal;
+    let s = Settings { tuning: Tuning::CorrectLead, correct_strength: 1.0, retune_ms: 40.0, ..quiet() };
+    // The lead alone (dry path only).
+    let mut h = Harmonizer::new(SR, 2);
+    h.set_settings(Settings { lead: true, mix: 0.0, ..s });
+    let lead = run(&mut h, &input, 128).l[960 + 24_000..].to_vec();
+    let before = analysis::singer_tuning(&track(&input[24_000..], SR, 0.01));
+    let after = analysis::singer_tuning(&track(&lead, SR, 0.01));
+    println!("before {:.1} c, after {:.1} c", before.offset_cents, after.offset_cents);
+    assert!((before.offset_cents - 30.0).abs() < 3.0);
+    assert!(after.offset_cents.abs() < 4.0, "{}", after.offset_cents);
+    // A voice a fifth up agrees with the corrected lead.
+    let mut h = Harmonizer::new(SR, 2);
+    h.set_settings(Settings { lead: false, mix: 1.0, ..s });
+    h.note_on(57, 127);
+    let voice = run(&mut h, &input, 128).voice[0][960 + 24_000..].to_vec();
+    let (lv, _) = analysis::harmony_check(&lead, &[voice], SR);
+    println!("{lv:?}");
+    assert!(lv.median_mistune < 4.0, "{lv:?}");
+}
+
+#[test]
+fn low_voices_sit_in_the_centre_and_high_ones_open_up() {
+    let input = synth::held_vowel(SR, 164.81, 0.5, VOWEL_A, 0.0);
+    let mut h = Harmonizer::new(SR, 8);
+    h.set_settings(Settings { lead: false, mix: 1.0, spread: 1.0, ..quiet() });
+    h.note_on(40, 127); // E2: centre
+    h.note_on(71, 127); // B4: to its side
+    run(&mut h, &input.signal, 128);
+    let low = h.voices.iter().find(|v| v.note == 40).unwrap().pan;
+    let high = h.voices.iter().find(|v| v.note == 71).unwrap().pan;
+    assert!((low.0 - low.1).abs() < 0.01, "{low:?}");
+    assert!((high.0 - high.1).abs() > 0.3, "{high:?}");
+}
+
+#[test]
+fn a_voice_shifted_down_keeps_its_fundamental() {
+    // A vowel sung at D4, sung by a voice at B2: its fundamental against its loudest harmonic
+    // should be close to the same vowel sung natively at B2 (without the low-body filter it is
+    // about 11 dB short).
+    let src = synth::held_vowel(SR, note_hz(62.0), 2.0, VOWEL_A, 0.0).signal;
+    let h1 = |low_body: f32| {
+        let mut h = Harmonizer::new(SR, 2);
+        h.set_settings(Settings { lead: false, mix: 1.0, low_body, ..quiet() });
+        h.note_on(47, 127);
+        let o = run(&mut h, &src, 128);
+        let lv = analysis::harmonic_levels_db(&o.l[48_000..90_000], SR, note_hz(47.0) as f64, 1200.0);
+        lv[0].1 - lv.iter().map(|x| x.1).fold(f64::MIN, f64::max)
+    };
+    let native = synth::held_vowel(SR, note_hz(47.0), 2.0, VOWEL_A, 0.0).signal;
+    let lv = analysis::harmonic_levels_db(&native[48_000..90_000], SR, note_hz(47.0) as f64, 1200.0);
+    let want = lv[0].1 - lv.iter().map(|x| x.1).fold(f64::MIN, f64::max);
+    let (off, on) = (h1(0.0), h1(1.0));
+    println!("H1 re. loudest: native {want:.1} dB, low body off {off:.1} dB, on {on:.1} dB");
+    assert!(want - off > 6.0);
+    assert!((want - on).abs() < 3.0);
+}

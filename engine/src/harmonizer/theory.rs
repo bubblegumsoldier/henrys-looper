@@ -282,7 +282,7 @@ pub fn voice_chord(pcs: &[u8], sung: u8, prev: &[u8], count: usize, range: (u8, 
     let hi = (sung as i32 + 12).min(range.1 as i32);
     let cands: Vec<i32> = (lo..=hi)
         .filter(|&n| pcs.contains(&((n.rem_euclid(12)) as u8)))
-        .filter(|&n| (n - sung as i32).abs() >= 2)
+        .filter(|&n| (n - sung as i32).abs() >= 3)
         .collect();
     if cands.is_empty() {
         return Vec::new();
@@ -309,7 +309,7 @@ pub fn voice_chord(pcs: &[u8], sung: u8, prev: &[u8], count: usize, range: (u8, 
         // Seconds between voices sound like a cluster.
         for w in set.windows(2) {
             if w[1] - w[0] <= 2 {
-                cost += 2.0;
+                cost += 8.0;
             }
         }
         // Voice leading against the previous voicing (sorted pairing).
@@ -348,7 +348,7 @@ pub fn voicing_fits(voicing: &[u8], pcs: &[u8], sung: u8) -> bool {
     !voicing.is_empty()
         && voicing.iter().all(|&n| {
             let d = (n as i32 - sung as i32).abs();
-            pcs.contains(&(n % 12)) && (2..=12).contains(&d)
+            pcs.contains(&(n % 12)) && (3..=12).contains(&d)
         })
 }
 

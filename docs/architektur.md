@@ -3042,7 +3042,7 @@ Mithör-Schaltern, 0,2 % aller Frames.
 **Nichts wird über Sitzungen hinweg gespeichert**: Ebenen leben nur im Speicher der laufenden
 Engine; ein Loop von vor dieser Änderung kann also nicht auftauchen.
 
-## 20. Vocal-Harmonizer: Kern und Offline-CLI (Runde 1)
+## 20. Vocal-Harmonizer: Kern und Offline-CLI (Runden 1 und 2)
 
 Eine gesungene Stimme wird auf die Tonhöhe jeder gehaltenen Taste kopiert (absolute Tonhöhe, kein
 Intervall); Text, Timing und Klangfarbe bleiben. Bis zu 16 Stimmen pro Instanz (`MAX_VOICES`), die
@@ -3054,7 +3054,9 @@ Plugin laufen kann:
 Harmonizer::new(sample_rate, max_voices)     alles wird hier allokiert
 set_settings(Settings)                       mix, lead, glide_ms, detune/drift_cents, timing_ms,
                                              expression, spread, unvoiced_gain, voice_gain,
-                                             velocity_curve, mapping (Absolute | NearLead)
+                                             velocity_curve, mapping (Absolute | NearLead),
+                                             tuning (FollowSinger | A440 | CorrectLead),
+                                             max_sounding, correct_strength, retune_ms, low_body
 note_on / note_off / set_notes / all_notes_off
 process(input_mono, out_l, out_r)
 process_with_midi(input, out_l, out_r, &[(offset, status, d1, d2)])   Block mit MIDI, framegenau
@@ -3080,15 +3082,35 @@ latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
 * **Stimmlose Laute** (s, t, Atem): wo kein Grundton erkannt wird, kopiert jede Stimme das
   Original zeitgleich mit 50 %-überlappenden Hann-Grains (exakte Rekonstruktion), leiser
   (`unvoiced_gain`, Standard 0,35). Weder verschoben noch verschluckt.
-* **Stimmen**: Glide im Log-Bereich, Velocity → Pegel (Standard Wurzelkurve), Stereo-Spreizung,
-  Humanisierung pro Stimme (feste Verstimmung, langsame Drift, kleine Verzögerung bis 12 ms),
-  `expression` kopiert Vibrato und Inflektion des Sängers (Abweichung vom 150-ms-Mittel, ±120 c).
-  `set_notes` führt Stimmen bei Akkordwechseln zur nächsten Note (Stimmführung statt Neuanschlag).
-* **Notenzuordnung** (`Mapping`): `Absolute` singt genau die gespielte Note; `NearLead` (Standard)
-  legt die Tonklasse in die Oktave nächst der gesungenen Note (leicht darüber) — einmal beim
-  Anschlag, danach bleibt die Oktave, solange die Taste gehalten wird (ein Orgelpunkt bleibt eine
-  ruhige Stimme). Die Lead-Note muss dafür ~30 ms stabil sein. Zwei Tasten auf derselben Zieltonhöhe
-  ergeben eine stumme Doppelung, die übernimmt, wenn die andere losgelassen wird.
+* **Stimmen**: Glide im Log-Bereich, Velocity → Pegel (Standard Wurzelkurve), Hüllkurve 12 ms
+  Attack / 50 ms Release, Humanisierung pro Stimme (Standard ±3 c Verstimmung, ±2 c Drift, bis 8 ms
+  Verzögerung). `expression` (Standard 1) kopiert Vibrato und Inflektion des Sängers (Abweichung
+  vom 150-ms-Mittel, ±120 c). `set_notes` führt Stimmen bei Akkordwechseln zur nächsten Note.
+  Panorama nach Lage: unter D3 Mitte (monophoner Bass), darüber zunehmend zur Seite der Stimme.
+* **Tieferer Körper** (`low_body`): PSOLA-Grains sind zwei Quellperioden lang; eine Oktave nach
+  unten verschoben fehlen der Stimme am neuen Grundton ~9 dB gegenüber demselben Vokal, dort
+  gesungen (gemessen: D4→B2 −10,9 dB, D4→E2 −16,3 dB, D4→G3 −4,8 dB). Ein Peaking-Filter auf dem
+  Grundton jeder Stimme, 8,6 dB pro Oktave Abwärtsverschiebung (max. 15 dB), holt das zurück
+  (danach −0,5 / −1,7 / −0,3 dB; Test `a_voice_shifted_down_keeps_its_fundamental`).
+* **Stimmung** (`Tuning`, Runde 2): Ein unbegleiteter Sänger liegt nie auf A440 — Sketch 124:
+  im Mittel +10,9 c, pro Ton Streuung Median 17,3 c, p90 37,2 c. Gleichstufige Stimmen dagegen
+  schweben hörbar (Runde 1: Lead-zu-Stimme-Verstimmung Median 21,5 c, 64 % über 15 c — das war
+  „alles verstimmt“). `FollowSinger` (Standard) verschiebt jede Stimme um die Abweichung des Leads
+  von seinem Halbton (pro Ton gemittelt, 30 ms geglättet), mit `expression` 1 auch um sein Vibrato:
+  Intervalle zum Lead stimmen dann (gehaltene Töne Median 4–5 c). `A440` für Singen zur Tastatur.
+  `CorrectLead` zieht den Lead selbst sanft zum Halbton (`correct_strength` 0,6, `retune_ms` 80,
+  eigene PSOLA-Stimme) und stimmt die Stimmen auf den korrigierten Lead.
+* **Notenzuordnung** (`Mapping`): `Absolute` (Standard seit Runde 2, wie Jacob Colliers Harmonizer:
+  die Stimmen singen die gespielte Lage) oder `NearLead`: Tonklasse in die Oktave nächst der
+  gesungenen Note, einmal beim Anschlag, solange die Taste gehalten wird (Orgelpunkt bleibt ruhig).
+  Gemessen an Sketch 124 erzeugt `NearLead` mehr Sekunden (kleine Sekunde/große Septime
+  Stimme–Stimme 0,8 % gegen 0,1 %).
+* **Auswahl** (`max_sounding`, Standard 3): Von den gehaltenen Tasten klingen höchstens so viele;
+  gewählt per Kosten über alle Teilmengen: Sekunde/kleine None zu Lead oder anderer Stimme,
+  Unisono, Verdopplung der Melodie-Tonklasse und Abstand vom Lead kosten; Orgelpunkte (> 1 s
+  gehalten) und schon klingende Stimmen werden bevorzugt, eine Stimme über und eine unter dem
+  Lead auch. Eine Stimme weniger kostet 5 — also fällt eine exakte Doppelung oder frische Sekunde
+  lieber weg.
 * **Echtzeit**: keine Allokation, kein Lock, kein Systemaufruf in `process`/`note_*`/`set_notes`/
   `set_settings` (Test `processing_does_not_allocate` mit dem zählenden Allokator wie in
   `rt_tests`). Alle Schleifen sind durch Konstanten der Samplerate begrenzt.
@@ -3102,8 +3124,16 @@ looper-engine harmonize <in.wav> --out <dir> [--start S] [--seconds D]
      | --accompaniment a.wav b.wav ... --bpm 96 [--beats-per-chord 4] [--offset-s X]
      | --auto [--key "D major"])
     [--voices N] [--mix --no-lead --glide-ms --detune-cents --drift-cents --timing-ms
-     --expression --spread --unvoiced-gain --voice-gain --velocity-curve]
+     --expression --spread --unvoiced-gain --voice-gain --velocity-curve --low-body]
+    [--tuning follow-singer|a440|correct-lead --correct-strength --retune-ms]
+    [--gain-db G] [--limit-db C] [--chords-as-tones]
 ```
+
+`--gain-db` setzt einen festen Pegel für alle Dateien (before.wav trägt den Lead dann mit demselben
+Pegel wie after.wav); `--limit-db` ist ein Offline-Look-ahead-Limiter pro Datei (der Report sagt,
+wie oft und wie tief). `--chords-as-tones` (nur `--midi`) schreibt zusätzlich den Lead mit den
+MIDI-Noten als leisen Orgelton bei A440, ohne Harmonizer, und die Töne allein — zum Abhören, ob
+Akkorde und Gesang überhaupt zusammenpassen.
 
 Schreibt `before.wav` (Eingang, auf den RMS von after pegelangeglichen), `after.wav`,
 `harmonies-only.wav` (24 Bit Stereo, Latenz kompensiert) und `report.txt`. Akkorde aus Namen,
@@ -3121,7 +3151,15 @@ verminderter Quinte) pro gesungener Note. Keine neuen Abhängigkeiten.
 * Formanten: liegen die Obertöne der verschobenen Stimme auf der LPC-Hüllkurve des Eingangs
   (Formanten behalten) oder auf der mitverschobenen (naives Resampling)? Synthetisch 4,5–5,2 dB
   gegen 7,7–9,3 dB; ein naiver Shift zeigt das Gegenteil.
-* Knackser: HF-Spitzen im Ausgang, die im Eingang zur selben Zeit fehlen; größter Sampleschritt.
+* Knackser: HF-Spitzen im Ausgang, die im Eingang zur selben Zeit (bis zur Humanisierungs-
+  Verzögerung später) fehlen; größter Sampleschritt.
+* Seit Runde 2, unabhängig von der eigenen Zieldefinition: **Sänger gegen das A440-Raster**
+  (Versatz, Streuung pro Ton, 5-s-Fenster) und **Intervall-Rauheit** Lead–Stimme, Lead gehalten
+  und Stimme–Stimme: Abstand jedes Intervalls vom nächsten Halbton (Median, p90, Anteil > 15 c)
+  und Anteil kleiner Sekunden/großer Septimen und Tritoni. Die Runde-1-Messung (jede Stimme
+  gegen ihr eigenes Ziel, 1,4 c) konnte das Problem nicht sehen: die Stimmen trafen ihr Ziel,
+  aber das Ziel passte nicht zum Sänger. Test `voices_follow_the_singers_tuning`.
+* Pegel jeder geschriebenen Datei: integrierte Lautheit nach BS.1770 und True Peak (4× überabgetastet).
 * CPU (`cli::bench`): ~0,2 µs pro Frame für Detektor + Marken, < 10 ns pro Stimme und Frame,
   8 Stimmen ≈ 1,4 % eines 128-Frame-Callbacks (Release, Apple Silicon).
 

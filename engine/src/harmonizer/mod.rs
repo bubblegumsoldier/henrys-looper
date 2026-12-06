@@ -82,6 +82,14 @@ const MAX_EXPRESSION_CENTS: f32 = 120.0;
 /// voiced segment ends there, even before the (lagging) detector says so.
 const MARK_MIN_CORR: f32 = 0.45;
 const MARK_HISTORY: usize = 512;
+/// Index of the lead's own PSOLA voice (used only under [`Tuning::CorrectLead`]).
+const LEAD: usize = usize::MAX;
+/// Low-body restoration (see `body_coeffs`).
+const BODY_DB_PER_OCTAVE: f64 = 8.6;
+const BODY_MAX_DB: f64 = 15.0;
+const BODY_Q: f64 = 1.2;
+/// Cost of sounding one voice less than `max_sounding` (see `rank_voices`).
+const MISSING_VOICE_COST: f32 = 5.0;
 /// Analyses (2.7 ms each) a sung note must hold before the note mapping uses it: ~30 ms.
 const LEAD_CONFIRM: u32 = 11;
 const HANN_TABLE: usize = 1024;
@@ -101,7 +109,11 @@ pub struct Settings {
     pub drift_cents: f32,
     /// Largest extra delay of a voice against the lead, ms (each voice gets its own share).
     pub timing_ms: f32,
-    /// How much of the singer's own vibrato and inflection the voices copy, 0..1.
+    /// How much of the singer's own vibrato and inflection (deviation from his ~150 ms average
+    /// pitch) the voices copy, 0..1. 1 by default: together with [`Tuning::FollowSinger`] the
+    /// voices then mirror every cent of the lead's movement around his note, which is what keeps
+    /// the intervals clean (measured on Sketch 124, held lead notes: median mistuning 4 c with 1,
+    /// 13.5 c with 0, 18.6 c on A440).
     pub expression: f32,
     /// Stereo width of the voices, 0 = all centre, 1 = hard left/right for the outermost.
     pub spread: f32,
@@ -114,6 +126,37 @@ pub struct Settings {
     pub velocity_curve: f32,
     /// How a played note becomes the pitch a voice sings.
     pub mapping: Mapping,
+    /// What the voices are tuned to.
+    pub tuning: Tuning,
+    /// Most voices sounding at once; further held notes are silent until one is released. Which
+    /// ones sound is chosen to avoid seconds against each other and the lead (see `rank_voices`).
+    pub max_sounding: usize,
+    /// [`Tuning::CorrectLead`]: share of the lead's deviation from its semitone that is removed,
+    /// 0..1, and how fast the correction follows (time constant, ms).
+    pub correct_strength: f32,
+    pub retune_ms: f32,
+    /// Restore the fundamental of voices shifted down, 0..1.5 (1 = the measured loss). PSOLA
+    /// grains are two source periods long, so a voice shifted down by an octave loses ~9 dB at
+    /// its new fundamental against the same vowel sung there; a peaking filter on the voice's
+    /// fundamental puts it back (see `body_coeffs`).
+    pub low_body: f32,
+}
+
+/// The tuning reference of the voices.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tuning {
+    /// Follow the singer: every voice is shifted by the lead's own deviation from its nearest
+    /// semitone (averaged over ~150 ms, so per note, not per vibrato cycle; ±50 cents). Intervals
+    /// against the lead are then exact even when the singer is 30 cents off - an unaccompanied
+    /// singer is never on A440, and equal-tempered voices against him beat audibly.
+    FollowSinger,
+    /// Equal temperament at A = 440 Hz, whatever the singer does (for singing to a keyboard).
+    A440,
+    /// Pitch-correct the lead itself towards its nearest semitone (A440 grid) by
+    /// [`Settings::correct_strength`] with [`Settings::retune_ms`], and tune the voices to the
+    /// corrected lead, so lead and harmonies agree exactly. Gentle by default: 60 % of the
+    /// deviation, retuned over 80 ms, so vibrato and slides survive (not the hard-tune effect).
+    CorrectLead,
 }
 
 /// How MIDI notes map to voice pitches.
@@ -134,15 +177,20 @@ impl Default for Settings {
             mix: 0.5,
             lead: true,
             glide_ms: 45.0,
-            detune_cents: 5.0,
-            drift_cents: 3.0,
-            timing_ms: 12.0,
-            expression: 0.8,
+            detune_cents: 3.0,
+            drift_cents: 2.0,
+            timing_ms: 8.0,
+            expression: 1.0,
             spread: 0.7,
             unvoiced_gain: 0.35,
             voice_gain: 0.6,
             velocity_curve: 0.5,
-            mapping: Mapping::NearLead,
+            mapping: Mapping::Absolute,
+            tuning: Tuning::FollowSinger,
+            max_sounding: 3,
+            correct_strength: 0.6,
+            retune_ms: 80.0,
+            low_body: 1.0,
         }
     }
 }
@@ -164,6 +212,11 @@ impl Settings {
             voice_gain: f(self.voice_gain, 0.0, 2.0, d.voice_gain),
             velocity_curve: f(self.velocity_curve, 0.0, 4.0, d.velocity_curve),
             mapping: self.mapping,
+            tuning: self.tuning,
+            max_sounding: self.max_sounding.clamp(1, MAX_VOICES),
+            correct_strength: f(self.correct_strength, 0.0, 1.0, d.correct_strength),
+            retune_ms: f(self.retune_ms, 0.0, 2000.0, d.retune_ms),
+            low_body: f(self.low_body, 0.0, 1.5, d.low_body),
         }
     }
 
@@ -191,13 +244,16 @@ struct Mark {
     /// log2 Hz of the detected pitch and of its slow average.
     lf: f32,
     lf_slow: f32,
+    /// The lead's nominal note (semitone, hysteresis) and its intonation against it, cents.
+    nominal: f32,
+    intonation: f32,
     seg: u32,
 }
 
 /// One analysis lookup result.
 #[derive(Clone, Copy)]
 enum Grain {
-    Voiced { pos: u64, period: f32, resid: f32 },
+    Voiced { pos: u64, period: f32, resid: f32, intonation: f32, deviation: f32 },
     Unvoiced,
 }
 
@@ -211,6 +267,38 @@ const DELAY: [f32; MAX_VOICES] = [
 const PAN: [f32; MAX_VOICES] = [
     -0.55, 0.55, -0.2, 0.2, -1.0, 1.0, -0.8, 0.8, -0.35, 0.35, -0.65, 0.65, -0.1, 0.1, -0.9, 0.9,
 ];
+
+/// Peaking filter (RBJ) on a voice's fundamental `f` for a downward shift by `ratio` (source
+/// f0 / target f0, i.e. synthesis period / source period). Measured on a synthetic vowel
+/// (D4 shifted to G3, B2, E2 against the vowel sung natively there) the fundamental is short by
+/// about 8.6 dB per octave of downward shift; the boost is that, up to 15 dB, times `amount`.
+fn body_coeffs(f: f64, ratio: f64, amount: f32, sr: f64) -> [f32; 5] {
+    let gain_db = (BODY_DB_PER_OCTAVE * ratio.max(1.0).log2()).min(BODY_MAX_DB) * amount as f64;
+    if gain_db < 0.1 {
+        return [1.0, 0.0, 0.0, 0.0, 0.0];
+    }
+    let a = 10f64.powf(gain_db / 40.0);
+    let w0 = std::f64::consts::TAU * f.min(0.45 * sr) / sr;
+    let alpha = w0.sin() / (2.0 * BODY_Q);
+    let c = w0.cos();
+    let a0 = 1.0 + alpha / a;
+    [
+        ((1.0 + alpha * a) / a0) as f32,
+        (-2.0 * c / a0) as f32,
+        ((1.0 - alpha * a) / a0) as f32,
+        (-2.0 * c / a0) as f32,
+        ((1.0 - alpha / a) / a0) as f32,
+    ]
+}
+
+/// Constant-power pan by register: voices below D3 stay in the centre (a mono low end), higher
+/// ones open up to the slot's side, fully from about E4.
+fn pan_of(slot: usize, pitch: u8, spread: f32) -> (f32, f32) {
+    let width = ((pitch as f32 - 50.0) / 14.0).clamp(0.0, 1.0);
+    let p = (PAN[slot] * spread * width).clamp(-1.0, 1.0);
+    let angle = (p + 1.0) * std::f32::consts::FRAC_PI_4;
+    (angle.cos(), angle.sin())
+}
 
 struct Voice {
     slot: usize,
@@ -234,9 +322,17 @@ struct Voice {
     detune: f32,
     drift_phase: [f32; 2],
     drift_rate: [f32; 2],
+    /// Current tuning offset (cents) and whether it has to be taken over without smoothing.
+    tune: f32,
+    tune_fresh: bool,
     pan: (f32, f32),
+    /// Low-body peaking filter on the voice's fundamental: b0 b1 b2 a1 a2, and its state.
+    body: [f32; 5],
+    body_z: [f32; 2],
     /// Order of the last note-on, for stealing.
     age: u64,
+    /// Sample count when the current note started (pedal tones are preferred when ranking).
+    started: u64,
 }
 
 impl Voice {
@@ -252,8 +348,13 @@ pub struct Tap {
     pub voice: [f32; MAX_VOICES],
     /// The pitch each voice is producing (Hz), 0 when silent, -1 in unvoiced passages.
     pub target_hz: [f32; MAX_VOICES],
-    /// Note each voice is assigned to (255 = none).
+    /// Pitch each sounding voice sings (255 = none).
     pub note: [u8; MAX_VOICES],
+    /// Cents the lead is currently pulled by [`Tuning::CorrectLead`] (0 otherwise).
+    pub lead_correction: f32,
+    /// The lead signal as it goes into the output, before the dry level (the delayed input, or
+    /// the corrected lead under [`Tuning::CorrectLead`]).
+    pub lead: f32,
 }
 
 pub struct Harmonizer {
@@ -276,6 +377,10 @@ pub struct Harmonizer {
     seg: u32,
     seg_open: bool,
     voices: Vec<Voice>,
+    /// The lead re-synthesised with its pitch corrected ([`Tuning::CorrectLead`]).
+    lead_voice: Voice,
+    /// Cents currently taken off the lead by the correction.
+    lead_correction: f32,
     hann: Vec<f32>,
     order: u64,
     /// Last note the detector heard (rounded) for [`LEAD_CONFIRM`] analyses in a row, kept
@@ -296,8 +401,7 @@ impl Harmonizer {
         let need = latency + ms(MAX_TIMING_MS) + 4 * h_max + 3 * max_period + 1024;
         let len = need.next_power_of_two();
         let acc_len = (4 * h_max + 64).next_power_of_two();
-        let voices = (0..max_voices.clamp(1, MAX_VOICES))
-            .map(|slot| Voice {
+        let make = |slot: usize| Voice {
                 slot,
                 note: 255,
                 pitch: 255,
@@ -316,10 +420,19 @@ impl Harmonizer {
                 detune: 0.0,
                 drift_phase: [slot as f32 * 0.37, slot as f32 * 0.71 + 0.2],
                 drift_rate: [0.17 + 0.031 * slot as f32, 0.29 + 0.023 * slot as f32],
+                tune: 0.0,
+                tune_fresh: true,
                 pan: (std::f32::consts::FRAC_1_SQRT_2, std::f32::consts::FRAC_1_SQRT_2),
+                body: [1.0, 0.0, 0.0, 0.0, 0.0],
+                body_z: [0.0; 2],
                 age: 0,
-            })
-            .collect();
+                started: 0,
+            };
+        let voices: Vec<Voice> = (0..max_voices.clamp(1, MAX_VOICES)).map(make).collect();
+        let mut lead_voice = make(0);
+        lead_voice.on = true;
+        lead_voice.gain = 1.0;
+        lead_voice.env = 1.0;
         let hann = (0..=HANN_TABLE)
             .map(|i| 0.5 * (1.0 + (std::f32::consts::PI * i as f32 / HANN_TABLE as f32).cos()))
             .collect();
@@ -342,6 +455,8 @@ impl Harmonizer {
             seg: 0,
             seg_open: false,
             voices,
+            lead_voice,
+            lead_correction: 0.0,
             hann,
             order: 0,
             lead_note: None,
@@ -380,9 +495,7 @@ impl Harmonizer {
         for v in &mut self.voices {
             v.delay = DELAY[v.slot] as f64 * s.timing_ms as f64 * 0.001 * sr;
             v.detune = DETUNE[v.slot] * s.detune_cents;
-            let p = (PAN[v.slot] * s.spread).clamp(-1.0, 1.0);
-            let angle = (p + 1.0) * std::f32::consts::FRAC_PI_4;
-            v.pan = (angle.cos(), angle.sin());
+            v.pan = pan_of(v.slot, v.pitch, s.spread);
             v.gain = s.voice_gain * (v.velocity as f32 / 127.0).powf(s.velocity_curve);
         }
     }
@@ -407,10 +520,14 @@ impl Harmonizer {
         self.seg_open = false;
         self.lead_note = None;
         self.lead_candidate = (255, 0);
+        self.lead_correction = 0.0;
+        self.lead_voice.acc.fill(0.0);
+        self.lead_voice.tgt.fill(0.0);
         for v in &mut self.voices {
             v.on = false;
             v.note = 255;
             v.env = 0.0;
+            v.body_z = [0.0; 2];
             v.acc.fill(0.0);
             v.tgt.fill(0.0);
             v.cur_target = 0.0;
@@ -450,13 +567,130 @@ impl Harmonizer {
                 oldest
             });
         self.start_voice(slot, note, velocity);
+        self.rank_voices();
     }
 
-    /// The pitch a played note is sung at, under the current mapping.
-    fn map_note(&self, note: u8) -> u8 {
-        match (self.s.mapping, self.lead_note) {
-            (Mapping::NearLead, Some(lead)) => theory::fold_to_lead(note, lead),
-            _ => note,
+    /// The pitch a played note is sung at, under the current mapping. Folded notes take the
+    /// octave nearest the lead (slightly above) that is not within a whole tone of a voice
+    /// already sounding; the folded one when every octave collides.
+    fn map_note(&self, note: u8, slot: usize) -> u8 {
+        let (Mapping::NearLead, Some(lead)) = (self.s.mapping, self.lead_note) else {
+            return note;
+        };
+        let folded = theory::fold_to_lead(note, lead) as i32;
+        let target = lead as i32 + 2;
+        let collides = |p: i32| {
+            self.voices
+                .iter()
+                .enumerate()
+                .any(|(i, v)| i != slot && v.on && !v.muted && (v.pitch as i32 - p).abs() <= 2 && v.pitch as i32 != p)
+        };
+        let mut best = folded;
+        let mut cost = i32::MAX;
+        for p in [folded, folded - 12, folded + 12] {
+            if !(0..=127).contains(&p) {
+                continue;
+            }
+            let c = (p - target).abs() + if collides(p) { 100 } else { 0 };
+            if c < cost {
+                cost = c;
+                best = p;
+            }
+        }
+        best as u8
+    }
+
+    /// Decide which held voices sound: at most `max_sounding`, chosen by a cost over every
+    /// subset: a second (1-2 semitones, or a minor ninth) against another chosen voice or the
+    /// lead, the same pitch twice, doubling the melody's pitch class, and distance from just
+    /// above the lead all cost; notes held for over a second (pedal tones) and voices already
+    /// sounding are preferred so the choice does not flicker. With two or more voices, one above
+    /// and one below the lead is preferred.
+    fn rank_voices(&mut self) {
+        let mut idx = [0usize; MAX_VOICES];
+        let mut n = 0;
+        for (i, v) in self.voices.iter().enumerate() {
+            if v.on {
+                idx[n] = i;
+                n += 1;
+            }
+        }
+        let k = self.s.max_sounding.min(n);
+        if n <= 1 {
+            for &i in &idx[..n] {
+                self.voices[i].muted = false;
+            }
+            return;
+        }
+        let lead = self.lead_note.map(|l| l as i32);
+        let now = self.n;
+        let sr = self.sr as u64;
+        let single = |v: &Voice| -> f32 {
+            let p = v.pitch as i32;
+            let mut c = 0.0;
+            if let Some(l) = lead {
+                let d = (p - l).abs();
+                if (p - l).rem_euclid(12) == 0 {
+                    c += 4.0;
+                } else if d <= 2 || (p - l).rem_euclid(12) == 1 || (p - l).rem_euclid(12) == 11 {
+                    c += 6.0;
+                }
+                c += 0.08 * (p - (l + 2)).abs() as f32;
+            }
+            if now.saturating_sub(v.started) > sr {
+                c -= 2.0;
+            }
+            if !v.muted {
+                c -= 0.5;
+            }
+            c
+        };
+        let mut best_mask = 0u32;
+        let mut best_cost = f32::MAX;
+        let limit = n.min(12);
+        for mask in 0u32..(1u32 << limit) {
+            let count = mask.count_ones() as usize;
+            if count == 0 || count > k {
+                continue;
+            }
+            // Fewer voices than allowed cost a little: an exact double or a fresh second
+            // against the lead is worse than one voice less.
+            let mut c = MISSING_VOICE_COST * (k - count) as f32;
+            let (mut above, mut below) = (false, false);
+            for a in 0..limit {
+                if mask & (1 << a) == 0 {
+                    continue;
+                }
+                let va = &self.voices[idx[a]];
+                c += single(va);
+                if let Some(l) = lead {
+                    above |= va.pitch as i32 > l;
+                    below |= (va.pitch as i32) < l;
+                }
+                for b in a + 1..limit {
+                    if mask & (1 << b) == 0 {
+                        continue;
+                    }
+                    let d = va.pitch as i32 - self.voices[idx[b]].pitch as i32;
+                    if d == 0 {
+                        c += 20.0;
+                    } else if d.abs() <= 2 || matches!(d.rem_euclid(12), 1 | 11) {
+                        c += 6.0;
+                    } else if d.rem_euclid(12) == 0 {
+                        c += 2.0;
+                    }
+                }
+            }
+            if k >= 2 && above && below {
+                c -= 1.0;
+            }
+            if c < best_cost {
+                best_cost = c;
+                best_mask = mask;
+            }
+        }
+        for a in 0..n {
+            self.voices[idx[a]].muted = a >= limit || best_mask & (1 << a) == 0;
         }
     }
 
@@ -469,18 +703,20 @@ impl Harmonizer {
         let pitch = if self.voices[slot].on && self.voices[slot].note == note {
             self.voices[slot].pitch
         } else {
-            self.map_note(note)
+            self.map_note(note, slot)
         };
-        let muted = self
-            .voices
-            .iter()
-            .enumerate()
-            .any(|(i, v)| i != slot && v.on && !v.muted && v.pitch == pitch);
+        let fresh_note = !(self.voices[slot].on && self.voices[slot].note == note);
         let v = &mut self.voices[slot];
         v.pitch = pitch;
-        v.muted = muted;
+        if fresh_note {
+            v.started = n;
+            v.muted = false;
+        }
         let lf = (note_hz(pitch as f32) as f64).log2();
         if !v.active() {
+            // Pan by register, set while the voice is silent so it never jumps audibly.
+            v.pan = pan_of(slot, pitch, self.s.spread);
+            v.tune_fresh = true;
             v.lf_cur = lf;
             v.next_synth = (n + h_max as u64 + 2) as f64;
         }
@@ -493,20 +729,16 @@ impl Harmonizer {
     }
 
     pub fn note_off(&mut self, note: u8) {
-        let mut freed = 255u8;
+        let mut any = false;
         for v in &mut self.voices {
             if v.on && v.note == note {
                 v.on = false;
-                if !v.muted {
-                    freed = v.pitch;
-                }
+                any = true;
             }
         }
-        // A silent double of that pitch takes over.
-        if freed != 255 {
-            if let Some(v) = self.voices.iter_mut().find(|v| v.on && v.muted && v.pitch == freed) {
-                v.muted = false;
-            }
+        // A silent note may take over.
+        if any {
+            self.rank_voices();
         }
     }
 
@@ -588,6 +820,7 @@ impl Harmonizer {
                 self.note_on(note, vel);
             }
         }
+        self.rank_voices();
     }
 
     // ---------------------------------------------------------------- audio
@@ -642,6 +875,8 @@ impl Harmonizer {
             voice: [0.0; MAX_VOICES],
             target_hz: [0.0; MAX_VOICES],
             note: [255; MAX_VOICES],
+            lead_correction: 0.0,
+            lead: 0.0,
         };
         let up = 1.0 - (-1.0 / (0.012 * self.sr as f32)).exp();
         let down = 1.0 - (-1.0 / (0.05 * self.sr as f32)).exp();
@@ -657,11 +892,22 @@ impl Harmonizer {
             }
             self.update_marks();
 
-            let lead = if i >= self.latency as u64 {
+            let lead = if self.s.tuning == Tuning::CorrectLead {
+                // The corrected lead, scheduled before the voices so they see its correction.
+                self.schedule(LEAD, i);
+                let v = &mut self.lead_voice;
+                let j = i as usize & (v.acc.len() - 1);
+                let y = v.acc[j];
+                v.acc[j] = 0.0;
+                v.tgt[j] = 0.0;
+                y
+            } else if i >= self.latency as u64 {
                 self.ring[(i - self.latency as u64) as usize & self.mask]
             } else {
                 0.0
             };
+            t.lead_correction = self.lead_correction;
+            t.lead = lead;
             let mut l = self.dry * lead;
             let mut r = l;
             for vi in 0..self.voices.len() {
@@ -684,7 +930,12 @@ impl Harmonizer {
                 let target = if v.on && !v.muted { v.gain } else { 0.0 };
                 let c = if target > v.env { up } else { down };
                 v.env = flush(v.env + (target - v.env) * c);
-                let y = y * v.env;
+                // Low body (a transposed direct form II biquad).
+                let b = v.body;
+                let yb = b[0] * y + v.body_z[0];
+                v.body_z[0] = flush(b[1] * y - b[3] * yb + v.body_z[1]);
+                v.body_z[1] = flush(b[2] * y - b[4] * yb);
+                let y = yb * v.env;
                 l += self.wet * y * v.pan.0;
                 r += self.wet * y * v.pan.1;
                 t.voice[vi] = y;
@@ -722,14 +973,20 @@ impl Harmonizer {
 
     fn push_mark(&mut self, pos: u64, period: f32) {
         let lf = (self.sr as f32 / period).log2();
-        let lf_slow = if self.mark_count > 0 && self.mark(self.mark_count - 1).seg == self.seg {
-            let prev = self.mark(self.mark_count - 1);
+        let midi = 69.0 + 12.0 * (lf - 440f32.log2());
+        let same_seg = self.mark_count > 0 && self.mark(self.mark_count - 1).seg == self.seg;
+        let prev = *self.mark(self.mark_count.max(1) - 1);
+        // A new note (more than 0.65 semitones from the nominal one) restarts the slow average,
+        // so a legato step does not drag the previous note's pitch into this one's intonation.
+        let (nominal, lf_slow) = if same_seg && (midi - prev.nominal).abs() <= 0.65 {
             let a = 1.0 - (-period / self.slow_tau).exp();
-            prev.lf_slow + (lf - prev.lf_slow) * a
+            (prev.nominal, prev.lf_slow + (lf - prev.lf_slow) * a)
         } else {
-            lf
+            (midi.round(), lf)
         };
-        let m = Mark { pos, period, lf, lf_slow, seg: self.seg };
+        let slow_midi = 69.0 + 12.0 * (lf_slow - 440f32.log2());
+        let intonation = ((slow_midi - nominal) * 100.0).clamp(-50.0, 50.0);
+        let m = Mark { pos, period, lf, lf_slow, nominal, intonation, seg: self.seg };
         self.marks[self.mark_count as usize % MARK_HISTORY] = m;
         self.mark_count += 1;
     }
@@ -874,7 +1131,9 @@ impl Harmonizer {
             let h = (c.period as u64).min(self.h_max as u64);
             if c.pos + h + 2 <= now {
                 let resid = (c.lf - c.lf_slow).clamp(-MAX_EXPRESSION_CENTS / 1200.0, MAX_EXPRESSION_CENTS / 1200.0);
-                return Grain::Voiced { pos: c.pos, period: c.period, resid };
+                let midi = 69.0 + 12.0 * (c.lf - 440f32.log2());
+                let deviation = ((midi - c.nominal) * 100.0).clamp(-50.0, 50.0);
+                return Grain::Voiced { pos: c.pos, period: c.period, resid, intonation: c.intonation, deviation };
             }
             if kk == oldest || self.mark(kk - 1).seg != c.seg || (t - self.mark(kk - 1).pos as f64) > 2.5 * c.period as f64 {
                 return Grain::Unvoiced;
@@ -909,23 +1168,46 @@ impl Harmonizer {
         let h_max = self.h_max as f64;
         let sr = self.sr as f64;
         let mut guard = 0;
-        while self.voices[vi].next_synth - h_max - 1.0 <= i as f64 && guard < 64 {
+        while self.vref(vi).next_synth - h_max - 1.0 <= i as f64 && guard < 64 {
             guard += 1;
-            let s = self.voices[vi].next_synth;
-            let t = s - self.latency as f64 - self.voices[vi].delay;
+            let s = self.vref(vi).next_synth;
+            let t = s - self.latency as f64 - self.vref(vi).delay;
             let grain = if t > 0.0 { self.lookup(t, i) } else { Grain::Unvoiced };
-            let v = &self.voices[vi];
+            let v = self.vref(vi);
             let am = v.acc.len() - 1;
             let i0 = s.floor();
             let frac = s - i0;
             let i0 = i0 as i64;
             match grain {
-                Grain::Voiced { pos, period, resid } => {
-                    // Pitch of this grain: glide, detune, drift, the singer's expression.
+                Grain::Voiced { pos, period, resid, intonation, deviation } => {
+                    // Pitch of this grain: glide, the singer's tuning, detune, drift, expression.
                     let drift = 0.6 * (std::f32::consts::TAU * v.drift_phase[0]).sin()
                         + 0.4 * (std::f32::consts::TAU * v.drift_phase[1]).sin();
-                    let cents = v.detune + self.s.drift_cents * drift;
-                    let lf = v.lf_cur + (cents / 1200.0) as f64 + (self.s.expression * resid) as f64;
+                    let tune_target = if self.s.tuning == Tuning::A440 { 0.0 } else { intonation };
+                    let tune = if v.tune_fresh {
+                        tune_target
+                    } else {
+                        v.tune + (tune_target - v.tune) * self.tune_coeff(sr / 2f64.powf(v.lf_cur))
+                    };
+                    self.vmut(vi).tune = tune;
+                    self.vmut(vi).tune_fresh = false;
+                    let v = self.vref(vi);
+                    let cents = tune + v.detune + self.s.drift_cents * drift;
+                    let harmony_lf = v.lf_cur + (cents / 1200.0) as f64 + (self.s.expression * resid) as f64;
+                    let lf = if vi == LEAD {
+                        // The lead (only under CorrectLead): its own pitch, minus a correction
+                        // that follows `strength` x its deviation from the semitone with the
+                        // retune time constant, one update per grain (one period).
+                        let k = self.coeff_ms(period as f64, self.s.retune_ms);
+                        let c = self.lead_correction + (self.s.correct_strength * deviation - self.lead_correction) * k;
+                        self.lead_correction = c;
+                        (sr / period as f64).log2() - (c / 1200.0) as f64
+                    } else if self.s.tuning == Tuning::CorrectLead {
+                        // The voices mirror the corrected lead.
+                        harmony_lf - (self.lead_correction / 1200.0) as f64
+                    } else {
+                        harmony_lf
+                    };
                     let f = 2f64.powf(lf).clamp(40.0, 2000.0);
                     let ps = sr / f;
                     let pa = period as f64;
@@ -946,10 +1228,14 @@ impl Harmonizer {
                         }
                         let src = pos as f64 + off;
                         let x = self.input_at(src);
-                        let v = &mut self.voices[vi];
+                        let v = self.vmut(vi);
                         v.acc[o as usize & am] += g * wgt * x;
                     }
-                    let v = &mut self.voices[vi];
+                    if vi != LEAD {
+                        let body = body_coeffs(f, ps / pa, self.s.low_body, sr);
+                        self.vmut(vi).body = body;
+                    }
+                    let v = self.vmut(vi);
                     v.tgt[(s.round() as u64) as usize & am] = f as f32;
                     self.advance(vi, ps);
                 }
@@ -957,7 +1243,7 @@ impl Harmonizer {
                     let h = self.h_u as f64;
                     let hi = self.h_u as i64;
                     let inv = 1.0 / h as f32;
-                    let g = self.s.unvoiced_gain;
+                    let g = if vi == LEAD { 1.0 } else { self.s.unvoiced_gain };
                     for k in -hi..=hi {
                         let o = i0 + k;
                         if o < i as i64 {
@@ -970,10 +1256,10 @@ impl Harmonizer {
                         }
                         let src = t + off;
                         let x = if src >= 0.0 { self.input_at(src) } else { 0.0 };
-                        let v = &mut self.voices[vi];
+                        let v = self.vmut(vi);
                         v.acc[o as usize & am] += g * wgt * x;
                     }
-                    let v = &mut self.voices[vi];
+                    let v = self.vmut(vi);
                     v.tgt[(s.round() as u64) as usize & am] = -1.0;
                     self.advance(vi, h);
                 }
@@ -982,10 +1268,34 @@ impl Harmonizer {
     }
 
     /// Move voice `vi`'s next synthesis mark on by `step` samples, gliding its pitch.
+    /// Smoothing of the tuning offset per grain of `step` samples: 30 ms time constant, so a
+    /// new note's intonation is taken over within a few periods without a step.
+    fn tune_coeff(&self, step: f64) -> f32 {
+        self.coeff_ms(step, 30.0)
+    }
+
+    /// One-pole coefficient for a step of `step` samples and a time constant of `ms`.
+    fn coeff_ms(&self, step: f64, ms: f32) -> f32 {
+        if ms <= 0.0 {
+            return 1.0;
+        }
+        (1.0 - (-step / (ms as f64 * 0.001 * self.sr as f64)).exp()) as f32
+    }
+
+    #[inline]
+    fn vref(&self, vi: usize) -> &Voice {
+        if vi == LEAD { &self.lead_voice } else { &self.voices[vi] }
+    }
+
+    #[inline]
+    fn vmut(&mut self, vi: usize) -> &mut Voice {
+        if vi == LEAD { &mut self.lead_voice } else { &mut self.voices[vi] }
+    }
+
     fn advance(&mut self, vi: usize, step: f64) {
         let tau = self.glide_coeff_tau;
         let sr = self.sr as f32;
-        let v = &mut self.voices[vi];
+        let v = self.vmut(vi);
         v.next_synth += step;
         if tau <= 0.0 {
             v.lf_cur = v.lf_tgt;

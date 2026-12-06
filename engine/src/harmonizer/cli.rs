@@ -23,7 +23,7 @@ use super::chroma;
 use super::smf;
 use super::theory::{self, Chord, Key};
 use super::wav;
-use super::{Harmonizer, MAX_VOICES, Mapping, Settings, Tap};
+use super::{Harmonizer, MAX_VOICES, Mapping, Settings, Tap, Tuning};
 
 #[derive(clap::Args, Debug, Clone)]
 pub struct HarmonizeOpts {
@@ -82,12 +82,32 @@ pub struct HarmonizeOpts {
     #[arg(long, default_value_t = 0.0, allow_negative_numbers = true)]
     pub midi_offset_s: f64,
 
-    /// How MIDI notes become voice pitches: near-lead (pitch class folded into the octave nearest
-    /// the sung note, kept while held) or absolute (exactly the played notes)
-    #[arg(long, default_value = "near-lead")]
+    /// How MIDI notes become voice pitches: absolute (exactly the played notes, the default: the
+    /// player's voicing) or near-lead (pitch class folded into the octave nearest the sung note,
+    /// kept while held)
+    #[arg(long, default_value = "absolute")]
     pub mapping: String,
 
-    /// Harmony voices for --chords, --accompaniment (default 3) and --auto (default 2)
+    /// Keep MIDI notes that are released just after the next chord starts (default: cut at the
+    /// chord change; holds longer than 0.5 s into the next chord, like a pedal, always stay)
+    #[arg(long)]
+    pub keep_legato: bool,
+
+    /// Tuning: follow-singer (voices mirror the lead's intonation), a440, or correct-lead (the
+    /// lead itself is pitch-corrected towards its semitone and the voices follow the result)
+    #[arg(long, default_value = "follow-singer")]
+    pub tuning: String,
+
+    /// correct-lead: share of the lead's deviation removed, 0..1
+    #[arg(long, default_value_t = Settings::default().correct_strength)]
+    pub correct_strength: f32,
+
+    /// correct-lead: retune time constant, ms (small = hard-tune effect)
+    #[arg(long, default_value_t = Settings::default().retune_ms)]
+    pub retune_ms: f32,
+
+    /// Harmony voices sounding at once: voicing size for --chords/--accompaniment (default 3)
+    /// and --auto (default 2); most held MIDI notes sounding for --midi (default 3)
     #[arg(long)]
     pub voices: Option<usize>,
 
@@ -130,6 +150,25 @@ pub struct HarmonizeOpts {
     /// Velocity to gain exponent: 0 ignores velocity, 1 is linear, 0.5 (default) is gentle
     #[arg(long, default_value_t = Settings::default().velocity_curve)]
     pub velocity_curve: f32,
+
+    /// Restore the fundamental of voices shifted down (0 off, 1 the measured loss, up to 1.5)
+    #[arg(long, default_value_t = Settings::default().low_body)]
+    pub low_body: f32,
+
+    /// Fixed output gain in dB for all files instead of the automatic peak/RMS scaling.
+    /// before.wav then carries the lead at the same gain as in after.wav.
+    #[arg(long)]
+    pub gain_db: Option<f32>,
+
+    /// Peak limiter on every written file (after --gain-db): ceiling in dBFS, e.g. -1.5. Offline,
+    /// look-ahead, 80 ms release; the report says how much and how often it had to pull down
+    #[arg(long)]
+    pub limit_db: Option<f32>,
+
+    /// With --midi: also write chords-as-tones.wav, the lead plus the MIDI notes as a soft
+    /// organ tone at A440 (no harmonizer), to check the chords against the singing
+    #[arg(long)]
+    pub chords_as_tones: bool,
 }
 
 /// What the chord source asks the voices to do at a time (seconds in the input file).
@@ -193,6 +232,8 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     // Chord source -> actions.
     let mut chords_timeline: Vec<(f64, f64, Option<Chord>)> = Vec::new();
     let mut actions: Vec<(f64, Action)> = Vec::new();
+    // MIDI notes as given (start, end, note), for --chords-as-tones.
+    let mut tone_notes: Vec<(f64, f64, u8)> = Vec::new();
     let mut settings = Settings {
         mix: o.mix,
         lead: !o.no_lead,
@@ -205,6 +246,7 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
         unvoiced_gain: o.unvoiced_gain,
         voice_gain: o.voice_gain,
         velocity_curve: o.velocity_curve,
+        low_body: o.low_body,
         mapping: Mapping::Absolute,
         ..Settings::default()
     };
@@ -212,17 +254,21 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     if let Some(midi) = &o.midi {
         let bytes = std::fs::read(midi).map_err(|e| format!("{}: {e}", midi.display()))?;
         let ev = smf::read_notes(&bytes).map_err(|e| format!("{}: {e}", midi.display()))?;
-        let held = smf::held_notes(&ev, total_s);
+        let raw = smf::held_notes(&ev, total_s);
+        let held = if o.keep_legato { raw.clone() } else { smf::trim_legato(&raw, 0.5) };
+        let trimmed = raw.iter().zip(&held).filter(|(a, b)| a.end != b.end).count();
+        tone_notes = raw.iter().map(|h| (h.start + o.midi_offset_s, h.end + o.midi_offset_s, h.note)).collect();
         source = format!(
-            "MIDI {} ({} notes), mapping {}",
+            "MIDI {} ({} notes, {} legato overlaps into the next chord cut), mapping {}",
             midi.display(),
             held.len(),
+            trimmed,
             if mapping == Mapping::NearLead { "near-lead" } else { "absolute" }
         );
         settings.mapping = mapping;
-        for e in &ev {
-            let t = e.seconds + o.midi_offset_s;
-            actions.push((t, if e.velocity > 0 { Action::On(e.note, e.velocity) } else { Action::Off(e.note) }));
+        for h in &held {
+            actions.push((h.start + o.midi_offset_s, Action::On(h.note, h.velocity)));
+            actions.push((h.end + o.midi_offset_s, Action::Off(h.note)));
         }
         // Chord names for the report: per chord slot (or per change of the held set).
         chords_timeline = midi_chords(&held, o.midi_offset_s, end);
@@ -294,6 +340,16 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     actions.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap());
 
     // ---------------------------------------------------------------- render
+    let tuning = match o.tuning.as_str() {
+        "follow-singer" | "follow" => Tuning::FollowSinger,
+        "a440" | "A440" => Tuning::A440,
+        "correct-lead" | "correct" => Tuning::CorrectLead,
+        t => return Err(format!("unknown --tuning '{t}' (follow-singer, a440 or correct-lead)")),
+    };
+    settings.tuning = tuning;
+    settings.correct_strength = o.correct_strength;
+    settings.retune_ms = o.retune_ms;
+    settings.max_sounding = o.voices.unwrap_or(if o.auto { 2 } else { 3 }).clamp(1, MAX_VOICES);
     let mut h = Harmonizer::new(sr, MAX_VOICES.min(8));
     h.set_settings(Settings { lead: false, mix: 1.0, ..settings });
     let lat = h.latency_frames() as usize;
@@ -301,8 +357,8 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     let s = settings.clamped();
     let _ = writeln!(
         report,
-        "Settings: mix {} lead {} glide {} ms, detune ±{} c, drift ±{} c, timing ≤{} ms, expression {}, spread {}, unvoiced {}, voice gain {}, velocity curve {}",
-        s.mix, s.lead, s.glide_ms, s.detune_cents, s.drift_cents, s.timing_ms, s.expression, s.spread, s.unvoiced_gain, s.voice_gain, s.velocity_curve
+        "Settings: mix {} lead {} glide {} ms, detune ±{} c, drift ±{} c, timing ≤{} ms, expression {}, spread {}, unvoiced {}, voice gain {}, velocity curve {}, low body {}, tuning {:?}, at most {} voices sounding",
+        s.mix, s.lead, s.glide_ms, s.detune_cents, s.drift_cents, s.timing_ms, s.expression, s.spread, s.unvoiced_gain, s.voice_gain, s.velocity_curve, s.low_body, s.tuning, s.max_sounding
     );
 
     let from = ((start - PRE_ROLL_S).max(0.0) * sr as f64) as usize;
@@ -320,6 +376,8 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     let mut harm_r = vec![0.0f32; n];
     let mut voice_out = vec![vec![0.0f32; n]; nv];
     let mut voice_tgt = vec![vec![0.0f32; n]; nv];
+    let mut lead_out = vec![0.0f32; n];
+    let mut lead_corr = vec![0.0f32; n];
     let mut next = 0;
     let mut pos = 0;
     let mut busy = std::time::Duration::ZERO;
@@ -349,6 +407,8 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
                 voice_out[v][base + k] = t.voice[v];
                 voice_tgt[v][base + k] = t.target_hz[v];
             }
+            lead_out[base + k] = t.lead;
+            lead_corr[base + k] = t.lead_correction;
             if t.note != cur_set {
                 cur_set = t.note;
                 let mut v: Vec<u8> = t.note.iter().copied().filter(|&n| n != 255).collect();
@@ -369,19 +429,55 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     let hl = cut(&harm_l);
     let hr = cut(&harm_r);
     let dry_in: Vec<f32> = vocal[first..last].to_vec();
+    // The lead as heard: the input, or the harmonizer's corrected lead.
+    let lead_heard: Vec<f32> = if s.tuning == Tuning::CorrectLead { cut(&lead_out) } else { dry_in.clone() };
     let (dry_gain, _) = s.gains();
-    let al: Vec<f32> = hl.iter().zip(&dry_in).map(|(h, d)| h + dry_gain * d).collect();
-    let ar: Vec<f32> = hr.iter().zip(&dry_in).map(|(h, d)| h + dry_gain * d).collect();
+    let al: Vec<f32> = hl.iter().zip(&lead_heard).map(|(h, d)| h + dry_gain * d).collect();
+    let ar: Vec<f32> = hr.iter().zip(&lead_heard).map(|(h, d)| h + dry_gain * d).collect();
     let peak = al.iter().chain(&ar).chain(&hl).chain(&hr).fold(0.0f32, |m, v| m.max(v.abs()));
-    let g = if peak > 0.89 { 0.89 / peak } else { 1.0 };
-    let after_rms = analysis::rms(&al.iter().zip(&ar).map(|(a, b)| 0.5 * (a + b)).collect::<Vec<_>>()) * g;
     let in_rms = analysis::rms(&dry_in);
     let in_peak = dry_in.iter().fold(0.0f32, |m, v| m.max(v.abs()));
-    let gb = if in_rms > 0.0 { (after_rms / in_rms).min(0.89 / in_peak.max(1e-9)) } else { 1.0 };
+    let (g, gb) = if let Some(db) = o.gain_db {
+        let g = 10f32.powf(db / 20.0);
+        (g, g * dry_gain)
+    } else {
+        let g = if peak > 0.89 { 0.89 / peak } else { 1.0 };
+        let after_rms = analysis::rms(&al.iter().zip(&ar).map(|(a, b)| 0.5 * (a + b)).collect::<Vec<_>>()) * g;
+        (g, if in_rms > 0.0 { (after_rms / in_rms).min(0.89 / in_peak.max(1e-9)) } else { 1.0 })
+    };
     let scale = |x: &[f32], g: f32| x.iter().map(|v| v * g).collect::<Vec<f32>>();
-    wav::write(&o.out.join("before.wav"), 2, sr, &wav::interleave(&scale(&dry_in, gb), &scale(&dry_in, gb)))?;
-    wav::write(&o.out.join("after.wav"), 2, sr, &wav::interleave(&scale(&al, g), &scale(&ar, g)))?;
-    wav::write(&o.out.join("harmonies-only.wav"), 2, sr, &wav::interleave(&scale(&hl, g), &scale(&hr, g)))?;
+    let mut files: Vec<(&str, Vec<f32>, Vec<f32>)> = vec![
+        ("before.wav", scale(&dry_in, gb), scale(&dry_in, gb)),
+        ("after.wav", scale(&al, g), scale(&ar, g)),
+        ("harmonies-only.wav", scale(&hl, g), scale(&hr, g)),
+    ];
+    if o.chords_as_tones && !tone_notes.is_empty() {
+        let tones = organ_tones(&tone_notes, start, last - first, sr);
+        // The tones sit about 6 dB under the lead's level.
+        let t_rms = analysis::rms(&tones).max(1e-9);
+        let k = 0.5 * in_rms / t_rms;
+        let mix: Vec<f32> = dry_in.iter().zip(&tones).map(|(d, t)| gb * (d + k * t)).collect();
+        files.push(("chords-as-tones.wav", mix.clone(), mix));
+        let only: Vec<f32> = tones.iter().map(|t| gb * k * t).collect();
+        files.push(("chord-tones-only.wav", only.clone(), only));
+    }
+    let _ = writeln!(report, "Files:    (integrated loudness BS.1770, true peak 4x oversampled, max of both channels)");
+    for (name, l, r) in &mut files {
+        let limited = match o.limit_db {
+            Some(db) => {
+                let (most, share) = limit(l, r, db, sr);
+                if share > 0.0 {
+                    format!(", limiter up to {most:.1} dB, on {:.1} % of the time", 100.0 * share)
+                } else {
+                    ", limiter idle".to_string()
+                }
+            }
+            None => String::new(),
+        };
+        wav::write(&o.out.join(&*name), 2, sr, &wav::interleave(l, r))?;
+        let tp = analysis::true_peak_db(l).max(analysis::true_peak_db(r));
+        let _ = writeln!(report, "          {name:<22} {:6.1} LUFS, true peak {tp:+.1} dBTP{limited}", analysis::lufs(l, r, sr));
+    }
     let _ = writeln!(
         report,
         "Levels:   lead RMS {:.1} dBFS, harmonies RMS {:.1} dBFS (before the scaling below)",
@@ -459,7 +555,60 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
         "Pitch, all voices: {} frames, median |err| {:.1} c, p90 {:.1} c, within ±10 c {:.0} %, ±25 c {:.0} %, >300 c: {}",
         acc.frames, acc.median_abs_cents, acc.p90_abs_cents, acc.within_10 * 100.0, acc.within_25 * 100.0, acc.gross
     );
-    let _ = writeln!(report, "  (output pitch measured by YIN on each voice alone, against the pitch the voice aimed for:\n   note + detune + drift + copied expression; frames with a steady voiced target only)");
+    let _ = writeln!(report, "  (output pitch measured by YIN on each voice alone, against the pitch the voice aimed for:\n   note + tuning + detune + drift + copied expression; frames with a steady voiced target only.\n   This says the shifter hits its target - NOT that the result is in tune; see the next lines)");
+
+    // Target-independent checks: the singer against the grid, and the intervals as sounding.
+    let tun = analysis::singer_tuning(&analysis::track(&dry_in, sr, 0.01));
+    let _ = writeln!(
+        report,
+        "Singer vs A440 grid (this excerpt): offset {:+.1} c, per-note spread median {:.1} c, p90 {:.1} c ({} steady frames)",
+        tun.offset_cents, tun.median_spread, tun.p90_spread, tun.frames
+    );
+    let wins: Vec<String> = tun.windows.iter().map(|(t, c, _)| format!("{:.0}s {c:+.0}", t + start)).collect();
+    if !wins.is_empty() {
+        let _ = writeln!(report, "  per 5 s: {}", wins.join(", "));
+    }
+    let voices_cut: Vec<Vec<f32>> = (0..nv)
+        .map(|v| cut(&voice_out[v]))
+        .filter(|v| v.iter().any(|s| *s != 0.0))
+        .collect();
+    let (lv, vv, ls) = analysis::harmony_check_steady(&lead_heard, &voices_cut, sr);
+    if s.tuning == Tuning::CorrectLead {
+        // How far the lead was moved, over its voiced frames.
+        let corr = cut(&lead_corr);
+        let mut moved: Vec<f32> = analysis::track(&dry_in, sr, 0.01)
+            .iter()
+            .filter(|f| f.hz > 0.0)
+            .filter_map(|f| corr.get((f.time * sr as f64) as usize).map(|c| c.abs()))
+            .collect();
+        moved.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        if !moved.is_empty() {
+            let _ = writeln!(
+                report,
+                "Lead correction: moved by median {:.1} c, p90 {:.1} c, max {:.1} c over {} voiced frames (strength {}, retune {} ms)",
+                moved[moved.len() / 2],
+                moved[moved.len() * 9 / 10],
+                moved[moved.len() - 1],
+                moved.len(),
+                s.correct_strength,
+                s.retune_ms
+            );
+        }
+        let ct = analysis::singer_tuning(&analysis::track(&lead_heard, sr, 0.01));
+        let _ = writeln!(
+            report,
+            "Corrected lead vs A440 grid: offset {:+.1} c, per-note spread median {:.1} c, p90 {:.1} c",
+            ct.offset_cents, ct.median_spread, ct.p90_spread
+        );
+    }
+    for (name, st) in [("lead vs voice ", lv), ("lead held    ", ls), ("voice vs voice", vv)] {
+        let _ = writeln!(
+            report,
+            "Harmony, {name}: {} pairs, mistuning (|interval - nearest semitone|) median {:.1} c, p90 {:.1} c, >15 c {:.0} %; minor 2nd/major 7th {:.1} %, tritone {:.1} %",
+            st.pairs, st.median_mistune, st.p90_mistune, st.over_15c * 100.0, st.seconds_sevenths * 100.0, st.tritones * 100.0
+        );
+    }
+    let _ = writeln!(report, "  (pitches measured from the audio of the lead and of each voice; no targets involved)");
 
     // Formants: per steady frame, do the voice's harmonics sit on the input's envelope?
     let (mut kept, mut moved, mut nfit) = (0.0, 0.0, 0usize);
@@ -509,7 +658,7 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
         report,
         "Clicks:   2 ms frames >10x their 200 ms neighbourhood in HF energy: input {sp_in} (worst {w_in:.0}x), harmonies L {sp_h} (worst {w_h:.0}x), after L {sp_a} (worst {w_a:.0}x)"
     );
-    let fresh = analysis::new_spikes(&hl, &dry_in, sr);
+    let fresh = analysis::new_spikes(&hl, &dry_in, sr, s.timing_ms as f64 * 0.001);
     let listed: Vec<String> = fresh.iter().take(20).map(|t| format!("{:.2}", t + start)).collect();
     let _ = writeln!(
         report,
@@ -583,6 +732,74 @@ fn auto_actions(notes: &[NoteSeg], key: &Key, count: usize) -> Vec<(f64, Action)
         if v != prev {
             out.push((n.start, Action::Set(v.clone())));
             prev = v;
+        }
+    }
+    out
+}
+
+/// Offline look-ahead peak limiter, stereo-linked, in place: the gain never lets a sample past
+/// `ceiling_db` minus 0.8 dB (room for inter-sample peaks), ramps down over ~1.5 ms before a peak
+/// and recovers with an 80 ms time constant. Returns the deepest reduction (dB) and the share of
+/// frames that were reduced by more than 0.1 dB.
+fn limit(l: &mut [f32], r: &mut [f32], ceiling_db: f32, sr: u32) -> (f32, f64) {
+    let n = l.len().min(r.len());
+    let c = 10f32.powf((ceiling_db - 0.8) / 20.0);
+    let mut g: Vec<f32> = (0..n).map(|i| (c / l[i].abs().max(r[i].abs()).max(1e-9)).min(1.0)).collect();
+    // Hold each reduction over +-1 ms so the ramps below have room.
+    let hold = (0.001 * sr as f64) as usize;
+    let mut held = g.clone();
+    let mut dq: std::collections::VecDeque<usize> = std::collections::VecDeque::new();
+    for i in 0..n + hold {
+        if i < n {
+            while dq.back().is_some_and(|&j| g[j] >= g[i]) {
+                dq.pop_back();
+            }
+            dq.push_back(i);
+        }
+        while dq.front().is_some_and(|&j| j + 2 * hold < i) {
+            dq.pop_front();
+        }
+        if i >= hold {
+            held[i - hold] = g[*dq.front().unwrap()];
+        }
+    }
+    g = held;
+    let k_att = 1.0 - (-1.0 / (0.0015 * sr as f32)).exp();
+    let k_rel = 1.0 - (-1.0 / (0.08 * sr as f32)).exp();
+    for i in (0..n.saturating_sub(1)).rev() {
+        g[i] = g[i].min(g[i + 1] + (1.0 - g[i + 1]) * k_att);
+    }
+    for i in 1..n {
+        g[i] = g[i].min(g[i - 1] + (1.0 - g[i - 1]) * k_rel);
+    }
+    let mut most = 1.0f32;
+    let mut on = 0usize;
+    for i in 0..n {
+        l[i] *= g[i];
+        r[i] *= g[i];
+        most = most.min(g[i]);
+        on += (g[i] < 0.9886) as usize;
+    }
+    (-20.0 * most.log10(), on as f64 / n.max(1) as f64)
+}
+
+/// MIDI notes as a soft organ tone at A440: harmonics 1..3, 20 ms fades.
+/// `t0` is the input time of frame 0; `n` frames long.
+fn organ_tones(notes: &[(f64, f64, u8)], t0: f64, n: usize, sr: u32) -> Vec<f32> {
+    let mut out = vec![0.0f32; n];
+    let fade = (0.02 * sr as f64) as usize;
+    for &(a, b, note) in notes {
+        let s = ((a - t0) * sr as f64).round().max(0.0) as usize;
+        let e = (((b - t0) * sr as f64).round().max(0.0) as usize).min(n);
+        if s >= e {
+            continue;
+        }
+        let f = 440.0 * 2f64.powf((note as f64 - 69.0) / 12.0);
+        let len = e - s;
+        for i in 0..len {
+            let env = (i.min(len - 1 - i) as f64 / fade as f64).min(1.0);
+            let ph = std::f64::consts::TAU * f * (s + i) as f64 / sr as f64;
+            out[s + i] += (env * (ph.sin() + 0.4 * (2.0 * ph).sin() + 0.15 * (3.0 * ph).sin())) as f32;
         }
     }
     out
@@ -729,7 +946,7 @@ mod tests {
         let v = vocal.to_str().unwrap();
         let cases: Vec<(&str, Vec<String>)> = vec![
             ("midi", vec!["--midi".into(), mid.to_str().unwrap().into()]),
-            ("midi-abs", vec!["--midi".into(), mid.to_str().unwrap().into(), "--mapping".into(), "absolute".into()]),
+            ("midi-near", vec!["--midi".into(), mid.to_str().unwrap().into(), "--mapping".into(), "near-lead".into()]),
             ("chords", vec!["--chords".into(), "Dm F C".into(), "--bpm".into(), "120".into(), "--beats-per-chord".into(), "2".into()]),
             ("acc", vec!["--accompaniment".into(), acc.to_str().unwrap().into(), "--bpm".into(), "96".into(), "--beats-per-chord".into(), "2".into()]),
             ("auto", vec!["--auto".into()]),

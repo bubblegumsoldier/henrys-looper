@@ -462,19 +462,255 @@ fn spike_ratios(x: &[f32], sr: u32) -> Vec<f32> {
 /// Clicks the processing made: 2 ms frames of `out` more than 10x over their neighbourhood in
 /// HF energy where `reference` (the input, time-aligned) has no such jump within ±6 ms. A sung
 /// "t" is a spike in both; a splice click only in the output. Returns the times (s).
-pub fn new_spikes(out: &[f32], reference: &[f32], sr: u32) -> Vec<f64> {
+/// `max_lag_s`: how much later than the input the output may carry the same event (the voices'
+/// timing humanisation delays them).
+pub fn new_spikes(out: &[f32], reference: &[f32], sr: u32, max_lag_s: f64) -> Vec<f64> {
     let a = spike_ratios(out, sr);
     let b = spike_ratios(reference, sr);
+    let lag = (max_lag_s / 0.002).ceil() as usize;
     let mut times = Vec::new();
     for k in 0..a.len().min(b.len()) {
         if a[k] > 10.0 {
-            let near = b[k.saturating_sub(3)..(k + 4).min(b.len())].iter().cloned().fold(0.0, f32::max);
+            let near = b[k.saturating_sub(3 + lag)..(k + 4).min(b.len())].iter().cloned().fold(0.0, f32::max);
             if near < 3.0 {
                 times.push(k as f64 * 0.002);
             }
         }
     }
     times
+}
+
+/// How the singer is tuned against the 12-TET grid (A = 440 Hz), from steady voiced frames
+/// (five neighbours within 15 cents, aperiodicity < 0.15).
+#[derive(Clone, Debug, Default)]
+pub struct SingerTuning {
+    pub frames: usize,
+    /// Circular mean of the deviation from the nearest semitone, cents (-50..50).
+    pub offset_cents: f32,
+    /// Spread of the per-frame deviation around that mean: median and p90 of |dev - offset|.
+    pub median_spread: f32,
+    pub p90_spread: f32,
+    /// The same per 5 s window: (start s, offset c, frames).
+    pub windows: Vec<(f64, f32, usize)>,
+}
+
+fn circular_cents(v: &[f32]) -> f32 {
+    let (mut s, mut c) = (0.0f64, 0.0f64);
+    for &x in v {
+        let a = x as f64 / 100.0 * std::f64::consts::TAU;
+        s += a.sin();
+        c += a.cos();
+    }
+    (s.atan2(c) / std::f64::consts::TAU * 100.0) as f32
+}
+
+fn wrap_cents(c: f32) -> f32 {
+    (c + 50.0).rem_euclid(100.0) - 50.0
+}
+
+pub fn singer_tuning(frames: &[PitchFrame]) -> SingerTuning {
+    let mut devs = Vec::new();
+    let mut per_win: Vec<Vec<f32>> = Vec::new();
+    for i in 2..frames.len().saturating_sub(2) {
+        let w = &frames[i - 2..=i + 2];
+        if !w.iter().all(|f| f.hz > 0.0 && f.aperiodicity < 0.15) {
+            continue;
+        }
+        let m: Vec<f32> = w.iter().map(|f| super::hz_note(f.hz)).collect();
+        let hi = m.iter().cloned().fold(f32::MIN, f32::max);
+        let lo = m.iter().cloned().fold(f32::MAX, f32::min);
+        if hi - lo < 0.15 {
+            let d = (m[2] - m[2].round()) * 100.0;
+            devs.push(d);
+            let k = (frames[i].time / 5.0) as usize;
+            if per_win.len() <= k {
+                per_win.resize(k + 1, Vec::new());
+            }
+            per_win[k].push(d);
+        }
+    }
+    if devs.is_empty() {
+        return SingerTuning::default();
+    }
+    let offset = circular_cents(&devs);
+    let mut spread: Vec<f32> = devs.iter().map(|d| wrap_cents(d - offset).abs()).collect();
+    spread.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    SingerTuning {
+        frames: devs.len(),
+        offset_cents: offset,
+        median_spread: spread[spread.len() / 2],
+        p90_spread: spread[spread.len() * 9 / 10],
+        windows: per_win
+            .iter()
+            .enumerate()
+            .filter(|(_, w)| w.len() >= 20)
+            .map(|(k, w)| (k as f64 * 5.0, circular_cents(w), w.len()))
+            .collect(),
+    }
+}
+
+/// Harmony measured from the audio alone (no targets): pitches of the lead and of every voice by
+/// YIN, compared frame by frame. This is the check that hears "out of tune": a voice exactly on
+/// its equal-tempered note still beats against a lead that is 30 cents off.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct IntervalStats {
+    /// Voice frames (or voice-pair frames) compared.
+    pub pairs: usize,
+    /// |interval - nearest whole semitone|, cents: median, p90, share over 15 cents.
+    pub median_mistune: f32,
+    pub p90_mistune: f32,
+    pub over_15c: f32,
+    /// Share of pairs a minor second / major seventh (mod 12: 1 or 11) or tritone (6) apart.
+    pub seconds_sevenths: f32,
+    pub tritones: f32,
+}
+
+fn interval_stats(cents: &[f32]) -> IntervalStats {
+    if cents.is_empty() {
+        return IntervalStats::default();
+    }
+    let mut mis: Vec<f32> = cents.iter().map(|c| wrap_cents(*c).abs()).collect();
+    mis.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    let n = cents.len() as f32;
+    let class = |c: &f32| ((c / 100.0).round() as i32).rem_euclid(12);
+    IntervalStats {
+        pairs: cents.len(),
+        median_mistune: mis[mis.len() / 2],
+        p90_mistune: mis[mis.len() * 9 / 10],
+        over_15c: mis.iter().filter(|m| **m > 15.0).count() as f32 / n,
+        seconds_sevenths: cents.iter().filter(|c| matches!(class(c), 1 | 11)).count() as f32 / n,
+        tritones: cents.iter().filter(|c| class(c) == 6).count() as f32 / n,
+    }
+}
+
+/// Lead against each voice, and every voice against every other, from the audio. `lead` and
+/// `voices` are time-aligned signals of the same length. Returns (lead-vs-voice, voice-vs-voice).
+pub fn harmony_check(lead: &[f32], voices: &[Vec<f32>], sr: u32) -> (IntervalStats, IntervalStats) {
+    let (lv, vv, _) = harmony_check_steady(lead, voices, sr);
+    (lv, vv)
+}
+
+/// [`harmony_check`] plus lead-vs-voice on frames where the lead holds still (five neighbouring
+/// frames within 15 cents) - sustained notes, where beating is heard most.
+pub fn harmony_check_steady(lead: &[f32], voices: &[Vec<f32>], sr: u32) -> (IntervalStats, IntervalStats, IntervalStats) {
+    let ok = |f: &PitchFrame| f.hz > 0.0 && f.aperiodicity < 0.2 && f.rms > 0.003;
+    let lt = track(lead, sr, 0.01);
+    let vt: Vec<Vec<PitchFrame>> = voices.iter().map(|v| track(v, sr, 0.01)).collect();
+    let steady = |i: usize| {
+        i >= 2 && i + 2 < lt.len() && {
+            let w = &lt[i - 2..=i + 2];
+            w.iter().all(|f| ok(f)) && {
+                let m: Vec<f32> = w.iter().map(|f| super::hz_note(f.hz)).collect();
+                m.iter().cloned().fold(f32::MIN, f32::max) - m.iter().cloned().fold(f32::MAX, f32::min) < 0.15
+            }
+        }
+    };
+    let mut lv = Vec::new();
+    let mut ls = Vec::new();
+    let mut vv = Vec::new();
+    for i in 0..lt.len() {
+        let sounding: Vec<f32> = vt.iter().filter_map(|t| t.get(i).filter(|f| ok(f)).map(|f| f.hz)).collect();
+        if ok(&lt[i]) {
+            let st = steady(i);
+            for &v in &sounding {
+                let c = 1200.0 * (v / lt[i].hz).log2();
+                lv.push(c);
+                if st {
+                    ls.push(c);
+                }
+            }
+        }
+        for a in 0..sounding.len() {
+            for b in a + 1..sounding.len() {
+                vv.push(1200.0 * (sounding[a] / sounding[b]).log2());
+            }
+        }
+    }
+    (interval_stats(&lv), interval_stats(&vv), interval_stats(&ls))
+}
+
+/// Integrated loudness (ITU-R BS.1770-4, LUFS) of a stereo pair: K-weighting (high shelf +4 dB
+/// at ~1.7 kHz, high-pass at ~38 Hz; coefficients computed for the rate), 400 ms blocks with
+/// 75 % overlap, absolute gate -70 LUFS, relative gate -10 LU.
+pub fn lufs(l: &[f32], r: &[f32], sr: u32) -> f64 {
+    let fs = sr as f64;
+    // Pre-filter (shelf), per BS.1770 / libebur128 derivation.
+    let (f0, g, q) = (1681.974450955533, 3.999843853973347, 0.7071752369554196);
+    let k = (std::f64::consts::PI * f0 / fs).tan();
+    let vh = 10f64.powf(g / 20.0);
+    let vb = vh.powf(0.4996667741545416);
+    let a0 = 1.0 + k / q + k * k;
+    let shelf = [
+        (vh + vb * k / q + k * k) / a0,
+        2.0 * (k * k - vh) / a0,
+        (vh - vb * k / q + k * k) / a0,
+        2.0 * (k * k - 1.0) / a0,
+        (1.0 - k / q + k * k) / a0,
+    ];
+    let (f0, q) = (38.13547087602444, 0.5003270373238773);
+    let k = (std::f64::consts::PI * f0 / fs).tan();
+    let a0 = 1.0 + k / q + k * k;
+    let hp = [1.0, -2.0, 1.0, 2.0 * (k * k - 1.0) / a0, (1.0 - k / q + k * k) / a0];
+    let weight = |x: &[f32]| -> Vec<f64> {
+        let mut out = Vec::with_capacity(x.len());
+        let (mut s1, mut s2, mut h1, mut h2) = ([0.0f64; 2], [0.0f64; 2], [0.0f64; 2], [0.0f64; 2]);
+        for &v in x {
+            let v = v as f64;
+            let y = shelf[0] * v + shelf[1] * s1[0] + shelf[2] * s1[1] - shelf[3] * s2[0] - shelf[4] * s2[1];
+            s1 = [v, s1[0]];
+            s2 = [y, s2[0]];
+            let z = hp[0] * y + hp[1] * h1[0] + hp[2] * h1[1] - hp[3] * h2[0] - hp[4] * h2[1];
+            h1 = [y, h1[0]];
+            h2 = [z, h2[0]];
+            out.push(z);
+        }
+        out
+    };
+    let (wl, wr) = (weight(l), weight(r));
+    let block = (0.4 * fs) as usize;
+    let hop = block / 4;
+    let mut powers = Vec::new();
+    let mut p = 0;
+    while p + block <= wl.len() {
+        let e: f64 = (p..p + block).map(|i| wl[i] * wl[i] + wr[i] * wr[i]).sum::<f64>() / block as f64;
+        powers.push(e);
+        p += hop;
+    }
+    let loud = |e: f64| -0.691 + 10.0 * e.max(1e-20).log10();
+    let gated: Vec<f64> = powers.iter().copied().filter(|&e| loud(e) > -70.0).collect();
+    if gated.is_empty() {
+        return -70.0;
+    }
+    let rel = loud(gated.iter().sum::<f64>() / gated.len() as f64) - 10.0;
+    let fin: Vec<f64> = gated.into_iter().filter(|&e| loud(e) > rel).collect();
+    loud(fin.iter().sum::<f64>() / fin.len().max(1) as f64)
+}
+
+/// True peak (dBTP) by 4x oversampling with a windowed-sinc interpolator (32 taps per phase).
+pub fn true_peak_db(x: &[f32]) -> f64 {
+    const TAPS: i64 = 16;
+    let mut peak = 0.0f64;
+    for &v in x {
+        peak = peak.max((v as f64).abs());
+    }
+    for i in 0..x.len() as i64 {
+        for ph in 1..4 {
+            let t = ph as f64 / 4.0;
+            let mut acc = 0.0f64;
+            for k in -TAPS + 1..=TAPS {
+                let j = i + k;
+                if j < 0 || j >= x.len() as i64 {
+                    continue;
+                }
+                let d = k as f64 - t;
+                let sinc = if d.abs() < 1e-9 { 1.0 } else { (std::f64::consts::PI * d).sin() / (std::f64::consts::PI * d) };
+                let w = 0.5 + 0.5 * (std::f64::consts::PI * d / TAPS as f64).cos();
+                acc += x[j as usize] as f64 * sinc * w;
+            }
+            peak = peak.max(acc.abs());
+        }
+    }
+    20.0 * peak.max(1e-12).log10()
 }
 
 pub fn rms(x: &[f32]) -> f32 {

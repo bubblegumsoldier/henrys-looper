@@ -156,8 +156,37 @@ pub fn held_notes(events: &[NoteEvent], end: f64) -> Vec<HeldNote> {
     out
 }
 
+/// Remove legato overlaps between chords: a note still held when the next chord starts (a
+/// note-on more than 80 ms after this note's own) and released less than `max_overlap` seconds
+/// after that start is cut at the start. Longer holds are intended (a pedal tone) and stay.
+pub fn trim_legato(held: &[HeldNote], max_overlap: f64) -> Vec<HeldNote> {
+    let mut starts: Vec<f64> = held.iter().map(|h| h.start).collect();
+    starts.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    held.iter()
+        .map(|h| {
+            let mut h = *h;
+            if let Some(&c) = starts.iter().find(|&&s| s > h.start + 0.08 && s < h.end) {
+                if h.end - c < max_overlap {
+                    h.end = c;
+                }
+            }
+            h
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn legato_overlaps_are_cut_and_pedals_kept() {
+        let n = |start, end, note| HeldNote { start, end, note, velocity: 64 };
+        let held = vec![n(0.0, 2.3, 59), n(0.0, 30.0, 64), n(2.0, 4.0, 61)];
+        let t = trim_legato(&held, 0.5);
+        assert_eq!(t[0].end, 2.0);
+        assert_eq!(t[1].end, 30.0);
+        assert_eq!(t[2].end, 4.0);
+    }
+
     use super::*;
 
     /// A format-0 file: 960 ppq, 120 bpm, C4 for one quarter, then E4+G4 with running status.
