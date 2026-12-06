@@ -85,3 +85,5 @@ mod rt_tests;
 mod fifo_tests;
 #[cfg(test)]
 mod stop_tests;
+#[cfg(test)]
+mod harmonizer_tests;

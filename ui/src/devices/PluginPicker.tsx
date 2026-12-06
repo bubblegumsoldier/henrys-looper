@@ -7,8 +7,9 @@ import { markScanning, setCatalog, setRack, usePlugins } from "../plugins/store"
 import { fail } from "../shell/notes";
 import { Icon } from "../shell/Icon";
 import { Popover } from "../mixer/Popover";
+import type { ScannedPlugin } from "../plugins/types";
 
-export const FORMAT: Record<string, string> = { vst3: "VST3", au: "AU" };
+export const FORMAT: Record<string, string> = { vst3: "VST3", au: "AU", builtin: "Built-in" };
 
 /** Run a plugin-host call; a refusal goes to the toasts. */
 export async function attempt(work: () => Promise<unknown>): Promise<void> {
@@ -17,6 +18,15 @@ export async function attempt(work: () => Promise<unknown>): Promise<void> {
   } catch (e) {
     fail(e instanceof Error ? e.message : String(e));
   }
+}
+
+/**
+ * The effects a slot of `target` can take, the built-in ones (the harmonizer) first. A bus gets no
+ * harmonizer: no keyboard plays a bus.
+ */
+export function pickable(plugins: ScannedPlugin[], target: string): ScannedPlugin[] {
+  const ok = plugins.filter((p) => p.status === "ok" && p.kind === "effect" && !(p.format === "builtin" && target.startsWith("bus.")));
+  return [...ok.filter((p) => p.format === "builtin"), ...ok.filter((p) => p.format !== "builtin")];
 }
 
 export function PluginPicker({
@@ -35,10 +45,7 @@ export function PluginPicker({
 }) {
   const { catalog, scanning } = usePlugins();
   const [query, setQuery] = useState("");
-  const effects = useMemo(
-    () => (catalog?.plugins ?? []).filter((p) => p.status === "ok" && p.kind === "effect"),
-    [catalog],
-  );
+  const effects = useMemo(() => pickable(catalog?.plugins ?? [], target), [catalog, target]);
   const q = query.trim().toLowerCase();
   const found = q ? effects.filter((p) => `${p.name} ${p.vendor} ${p.category}`.toLowerCase().includes(q)) : effects;
 

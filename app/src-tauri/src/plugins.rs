@@ -72,7 +72,7 @@ use looper_engine::engine::insert::{
 use looper_engine::midi::MidiAction;
 use looper_engine::score::mixer::InsertLine;
 use looper_engine::plugin::scan::{self, Scanned};
-use looper_engine::plugin::{self, PluginInstance};
+use looper_engine::plugin::{self, MidiInput, PluginInstance};
 
 use crate::layout;
 use crate::logfile::log;
@@ -146,6 +146,16 @@ struct SlotSnapshot {
 fn snapshot() -> &'static Mutex<HashMap<(InsertTarget, usize), SlotSnapshot>> {
     static SNAP: OnceLock<Mutex<HashMap<(InsertTarget, usize), SlotSnapshot>>> = OnceLock::new();
     SNAP.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Per track name, the keyboard each insert that plays notes (the built-in harmonizer) listens to -
+/// one entry per such insert, including parked and bypassed ones: a bypassed harmonizer keeps its
+/// keys, so a key never switches between playing voices and steering the looper with a bypass.
+static NOTE_INPUTS: Mutex<Vec<(String, MidiInput)>> = Mutex::new(Vec::new());
+
+/// What [`NOTE_INPUTS`] holds now. Read by the host thread every turn.
+pub fn note_inputs() -> Vec<(String, MidiInput)> {
+    NOTE_INPUTS.lock().unwrap().clone()
 }
 
 /// Current bypass of a slot, for a MIDI toggle. `None` when the slot is empty.
@@ -339,6 +349,9 @@ pub struct SlotView {
     /// The built-in effect the plugin sits in front of (`octaver` … `reverb`); `None` = after the
     /// built-in chain (always on a bus).
     pub before: Option<String>,
+    /// The keyboard of an insert that plays notes (the built-in harmonizer); absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub midi_input: Option<MidiInput>,
 }
 
 /// A slot whose track is not in the running engine: kept, and back when the track is.
@@ -875,6 +888,7 @@ impl Manager {
                     _ => None,
                 },
                 before: s.position.name().map(str::to_string),
+                midi_input: s.plugin.midi_input(),
             });
         }
         slots.sort_by(|a, b| (a.target.clone(), a.slot).cmp(&(b.target.clone(), b.slot)));
@@ -911,6 +925,9 @@ impl Manager {
                 ));
             }
         }
+        // Which keyboards the inserts that play notes listen to, for the engine's MIDI routing
+        // (`host::Session::sync_instruments`).
+        *NOTE_INPUTS.lock().unwrap() = self.note_inputs();
         crate::pluginmix::publish_inserts(
             by_track
                 .into_iter()
@@ -940,6 +957,17 @@ impl Manager {
                 },
             );
         }
+    }
+
+    /// Per track name, the keyboard of every insert that plays notes ([`NOTE_INPUTS`]).
+    fn note_inputs(&self) -> Vec<(String, MidiInput)> {
+        self.slots
+            .iter()
+            .filter_map(|s| match (&s.owner, s.plugin.midi_input()) {
+                (Owner::Track(name), Some(input)) => Some((name.clone(), input)),
+                _ => None,
+            })
+            .collect()
     }
 
     fn catalog_entry(&mut self, plugin_id: &str) -> Result<Scanned, String> {
@@ -1093,6 +1121,12 @@ impl Manager {
                 })?,
         };
         let entry = self.catalog_entry(plugin_id)?;
+        if entry.info.format == plugin::Format::Builtin && matches!(owner, Owner::Bus(_)) {
+            return Err(format!(
+                "The {} goes on a track - no keyboard plays a bus.",
+                entry.info.name
+            ));
+        }
         if self.position(owner, index).is_some() {
             self.remove_slot(owner, index)?;
         }
@@ -1326,8 +1360,9 @@ impl Manager {
     }
 
     fn instantiate(&self, info: &plugin::PluginInfo) -> Result<Box<dyn PluginInstance>, String> {
+        // A built-in plugin is part of this program: the tests use the real one.
         #[cfg(test)]
-        if self.fake_plugins {
+        if self.fake_plugins && info.format != plugin::Format::Builtin {
             return tests::fake_load(info);
         }
         plugin::load(info)
@@ -1594,6 +1629,27 @@ impl Manager {
         }
         slot.editor_was_open = open;
         emit(PluginEvent::Rack { rack: self.view() });
+        Ok(self.view())
+    }
+
+    /// Choose the keyboard of an insert that plays notes.
+    fn set_midi_input(
+        &mut self,
+        owner: &Owner,
+        index: usize,
+        input: MidiInput,
+    ) -> Result<RackView, String> {
+        let slot = self.slot_mut(owner, index)?;
+        slot.plugin.set_midi_input(input.clone())?;
+        log!(
+            "{} in {} slot {} listens to {} on {}.",
+            slot.info.info.name,
+            slot.owner.label(),
+            index + 1,
+            input.device.as_deref().map_or("every MIDI device".to_string(), |d| format!("\"{d}\"")),
+            input.channel.map_or("every channel".to_string(), |c| format!("channel {c}"))
+        );
+        self.changed();
         Ok(self.view())
     }
 
@@ -2124,6 +2180,31 @@ pub async fn plugin_editor(target: String, slot: usize, open: bool) -> Result<Ra
     blocking(move || on_main(move |m| m.editor(&m.owner(target)?, slot, open))).await
 }
 
+/// Which keyboard an insert that plays notes listens to: a device by name (`None`: every device)
+/// and a channel 1..=16 (`None`: every channel). Refused for a plugin that takes no notes.
+#[tauri::command(rename_all = "snake_case")]
+pub async fn plugin_midi_input(
+    target: String,
+    slot: usize,
+    device: Option<String>,
+    channel: Option<u8>,
+) -> Result<RackView, String> {
+    let target = parse_target(&target)?;
+    let input = MidiInput {
+        device: device.filter(|d| !d.trim().is_empty()),
+        channel,
+    };
+    blocking(move || {
+        on_main(move |m| {
+            let owner = m.owner(target)?;
+            let view = m.set_midi_input(&owner, slot, input)?;
+            m.touched(&owner);
+            Ok(view)
+        })
+    })
+    .await
+}
+
 /// The plugin's complete state, base64 - a preset to keep.
 #[tauri::command(rename_all = "snake_case")]
 pub async fn plugin_state_get(target: String, slot: usize) -> Result<String, String> {
@@ -2480,6 +2561,52 @@ mod tests {
 
     fn put(m: &mut Manager, owner: &Owner, index: usize, id: &str, state: &[u8], position: InsertPosition, bypass: bool) {
         m.load_as(owner, Some(index), id, LoadAs { position, state: Some(state), bypass }).expect("laedt");
+    }
+
+    /// The built-in harmonizer is in every catalogue, keeps its keyboard and settings in its state
+    /// (rack file, sidecar, copies), and tells the routing which keyboard it listens to.
+    #[test]
+    fn the_harmonizer_keeps_its_keyboard_and_settings() {
+        use looper_engine::harmonizer::insert::{PLUGIN_ID, param};
+        let mut m = manager(&["voice", "guitar"]);
+        m.catalog.extend(plugin::builtin_catalog());
+        m.load(&voice(), Some(0), PLUGIN_ID).expect("built in, always there");
+        let keys = MidiInput {
+            device: Some("Keystation".into()),
+            channel: Some(2),
+        };
+        let view = m.set_midi_input(&voice(), 0, keys.clone()).unwrap();
+        let slot = view.slots.iter().find(|s| s.plugin_id == PLUGIN_ID).unwrap();
+        assert_eq!(slot.midi_input.as_ref(), Some(&keys));
+        assert_eq!(slot.format, plugin::Format::Builtin);
+        assert!(!slot.has_editor);
+        m.set_param(&voice(), 0, param::MIX, 0.75, false).unwrap();
+        assert_eq!(m.note_inputs(), vec![("voice".to_string(), keys.clone())]);
+
+        // Its state carries both: what the rack file and the score's sidecar store.
+        let state = decode_state(&m.state_get(&voice(), 0).unwrap()).unwrap();
+        let mut other = manager(&["voice"]);
+        other.catalog.extend(plugin::builtin_catalog());
+        put(&mut other, &voice(), 0, PLUGIN_ID, &state, END, false);
+        let s = other.slot(&voice(), 0).unwrap();
+        assert_eq!(s.plugin.midi_input(), Some(keys.clone()));
+        assert!((s.plugin.param(param::MIX) - 0.75).abs() < 1e-6);
+
+        // A copy on another track listens to the same keyboard; the routing sees both.
+        m.copy_slot(&voice(), 0, &guitar()).unwrap();
+        let mut inputs = m.note_inputs();
+        inputs.sort_by(|a, b| a.0.cmp(&b.0));
+        assert_eq!(
+            inputs,
+            vec![("guitar".to_string(), keys.clone()), ("voice".to_string(), keys)]
+        );
+        // No keyboard plays a bus.
+        assert!(m.load(&Owner::Bus(Bus::Main), Some(0), PLUGIN_ID).is_err());
+        // A plugin that plays no notes has no keyboard to choose.
+        put(&mut m, &voice(), 1, "fake:dly", b"x", END, false);
+        assert!(m.set_midi_input(&voice(), 1, MidiInput::default()).is_err());
+        let view = m.view();
+        assert!(view.slots.iter().any(|s| s.plugin_id == "fake:dly" && s.midi_input.is_none()));
     }
 
     /// Copy one plugin, then the whole chain: same plugin, same state, same place, same bypass -

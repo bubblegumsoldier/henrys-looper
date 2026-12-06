@@ -447,3 +447,19 @@ fn a_wrong_position_is_an_error_with_its_line() {
     );
     assert_eq!(issues(&after_end).len(), 1, "nothing may follow the end inside the chain");
 }
+
+/// The built-in harmonizer is an insert like any plugin: `plugin: builtin:harmonizer` in the score,
+/// its settings and keyboard in the sidecar (`<score>.plugins.json`) like every plugin's state.
+#[test]
+fn the_harmonizer_is_written_like_any_insert() {
+    const HARMONIZED: &str = "bpm: 100\ntracks:\n  voice: {input: 1}\nsections:\n  - id: a\n    \
+        bars: 1\n\nmixer:\n  tracks:\n    voice:\n      inserts: [{plugin: builtin:harmonizer, \
+        before: reverb}]\n";
+    let score = compile_score(HARMONIZED).expect("compiles");
+    let inserts = score.mixer.as_ref().unwrap().tracks.get("voice").unwrap().inserts.clone().unwrap();
+    assert_eq!(inserts[0].plugin, crate::harmonizer::insert::PLUGIN_ID);
+    assert_eq!(inserts[0].before.as_deref(), Some("reverb"));
+    let text = render_doc(&parse_doc(HARMONIZED).expect("parses"));
+    assert!(text.contains("inserts: [{plugin: builtin:harmonizer, before: reverb}]"), "{text}");
+    assert_eq!(compiled(&text), compiled(HARMONIZED));
+}

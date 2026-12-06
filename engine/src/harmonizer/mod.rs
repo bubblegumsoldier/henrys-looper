@@ -52,6 +52,7 @@
 pub mod analysis;
 pub mod chroma;
 pub mod cli;
+pub mod insert;
 pub mod smf;
 pub mod synth;
 pub mod theory;

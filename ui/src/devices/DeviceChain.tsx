@@ -43,6 +43,8 @@ import { InstrumentPicker, NoteLed } from "../mixer/InstrumentSlot";
 import { Popover } from "../mixer/Popover";
 import { CompEditor, CompReduction, DelayEditor, EqEditor, HighPassEditor, OctaverEditor, PresetPicker, ReverbEditor } from "./editors";
 import { FORMAT, PluginPicker, attempt } from "./PluginPicker";
+import { HarmonizerEditor } from "./HarmonizerEditor";
+import { isHarmonizer, trackOfTarget } from "./harmonizer";
 import {
   builtinSummary,
   busOwner,
@@ -668,7 +670,13 @@ function PluginEditor({ s, moves }: { s: SlotView; moves?: Moves }) {
           {T.removeDevice}
         </button>
       </div>
-      {s.active ? <ParamList target={s.target} slot={s.slot} run={run} /> : <div className="dev-hint">The parameters show once the engine runs.</div>}
+      {isHarmonizer(s) ? (
+        <HarmonizerEditor s={s} track={trackOfTarget(s.target)} />
+      ) : s.active ? (
+        <ParamList target={s.target} slot={s.slot} run={run} />
+      ) : (
+        <div className="dev-hint">The parameters show once the engine runs.</div>
+      )}
     </>
   );
 }

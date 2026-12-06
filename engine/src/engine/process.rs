@@ -1276,6 +1276,8 @@ impl EngineCore {
                     }
                 }
             }
+            // The keys a harmonizer on this track listens to, for this block.
+            rack.set_events(start, n, sources.map_or(&[], |s| s.insert_events(t)));
             if split {
                 render_split_chain(track, rack, t, n, spread);
             } else {
@@ -1738,6 +1740,11 @@ impl EngineCore {
             Command::ClearTrack { track, .. } => {
                 self.latch.set(track, false);
                 self.clear_track(track);
+                // A harmonizer on it lets go of its voices - only on a clear asked for, not on the
+                // implicit one a new first take does (the singer may hold a chord into it).
+                if let Some(rack) = self.inserts.as_deref_mut() {
+                    rack.release_track(track);
+                }
             }
             Command::ClearAll { .. } => {
                 self.latch.all_off();
@@ -1745,6 +1752,9 @@ impl EngineCore {
                 for track in 0..self.tracks.len() {
                     self.clear_track(track);
                     self.tracks[track].restore_defaults();
+                }
+                if let Some(rack) = self.inserts.as_deref_mut() {
+                    rack.release_all();
                 }
             }
             Command::SetMonitor { track, on } => {
@@ -2084,6 +2094,10 @@ impl EngineCore {
             let now = self.read_now(t);
             self.tracks[t].hold(true, now);
             self.release_layers(t, None);
+        }
+        // A harmonizer's voices end with the transport (`InsertProcessor::release`).
+        if let Some(rack) = self.inserts.as_deref_mut() {
+            rack.release_all();
         }
         self.transport = false;
     }

@@ -399,3 +399,20 @@ fn a_plugin_insert_is_loaded_offline_with_its_saved_state() {
     assert!(voice.inserts_applied[0].contains("default state"));
     assert!(voice.residual.unwrap().rel_db.unwrap() > -20.0);
 }
+
+/// A track with a harmonizer that is in the signal path keeps its recorded stem: the keys that
+/// played its voices are not replayed into an insert. Bypassed, it is not in the way.
+#[test]
+fn a_harmonized_track_keeps_its_recorded_stem() {
+    use crate::score::mixer::InsertLine;
+    let line = |plugin: &str, bypass: Option<bool>| InsertLine {
+        plugin: plugin.into(),
+        bypass,
+        before: None,
+    };
+    let id = crate::harmonizer::insert::PLUGIN_ID;
+    assert!(super::harmonized(&[line("vst3:X", None), line(id, None)]));
+    assert!(super::harmonized(&[line(id, Some(false))]));
+    assert!(!super::harmonized(&[line(id, Some(true))]));
+    assert!(!super::harmonized(&[line("vst3:X", None)]));
+}

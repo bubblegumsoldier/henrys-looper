@@ -555,6 +555,36 @@ fn an_allocating_plugin_is_caught() {
     assert!(profile.plugin_ns > 0 || profile.phase_ns.iter().any(|&ns| ns > 0));
 }
 
+/// No allocation anywhere in the callback while the built-in harmonizer plays from a keyboard:
+/// routing, events with offsets, sustain, a transport stop that releases its voices
+/// (`super::harmonizer_tests` has the rig).
+#[test]
+fn a_harmonizer_insert_playing_from_a_keyboard_does_not_allocate() {
+    use super::harmonizer_tests::{rig, route, voice};
+    use super::source::FeedMsg as Feed;
+    let mut rig = rig(voice(), true);
+    rig.harmonizer();
+    rig.feeds
+        .send(Feed::Route {
+            track: 0,
+            route: route(1, super::source::TrackRoute::ALL_CHANNELS),
+        })
+        .unwrap();
+    rig.sim.send(Command::TransportStart { at: 0 });
+    for k in 0..20u64 {
+        let at = 6_000 + k * 7_001;
+        let note = 55 + (k % 12) as u8;
+        rig.play(0, at, [0x90, note, 100]);
+        rig.play(0, at + 3_000, [0x80, note.wrapping_sub(1), 0]);
+        if k == 10 {
+            rig.play(0, at + 10, [0xB0, 64, 127]);
+        }
+    }
+    rig.sim.send(Command::TransportStop);
+    rig.sim.run_blocks(200);
+    assert!(rig.sim.rt.is_zero(), "{:?} first in {:?}", rig.sim.rt, rig.sim.rt_first);
+}
+
 /// No lock on the audio path. Locks cannot be counted the way allocations are, so this reads the
 /// source of every module the callback runs through: a `Mutex`, `RwLock`, `Condvar` or `.lock()`
 /// may only appear where the control thread uses it. The one there is - the home of a MIDI port's
@@ -563,7 +593,7 @@ fn an_allocating_plugin_is_caught() {
 /// of its allocation would fail the allocation tests above.
 #[test]
 fn no_lock_on_the_audio_path() {
-    const FILES: [(&str, &str); 25] = [
+    const FILES: [(&str, &str); 28] = [
         ("process.rs", include_str!("process.rs")),
         ("midiproc.rs", include_str!("midiproc.rs")),
         ("track.rs", include_str!("track.rs")),
@@ -589,6 +619,9 @@ fn no_lock_on_the_audio_path() {
         ("rt.rs", include_str!("../rt.rs")),
         ("click.rs", include_str!("../click.rs")),
         ("meter.rs", include_str!("../meter.rs")),
+        ("harmonizer/mod.rs", include_str!("../harmonizer/mod.rs")),
+        ("harmonizer/yin.rs", include_str!("../harmonizer/yin.rs")),
+        ("harmonizer/insert.rs", include_str!("../harmonizer/insert.rs")),
     ];
     const ALLOWED: [&str; 4] = [
         "use std::sync::{Arc, Mutex};",

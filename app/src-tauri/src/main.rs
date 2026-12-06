@@ -1335,6 +1335,7 @@ fn main() {
             plugins::plugin_editor,
             plugins::plugin_state_get,
             plugins::plugin_state_set,
+            plugins::plugin_midi_input,
             instruments::instrument_rack,
             instruments::instrument_set,
             instruments::instrument_copy,

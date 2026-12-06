@@ -2731,12 +2731,20 @@ impl Session {
             .is_none_or(|t| t.elapsed() >= crate::midi::SCAN_INTERVAL)
         {
             self.last_connect = Some(Instant::now());
-            let devices: Vec<String> = self
+            let mut devices: Vec<String> = self
                 .instrument_inputs
                 .iter()
                 .flatten()
                 .filter_map(|i| i.device.clone())
                 .collect();
+            // The keyboards harmonizer inserts name are connected the same way.
+            devices.extend(
+                crate::plugins::note_inputs()
+                    .into_iter()
+                    .filter_map(|(_, input)| input.device),
+            );
+            devices.sort();
+            devices.dedup();
             for device in devices {
                 if let Some(line) = midi.connect_for_instrument(&device) {
                     log!("{line}");
@@ -2745,7 +2753,17 @@ impl Session {
         }
         let ports = midi.instrument_ports();
         let named: Vec<(usize, &str)> = ports.iter().map(|p| (p.slot, p.name.as_str())).collect();
-        let routes = crate::instruments::track_routes(&self.instrument_inputs, &named);
+        let mut routes = crate::instruments::track_routes(&self.instrument_inputs, &named);
+        // An audio track with a harmonizer insert takes the keys of its keyboard too
+        // (`looper_engine::harmonizer::insert`): the engine hands them to the track's inserts.
+        let names: Vec<String> = self.tracks.iter().map(|t| t.name.clone()).collect();
+        crate::instruments::add_note_input_routes(
+            &mut routes,
+            &self.instrument_inputs,
+            &names,
+            &crate::plugins::note_inputs(),
+            &named,
+        );
         // Feeds: the engine listens to every port some instrument track takes.
         let wanted: Vec<(usize, u64)> = ports
             .iter()

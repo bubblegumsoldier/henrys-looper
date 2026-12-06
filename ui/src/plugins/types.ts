@@ -6,7 +6,8 @@
 
 import type { FxSlotName } from "../types";
 
-export type PluginFormat = "vst3" | "au";
+/** `builtin`: part of the app (the harmonizer), always there, never scanned. */
+export type PluginFormat = "vst3" | "au" | "builtin";
 export type PluginKind = "effect" | "instrument" | "other";
 /** How the scan's child-process probe went. Only `ok` can be loaded into a slot. */
 export type ScanStatus = "ok" | "failed" | "crashed" | "timeout" | "instrument";
@@ -69,6 +70,14 @@ export interface SlotView {
   track: string | null;
   /** The built-in effect the plugin sits in front of; null (or absent) = after the built-in chain. */
   before?: FxSlotName | null;
+  /** The keyboard of an insert that plays notes (the built-in harmonizer); absent otherwise. */
+  midi_input?: MidiInput | null;
+}
+
+/** A MIDI device (by name or a unique part of it) and channel 1..16; `null` = all. */
+export interface MidiInput {
+  device: string | null;
+  channel: number | null;
 }
 
 /** A slot whose track is not in the running engine: kept, and back as soon as the track is. */

@@ -3163,14 +3163,80 @@ verminderter Quinte) pro gesungener Note. Keine neuen Abhängigkeiten.
 * CPU (`cli::bench`): ~0,2 µs pro Frame für Detektor + Marken, < 10 ns pro Stimme und Frame,
   8 Stimmen ≈ 1,4 % eines 128-Frame-Callbacks (Release, Apple Silicon).
 
-### Für den Einbau als Insert (noch nicht gebaut)
+### Als Insert in der Kette einer Spur (Runde 3)
 
-Ein eingebauter Insert in der Kette einer Audiospur (`engine/src/engine/insert.rs`): mono rein,
-Stereo raus, MIDI aus einer pro Insert gewählten Quelle als `(offset, status, d1, d2)` pro Block an
-`process_with_midi`; gemeldete Latenz `latency_frames()` in die bestehende Latenzkompensation; die
-Schleife nimmt das gedruckte Ergebnis auf. Offen dafür: das Routing der MIDI-Quelle zum Insert,
-Parameter-Nachrichten über den Ring statt Funktionsaufruf, und `NearLead` ohne Lead-Note beim
-allerersten Anschlag (fällt heute auf `Absolute` zurück).
+Der Harmonizer ist ein eingebauter Effekt, der sich wie ein VST verhält: `Format::Builtin`, Id
+`builtin:harmonizer` (`engine/src/harmonizer/insert.rs`). Er steht im Plugin-Picker ganz oben
+(„Harmonizer · Built-in"), nur auf Spuren, nicht auf Bussen, und nutzt alles, was Plugins schon
+haben: Bypass, MIDI-Learn (`track.<name>.insert.<n>.param.<id>`), Rack-Datei im freien Modus,
+`mixer:` und `<score>.plugins.json` im Stück, Kopieren, Neustart der Engine. Der Scan hängt ihn
+an jede Liste an, in den Cache wird er nicht geschrieben.
+
+**Signalweg.** Mono rein ((L+R)/2), Stereo raus. Der Kern läuft mit `lead: false` und liefert nur
+die Stimmen; der Wrapper legt das *unverzögerte* Eingangssignal mal Lead-Pegel dazu. Die Lead
+kommt also ohne Verzögerung durch, die Stimmen ~20 ms später (Analysefenster des Kerns). Der
+Insert meldet Latenz 0, damit Monitoring und Aufnahme nicht verschoben werden. Ausnahme
+*Correct lead*: dann ist die korrigierte Lead selbst um 20 ms verzögert und der Insert meldet
+round(20 ms · Rate) (960 Frames bei 48 kHz), die bestehende Kompensation zieht die Spur zurück.
+
+**Einstellungen** (`InsertSettings`, serde): Mix, Lead, Voices (1–8), Tuning (*Follow singer*
+Standard / *Keys A440* / *Correct lead* + Strength), Expression, Glide (0–300 ms), Humanize,
+Low body, Voice gain (−30…+6 dB), Velocity curve (in der UI unter „More"). Standard = Runde 2
+„D3 full" mit absoluter Zuordnung; Humanize 1 sind genau die Runde-2-Werte. Parameter liegen
+normalisiert in Atomics mit Generationszähler; der Audio-Thread baut die Einstellungen nur neu,
+wenn sich die Generation ändert. Zustand `{version, settings, midi}` als JSON.
+
+**MIDI-Quelle je Insert.** `MidiInput {device: Option<String>, channel: Option<u8>}` (fehlt =
+alle). Der Host verbindet die genannten Geräte und erweitert die Routen der Spur
+(`instruments::add_note_input_routes`, Vereinigung je Spur, Instrument-Spuren bleiben unberührt).
+Im `SourceRack` landen fällige Ereignisse einer Audiospur mit Harmonizer in
+`insert_events[t]` (absolute Ausgangsposition, über den Noten-Tracker, damit Panik, Flush und
+Abmelden Note-offs erzeugen). `InsertRack::set_events` rechnet sie vor jedem Spurblock in
+Block-Offsets um, `InsertProcessor::process_midi` teilt den Block an den Ereignissen. Der Kanal
+filtert im Insert; Sustain (CC64), All Notes Off/All Sound Off (CC123/120) werden verstanden.
+
+**Zusammenspiel.**
+* *MIDI-Bindungen:* Wie bei Instrumenten: Tasten, die eine Route nimmt, gehen nicht in die
+  Steuer-Warteschlange. Eine Taste, die an eine Aktion gebunden ist und auf dem gewählten Gerät und
+  Kanal liegt, spielt die Stimme und löst die Aktion *nicht* aus; also ein eigenes Gerät oder einen
+  anderen Kanal für Bindungen nehmen. Genommen werden Noten, Aftertouch, Pitch Bend und die
+  Spiel-Controller (CC 1, 2, 11, 64, 66, 67); andere CCs (etwa ein Mix-Regler) bleiben für
+  Bindungen frei. Ist MIDI-Learn scharf, geht die nächste Nachricht ans Lernen, nicht an die Route.
+* *Instrument-Spur auf demselben Keyboard:* Beide hören dieselben Tasten (getestet); wer das
+  nicht will, trennt per Kanal.
+* *MIDI-Monitor:* Genommene Tasten erscheinen dort nicht (sie umgehen die Steuer-Warteschlange,
+  `engine/src/midi/input.rs`); die Note-LED im Harmonizer-Editor zeigt, dass Tasten ankommen.
+
+**Aufnahme und Monitoring wie bei jedem Insert:** Die Schleife nimmt das *trockene* Signal auf,
+die Wiedergabe läuft wieder durch den Harmonizer. Spielt man die Tasten nicht erneut, singt der
+Loop ohne Stimmen. (Der frühere Plan „Schleife nimmt das gedruckte Ergebnis auf" ist damit nicht
+umgesetzt; drucken hieße, den Insert vor die Aufnahme zu ziehen.)
+
+**Loslassen aller Stimmen** bei Transport-Stopp und Clear All (`release_all`), explizitem Clear
+einer Spur (`release_track`; das implizite Leeren beim Start eines neuen ersten Takes lässt die
+Stimmen stehen), Bypass (Flag im Slot, `release()` vor dem nächsten Prozess), Abziehen des
+Keyboards und Routenwechsel (`flush_live`), Panik (Tracker), Neustart der Engine (neuer Prozessor).
+
+**Offline-Render** (`looper-engine render`): Spuren mit einem nicht umgangenen Harmonizer nehmen
+den mitgeschnittenen Stem statt neu zu rechnen; der Bericht nennt den Grund („its voices follow
+the keys played live, which are not replayed"). Der Recorder schreibt für solche Spuren auch die
+`.mid` der gespielten Tasten.
+
+**In der Partitur** wie jeder Insert, Einstellungen und Keyboard im Sidecar:
+
+```yaml
+mixer:
+  tracks:
+    vox:
+      inserts: [{plugin: builtin:harmonizer, before: reverb}]
+```
+
+**Echtzeit:** `rt_tests` spielt einen Harmonizer per Keyboard ohne Allokation; `harmonizer/mod.rs`,
+`yin.rs` und `insert.rs` stehen in der Liste der lock-freien Dateien.
+**CPU** (Release, 128-Frame-Blöcke, `harmonizer_insert_cpu`, ignoriert): 27,8 µs pro Block
+(1,04 % des Callbacks) mit 3 Stimmen, 33,8 µs (1,27 %) mit 8.
+
+Offen: `NearLead` ohne Lead-Note beim allerersten Anschlag (fällt auf `Absolute` zurück).
 
 ## 13. Arbeitsweise
 

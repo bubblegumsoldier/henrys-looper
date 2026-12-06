@@ -1009,6 +1009,44 @@ pub fn track_routes(inputs: &[Option<InstrumentInput>], ports: &[(usize, &str)])
         .collect()
 }
 
+/// Add the routes of the inserts that play notes (the built-in harmonizer) to `routes`: for every
+/// track named in `note_inputs` that is **not** an instrument track (an instrument track's keys go
+/// to its instrument), the ports and channels its harmonizers listen to - several harmonizers on
+/// one track share the union of their keyboards, each insert then keeps only its own channel. All
+/// keys of the chosen channels go to it; like an instrument track's, they no longer reach the MIDI
+/// bindings (unless MIDI learn is armed).
+pub fn add_note_input_routes(
+    routes: &mut Vec<TrackRoute>,
+    instrument_inputs: &[Option<InstrumentInput>],
+    track_names: &[String],
+    note_inputs: &[(String, looper_engine::plugin::MidiInput)],
+    ports: &[(usize, &str)],
+) {
+    if routes.len() < track_names.len() {
+        routes.resize(track_names.len(), TrackRoute::NONE);
+    }
+    for (t, name) in track_names.iter().enumerate() {
+        if instrument_inputs.get(t).is_some_and(Option::is_some) {
+            continue;
+        }
+        for (_, input) in note_inputs.iter().filter(|(n, _)| n == name) {
+            let as_input = InstrumentInput {
+                device: input.device.clone(),
+                channel: input.channel,
+                ..InstrumentInput::default()
+            };
+            let r = track_routes(&[Some(as_input)], ports)[0];
+            let mine = &mut routes[t];
+            if mine.ports == 0 {
+                *mine = r;
+            } else {
+                mine.ports |= r.ports;
+                mine.channels |= r.channels;
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Tauri commands
 // ---------------------------------------------------------------------------------------------
@@ -1126,5 +1164,44 @@ mod tests {
         assert_eq!(routes[3].channels, 1 << 9);
         assert_eq!((routes[3].low, routes[3].high), (36, 51));
         assert!(track_routes(&[input(Some("Nord"), None)], &ports)[0].ports == 0);
+    }
+
+    /// An audio track with a harmonizer takes its keyboard's keys; an instrument track keeps its
+    /// own route; two harmonizers on one track share the union.
+    #[test]
+    fn harmonizer_inserts_add_their_keyboards_to_the_routes() {
+        use looper_engine::plugin::MidiInput;
+        let ports = [(0usize, "Keystation 49 MIDI"), (1, "Pads")];
+        let inputs = vec![
+            None,
+            Some(InstrumentInput {
+                device: Some("Pads".into()),
+                ..InstrumentInput::default()
+            }),
+            None,
+        ];
+        let names: Vec<String> = ["voice", "drums", "choir"].map(String::from).to_vec();
+        let mut routes = track_routes(&inputs, &ports);
+        let keys = |device: Option<&str>, channel: Option<u8>| MidiInput {
+            device: device.map(String::from),
+            channel,
+        };
+        let note_inputs = vec![
+            ("voice".to_string(), keys(Some("Keystation"), Some(2))),
+            // An instrument track's keys go to its instrument.
+            ("drums".to_string(), keys(None, None)),
+            ("choir".to_string(), keys(Some("Keystation"), Some(1))),
+            ("choir".to_string(), keys(Some("Pads"), Some(3))),
+            // A track that is not in this engine changes nothing.
+            ("gone".to_string(), keys(None, None)),
+        ];
+        add_note_input_routes(&mut routes, &inputs, &names, &note_inputs, &ports);
+        assert_eq!(routes[0].ports, 1);
+        assert_eq!(routes[0].channels, 1 << 1);
+        assert_eq!((routes[0].low, routes[0].high), (0, 127), "every key");
+        assert_eq!(routes[1], track_routes(&inputs, &ports)[1]);
+        assert_eq!(routes[2].ports, 0b11);
+        assert_eq!(routes[2].channels, 0b101);
+        assert_eq!(routes.len(), 3);
     }
 }
