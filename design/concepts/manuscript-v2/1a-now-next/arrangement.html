@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper · Arrangement · Now &amp; Next</title>
+<style>
+
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=block");
+
+:root {
+  --paper: #F3EEE4; --paper-2: #ECE6DA; --paper-3: #E3DCCD; --card: #F8F4EC;
+  --ink: #1D1B18; --ink-2: #4A453D; --ink-3: #6E665A; --ink-4: #A39B8D;
+  --rule: rgba(29,27,24,.13); --rule-2: rgba(29,27,24,.26);
+  --rec: #C4362C; --rec-soft: rgba(196,54,44,.09); --rec-text: #B3291F;
+  --dub: #B8661A; --dub-soft: rgba(184,102,26,.10); --dub-text: #9A520F;
+  --play: #2B4C7E; --play-soft: rgba(43,76,126,.08);
+  --pend: #C99200; --pend-soft: rgba(232,170,30,.15); --pend-text: #835F00;
+  --hear: #1F7A72; --hear-soft: rgba(31,122,114,.10);
+  --mute: #8C8478;
+  --on-fill: #FBF8F2;
+  --btn: #F8F4EC; --btn-line: rgba(29,27,24,.30);
+  --meter: #4A453D; --meter-hot: #B98200; --meter-off: rgba(29,27,24,.10);
+  --f-display: "Fraunces", Georgia, serif;
+  --f-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body.night {
+  --paper: #16140F; --paper-2: #1D1A14; --paper-3: #28241C; --card: #1B1812;
+  --ink: #EDE6D6; --ink-2: #C3BAA8; --ink-3: #978E7E; --ink-4: #635C50;
+  --rule: rgba(237,230,214,.10); --rule-2: rgba(237,230,214,.22);
+  --rec: #EE5646; --rec-soft: rgba(238,86,70,.13); --rec-text: #FF7A6B;
+  --dub: #E8954A; --dub-soft: rgba(232,149,74,.12); --dub-text: #F0A964;
+  --play: #8FB0E6; --play-soft: rgba(143,176,230,.08);
+  --pend: #F2C14E; --pend-soft: rgba(242,193,78,.12); --pend-text: #F5CD6A;
+  --hear: #5CC8BC; --hear-soft: rgba(92,200,188,.12);
+  --mute: #7D7568;
+  --on-fill: #16140F;
+  --btn: #1F1C16; --btn-line: rgba(237,230,214,.24);
+  --meter: #C3BAA8; --meter-hot: #F2C14E; --meter-off: rgba(237,230,214,.10);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.3 var(--f-ui); -webkit-font-smoothing: antialiased; font-feature-settings: "lnum" 1; }
+[class] { font-variation-settings: "WONK" 0, "SOFT" 0; }
+.ic { width: var(--s, 18px); height: var(--s, 18px); flex: none; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
+.caps { font: 600 11px/1 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ---- title bar ---------------------------------------------------------------------------- */
+.title { height: 50px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 88px; border-bottom: 1px solid var(--rule-2); position: relative; }
+.lights { position: absolute; left: 20px; top: 19px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--rule-2); }
+.word { font: 600 21px/1 var(--f-display); letter-spacing: -.015em; font-variation-settings: "opsz" 40, "WONK" 0; }
+.file { display: flex; flex-direction: column; gap: 3px; padding-left: 18px; border-left: 1px solid var(--rule-2); }
+.file b { font: 600 14px/1 var(--f-ui); }
+.file span { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.file span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pend); }
+.modes { margin: 0 auto; display: flex; border: 1px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.modes span { padding: 7px 18px; font: 600 12px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; }
+.modes .on { background: var(--ink); color: var(--paper); }
+.chip { height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--btn-line); border-radius: 6px; font: 500 12px/1 var(--f-ui); color: var(--ink-2); background: var(--btn); }
+.chip.mono { font: 500 12px/1 var(--f-mono); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #3E8E5A; }
+.load { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
+.load i { width: 46px; height: 6px; border-radius: 3px; background: var(--meter-off); position: relative; overflow: hidden; }
+.load i::before { content: ""; position: absolute; inset: 0 77% 0 0; background: var(--ink-2); }
+
+
+.file span.ok::before { background: #3E8E5A; }
+
+/* ---- toolbar ------------------------------------------------------------------------------ */
+.tools-bar { height: 48px; display: flex; align-items: center; gap: 10px; padding: 0 22px; border-bottom: 1px solid var(--rule); }
+.tools-bar .sep { width: 1px; height: 22px; background: var(--rule-2); margin: 0 6px; }
+.seg { display: flex; border: 1px solid var(--btn-line); border-radius: 6px; overflow: hidden; }
+.seg span { padding: 9px 14px; font: 600 11.5px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+.seg span.on { background: var(--ink); color: var(--paper); }
+.btn-s { height: 32px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 1px solid var(--btn-line); background: var(--btn); border-radius: 6px; font: 600 11.5px/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.btn-s.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn-s.dim { color: var(--ink-3); }
+.lock { margin-left: auto; display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--f-ui); color: var(--ink-2); }
+
+.page { display: grid; grid-template-columns: 1fr 322px; height: calc(900px - 50px - 48px); }
+.score { padding: 22px 28px 0 28px; position: relative; display: flex; flex-direction: column; }
+.head { display: grid; grid-template-columns: 1fr auto; align-items: end; padding-bottom: 0; }
+.head h1 { margin: 0; font: 600 40px/1 var(--f-display); letter-spacing: -.02em; font-variation-settings: "opsz" 144, "WONK" 0; }
+.head .sub { margin-top: 8px; font: 500 14px/1 var(--f-ui); color: var(--ink-3); }
+.head .sub b { color: var(--ink); font-weight: 600; }
+.head .where { text-align: right; font: 500 14px/1.5 var(--f-ui); color: var(--ink-2); }
+.head .where b { font: 600 22px/1 var(--f-display); color: var(--ink); }
+
+/* columns: row header + six sections, widths from the bar counts */
+.cols { display: grid; grid-template-columns: 138px 104fr 208fr 208fr 104fr 208fr 76px; }
+.sech { height: 140px; position: relative; }
+.sech > div { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 10px 12px; border-left: 1px solid var(--rule); }
+.sech .ltr { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 1.5px solid var(--ink); border-radius: 4px; font: 600 16px/1 var(--f-display); margin-bottom: 8px; }
+.sech .nm { display: block; font: 600 18px/1.1 var(--f-display); letter-spacing: -.01em; white-space: nowrap; }
+.sech .bars { display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-top: 4px; font: 500 11.5px/1 var(--f-mono); color: var(--ink-3); }
+.sech .tg { position: relative; top: -6px; margin-left: 8px; font: 700 10.5px/1 var(--f-ui); letter-spacing: .14em; padding: 4px 7px; border-radius: 3px; }
+.sech .tg.now { background: var(--ink); color: var(--paper); }
+.sech .tg.nx { box-shadow: inset 0 0 0 1.5px var(--pend); color: var(--pend-text); background: var(--pend-soft); }
+.sech.past { opacity: .55; }
+.c-now { background: var(--paper-2); }
+.c-next { background: repeating-linear-gradient(-45deg, var(--pend-soft) 0 2px, transparent 2px 9px); }
+
+.sech .rl { margin-top: 6px; font-size: 11.5px; white-space: nowrap; color: var(--pend-text); display: flex; align-items: center; gap: 4px; font-family: var(--f-ui); font-weight: 600; }
+.sech .rl .ic { --s: 12px; }
+/* the "Live zooms into these two columns" bracket */
+.zoom { position: absolute; top: 106px; height: 22px; border: 1.5px solid var(--ink-3); border-bottom: none; border-radius: 6px 6px 0 0; }
+.zoom span { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); background: var(--paper); padding: 0 10px; font: 500 12.5px/1.4 var(--f-ui); color: var(--ink-2); white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+
+.trk { height: 81px; border-top: 1px solid var(--rule); }
+.trk:last-of-type { border-bottom: 1px solid var(--rule); }
+.trk > div { border-left: 1px solid var(--rule); padding: 14px 10px 0; position: relative; min-width: 0; }
+.trk > div:first-child { border-left: none; padding-left: 0; }
+.rh b { display: block; font: 600 22px/1 var(--f-display); letter-spacing: -.01em; font-variation-settings: "opsz" 72, "WONK" 0; }
+.rh span { display: block; margin-top: 6px; font: 500 12px/1 var(--f-ui); color: var(--ink-3); }
+.cell .w { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.cell .w .ic { --s: 15px; }
+.cell .w b { font: 600 18px/1 var(--f-display); letter-spacing: -.01em; font-variation-settings: "opsz" 48, "WONK" 0; }
+.cell .w small { font: 500 11px/1 var(--f-ui); color: var(--ink-3); }
+.cell.past { opacity: .55; }
+.cell .r { position: relative; height: 14px; margin-top: 12px; }
+.cell .r .base { position: absolute; left: 0; right: 0; top: 6px; height: 1.5px; background: var(--rule-2); }
+.cell .r .tick { position: absolute; top: 2px; width: 1px; height: 10px; background: var(--ink-4); }
+.cell .r .fill { position: absolute; left: 0; top: 5px; height: 3.5px; background: var(--c); width: var(--p, 0%); }
+.cell .r .ph { position: absolute; top: -1px; width: 2.5px; height: 16px; background: var(--ink); left: var(--p); }
+.cell.dub .r .base { top: 4px; box-shadow: 0 5px 0 var(--rule-2); }
+.cell.dub .r .fill { top: 9px; height: 3px; }
+.cell.stack .r .base { top: 2px; box-shadow: 0 4px 0 var(--rule-2), 0 8px 0 var(--rule-2); }
+.cell.hear .r .base { background: none; border-top: 2px dotted var(--hear); height: 0; opacity: .75; }
+.cell.stop .w b { color: var(--ink-3); font-weight: 500; }
+.cell.stop .r .base { opacity: .5; }
+.s-play { color: var(--play); } .s-rec { color: var(--rec-text); } .s-dub { color: var(--dub-text); } .s-hear { color: var(--hear); } .s-stop { color: var(--ink-3); }
+
+.release { position: absolute; top: 134px; bottom: 54px; border-left: 2px dotted var(--pend); }
+.release .old { position: absolute; bottom: -34px; left: -12px; white-space: nowrap; display: flex; align-items: center; gap: 7px; font: 600 12.5px/1 var(--f-ui); color: var(--pend-text); background: var(--pend-soft); border: 1.5px dotted var(--pend); padding: 6px 9px; border-radius: 5px; }
+.release span .k { font: 500 11px/1 var(--f-mono); color: var(--ink-3); }
+.playhead { position: absolute; top: 134px; bottom: 54px; width: 2.5px; background: var(--ink); }
+.playhead::before { content: ""; position: absolute; top: -6px; left: -5px; border: 6px solid transparent; border-top: 8px solid var(--ink); border-bottom: none; }
+
+.legend { margin-top: auto; height: 52px; display: flex; align-items: center; gap: 22px; border-top: 1px solid var(--rule-2); font: 500 12px/1 var(--f-ui); color: var(--ink-3); white-space: nowrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend b { font: 600 14px/1 var(--f-display); }
+.legend .ic { --s: 13px; }
+
+/* ---- inspector ---------------------------------------------------------------------------- */
+.insp { border-left: 1px solid var(--rule-2); background: var(--card); padding: 24px 24px; display: flex; flex-direction: column; }
+.insp .hd { display: flex; gap: 14px; align-items: flex-start; }
+.insp .hd .ltr { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid var(--ink); border-radius: 5px; font: 600 22px/1 var(--f-display); flex: none; }
+.insp h2 { margin: 0; font: 600 30px/1 var(--f-display); letter-spacing: -.02em; font-variation-settings: "opsz" 144, "WONK" 0; }
+.insp .hd p { margin: 6px 0 0; font: 500 12.5px/1.35 var(--f-ui); color: var(--ink-3); }
+.insp .tg { display: inline-block; margin-top: 8px; font: 700 10.5px/1 var(--f-ui); letter-spacing: .14em; padding: 4px 7px; border-radius: 3px; box-shadow: inset 0 0 0 1.5px var(--pend); color: var(--pend-text); background: var(--pend-soft); }
+.field { display: grid; grid-template-columns: 96px 1fr; align-items: baseline; padding: 13px 0; border-bottom: 1px solid var(--rule); }
+.field:first-of-type { margin-top: 20px; border-top: 1px solid var(--rule); }
+.field label { font: 500 12.5px/1 var(--f-ui); color: var(--ink-3); }
+.field .v { font: 600 18px/1 var(--f-display); display: flex; flex-direction: column; gap: 6px; }
+.field .v small { font: 500 12px/1.3 var(--f-ui); color: var(--ink-3); }
+.insp h3 { margin: 24px 0 6px; font: 600 11px/1 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.tl { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.tl b { font: 600 17px/1 var(--f-display); }
+.tl .st { display: inline-flex; align-items: center; gap: 6px; font: 600 14px/1 var(--f-ui); }
+.tl .st .ic { --s: 14px; }
+.insp .memo { margin-top: auto; font: italic 500 15px/1.45 var(--f-display); color: var(--ink-2); border-left: 2px solid var(--rule-2); padding-left: 12px; }
+</style>
+</head>
+<body class="day">
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></symbol>
+    <symbol id="dub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7.5 5v14l11.5-7z" fill="currentColor"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="hear" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.8 11a6.2 6.2 0 0 0 12.4 0M12 17.4V21M8.8 21h6.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5.5 4.5 10 9 14.5M5 10h9.5a4.8 4.8 0 0 1 0 9.6H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3.5 9h3.8L12 5v14l-4.7-4H3.5z" fill="currentColor"/><path d="m15.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="armed" viewBox="0 0 24 24"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.5 8 5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 5-8 8.5s8 4 8 8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="click" viewBox="0 0 24 24"><path d="M8 20.5h8L13.6 3.5h-3.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15l5.5-7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="bar" viewBox="0 0 24 24"><path d="M5 5v14M19 5v14M9 12h7M13 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="midi" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 6v7M12 6v7M16 6v7" stroke="currentColor" stroke-width="1.7"/></symbol>
+  </defs>
+</svg>
+<svg width="0" height="0" style="position:absolute"><defs>
+  <symbol id="stack" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5.5" y="10.5" width="13" height="9.5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="zoom" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 15l5 5M8 10.5h5M10.5 8v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+</defs></svg>
+<header class="title">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <span class="word">Henrys Looper</span>
+  <div class="file"><b>Evening Song</b><span class="ok">saved · Running</span></div>
+  <div class="modes"><span class="on">Arrangement</span><span>Live</span></div>
+  <span class="chip"><svg class="ic" style="--s:15px"><use href="#midi"/></svg>MIDI Learn</span>
+  <span class="chip mono"><i class="dot"></i>48 kHz · 128 · 0 dropouts</span>
+  <span class="load"><i></i>23 %</span>
+  <svg class="ic" style="--s:20px;color:var(--ink-2)"><use href="#gear"/></svg>
+</header>
+<div class="tools-bar">
+  <span class="btn-s">File</span><span class="btn-s dark">Load</span>
+  <i class="sep"></i>
+  <div class="seg"><span class="on">Grid</span><span>Text</span><span>Sheet</span></div>
+  <i class="sep"></i>
+  <span class="btn-s dim"><svg class="ic" style="--s:14px"><use href="#undo"/></svg>Undo</span>
+  <span class="btn-s dim">Redo</span>
+  <span class="btn-s">− Zoom +</span>
+  <i class="sep"></i>
+  <span class="btn-s">Mixer</span>
+  <span class="lock"><svg class="ic" style="--s:15px"><use href="#lock"/></svg>Arrangement locked while the score runs · Section 3 / 6 · Pass 1</span>
+</div>
+
+<div class="page">
+  <section class="score" id="score">
+    <div class="head">
+      <div>
+        <h1>Evening Song</h1>
+        <div class="sub"><b>96 BPM</b> · 4/4 · 33 bars · Count-in 1 bar · six tracks</div>
+      </div>
+      <div class="where"><b>Bar 13</b> of 33<br>Section C, bar 5 / 8 · Running since 0:30</div>
+    </div>
+    <div id="grid"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside class="insp">
+    <div class="hd">
+      <span class="ltr">D</span>
+      <div><h2>Chorus</h2><p>Section 4 of 6 · armed at section end</p><span class="tg">NEXT</span></div>
+    </div>
+    <div class="field"><label>Bars</label><span class="v">4 bars</span></div>
+    <div class="field"><label>Moves on</label><span class="v">until Release <small>loops until you press Space or N</small></span></div>
+    <div class="field"><label>Quantize</label><span class="v">Start at loop</span></div>
+    <h3>Tracks in this section</h3>
+    <div id="tl"></div>
+    <p class="memo">Release at the end of the chorus — then Bridge starts at the next bar.</p>
+  </aside>
+</div>
+
+<script>
+const K = { rec: ["rec", "Record", "s-rec", "var(--rec)"], dub: ["dub", "Overdub", "s-dub", "var(--dub)"], stack: ["stack", "Stack", "s-dub", "var(--dub)"],
+            play: ["play", "Play", "s-play", "var(--play)"], hear: ["hear", "Monitor", "s-hear", "var(--hear)"], stop: ["stop", "Stop", "s-stop", "var(--ink-4)"] };
+const SECS = [["A", "Intro", 4], ["B", "Verse", 8], ["C", "Verse 2", 8], ["D", "Chorus", 4], ["E", "Bridge", 8], ["F", "End", 1]];
+const TR = [["Guitar", "In 2", "rec play play play stop stop"], ["Voice", "In 1", "hear rec dub play hear stop"], ["Choir", "In 1", "stop stop hear stack play stop"],
+            ["Bass", "In 2", "stop stop rec play play stop"], ["Perc", "In 2", "stop rec play play stop stop"], ["Drums", "MIDI", "play play play play play stop"]];
+const ic = (n, s) => `<svg class="ic"${s ? ` style="--s:${s}px"` : ""}><use href="#${n}"/></svg>`;
+let h = `<div class="cols"><div class="sech"></div>`;
+SECS.forEach(([l, n, b], i) => {
+  const cls = i < 2 ? " past" : i === 2 ? " c-now" : i === 3 ? " c-next" : "";
+  const tag = i === 2 ? `<span class="tg now">NOW</span>` : i === 3 ? `<span class="tg nx">NEXT</span>` : "";
+  const rel = i === 3 ? `<span class="rl">${ic("armed", 12)}until Release</span>` : "";
+  h += `<div class="sech${cls}"><div><span class="ltr">${l}</span>${tag}<span class="nm">${i === 5 ? "End" : n}</span><span class="bars">${b} ${b === 1 ? "bar" : "bars"}</span>${rel}</div></div>`;
+});
+h += `</div>`;
+TR.forEach(([name, inp, st]) => {
+  h += `<div class="cols trk"><div class="rh"><b>${name}</b><span>${inp}</span></div>`;
+  st.split(" ").forEach((s, i) => {
+    const [icn, word, col, c] = K[s];
+    const bars = SECS[i][2];
+    let ticks = ""; for (let t = 0; t <= bars; t++) ticks += `<i class="tick" style="left:calc(${t / bars * 100}% - ${t === bars ? 1 : 0}px)"></i>`;
+    const p = i < 2 ? "100%" : i === 2 ? "56.25%" : "0%";
+    const cls = (i < 2 ? " past" : "") + (i === 2 ? " c-now" : i === 3 ? " c-next" : "") + ` ${s}`;
+    const fill = s === "stop" || s === "hear" ? "" : `<i class="fill" style="--c:${c}"></i>`;
+    const ph = "";
+    h += `<div class="cell${cls}" style="--p:${p}"><div class="w ${col}">${ic(icn, i === 5 ? 12 : 0)}<b>${i === 5 ? "" : word}</b></div>${i === 5 ? `` : `<div class="r"><i class="base"></i>${ticks}${fill}${ph}</div>`}</div>`;
+  });
+  h += `</div>`;
+});
+document.getElementById("grid").innerHTML = h;
+// NOW / NEXT bracket over C and D, the release line at the end of D
+const g = document.getElementById("grid").getBoundingClientRect(), sc = document.getElementById("score").getBoundingClientRect();
+const heads = document.querySelectorAll(".sech");
+const c = heads[3].getBoundingClientRect(), d = heads[4].getBoundingClientRect();
+const z = document.createElement("div"); z.className = "zoom";
+z.style.left = (c.left - sc.left + 6) + "px"; z.style.width = (d.right - c.left - 12) + "px"; z.style.top = (c.top - sc.top + 14) + "px";
+z.innerHTML = `<span>${ic("zoom", 14)}Live shows these two columns, enlarged</span>`;
+document.getElementById("score").appendChild(z);
+const r = document.createElement("div"); r.className = "release";
+r.style.left = (d.right - sc.left - 1) + "px"; r.style.top = (d.bottom - sc.top) + "px";
+const gb = document.querySelector(".trk:last-of-type").getBoundingClientRect(); r.style.height = (gb.bottom - d.bottom) + "px"; r.style.bottom = "auto";
+document.getElementById("score").appendChild(r);
+const ph = document.createElement("div"); ph.className = "playhead";
+ph.style.left = (c.left - sc.left + (c.width - 0) * 0.5625 - 1) + "px"; ph.style.top = (c.bottom - sc.top) + "px"; ph.style.height = (gb.bottom - c.bottom) + "px"; ph.style.bottom = "auto";
+document.getElementById("score").appendChild(ph);
+document.getElementById("legend").innerHTML = [["rec", "Record", "s-rec", "a new loop"], ["dub", "Overdub", "s-dub", "one more layer"], ["stack", "Stack", "s-dub", "a layer every pass"],
+  ["play", "Play", "s-play", "plays what is recorded"], ["hear", "Monitor", "s-hear", "input heard"], ["stop", "Stop", "s-stop", "silent"]]
+  .map(([i, w, c, t]) => `<span><span class="${c}">${ic(i)}<b>${w}</b></span>${t}</span>`).join("");
+document.getElementById("tl").innerHTML = TR.map(([n, , st]) => { const [icn, w, c] = K[st.split(" ")[3]]; return `<div class="tl"><b>${n}</b><span class="st ${c}">${ic(icn)}${w}</span></div>`; }).join("");
+</script>
+</body>
+</html>

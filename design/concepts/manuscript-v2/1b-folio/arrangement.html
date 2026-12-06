@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — Folio — Arrangement</title>
+<link rel="stylesheet" href="folio.css">
+<style>
+.tools { height: 54px; display: flex; align-items: center; gap: 10px; padding: 0 24px; border-bottom: 1px solid var(--rule); }
+.tools .b { height: 32px; padding: 0 14px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.tools .seg { display: flex; border: 1px solid var(--rule-2); border-radius: 6px; overflow: hidden; }
+.tools .seg span { padding: 9px 14px; font: 600 12px/1 var(--f-sans); letter-spacing: .06em; text-transform: uppercase; }
+.tools .seg .on { background: var(--ink); color: var(--paper); }
+.tools .sep { width: 1px; height: 22px; background: var(--rule-2); margin: 0 6px; }
+.tools .lock { margin-left: auto; display: flex; align-items: center; gap: 8px; font: 500 13px/1 var(--f-sans); color: var(--ink-3); }
+.tools .lock b { color: var(--ink); font-weight: 600; }
+
+.arr { display: grid; grid-template-columns: 1fr 330px; height: 794px; }
+.page { padding: 26px 30px 20px 30px; display: flex; flex-direction: column; min-width: 0; }
+.mast { display: flex; align-items: flex-end; gap: 30px; padding-bottom: 18px; border-bottom: 1px solid var(--rule-2); }
+.mast h1 { margin: 6px 0 0; font: 600 52px/1 var(--f-serif); letter-spacing: -0.02em; font-variation-settings: "opsz" 96; }
+.mast .where { margin-left: auto; text-align: right; }
+.mast .where b { display: block; font: 600 34px/1 var(--f-serif); font-variant-numeric: lining-nums; }
+.mast .where b span { font-size: 18px; color: var(--ink-3); font-weight: 400; }
+.mast .where small { font: 500 13px/1.6 var(--f-sans); color: var(--ink-3); }
+
+.grid { position: relative; display: grid; grid-template-columns: 128px 4fr 7.5fr 8fr 6fr 7.5fr 74px; margin-top: 6px; flex: 1; grid-template-rows: 100px repeat(6, 1fr); }
+.grid > div { border-bottom: 1px solid var(--rule); padding: 0 12px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.grid .sh { justify-content: flex-end; padding-bottom: 10px; border-bottom: 1px solid var(--rule-2); position: relative; }
+.sh .lt { font: 600 13px/1 var(--f-mono); color: var(--ink-3); display: flex; align-items: center; gap: 8px; white-space: nowrap; height: 18px; }
+.sh .nm { font: 600 22px/1.1 var(--f-serif); margin-top: 4px; white-space: nowrap; }
+.sh .bars { font: 500 12px/1 var(--f-mono); color: var(--ink-3); margin-top: 5px; white-space: nowrap; }
+.sh .tag { flex: none; font: 700 10px/1 var(--f-sans); letter-spacing: .12em; padding: 4px 7px; border-radius: 2px; }
+.sh .tag.now { background: var(--ink); color: var(--paper); }
+.sh .tag.next { background: var(--pend-line); color: #241a00; }
+.rel { display: inline-flex; align-items: center; gap: 5px; font: 600 11px/1 var(--f-sans); color: var(--pend); margin-top: 6px; white-space: nowrap; }
+.rel .kbd { color: var(--pend); border-color: var(--pend-line); }
+.tr b { font: 600 20px/1.1 var(--f-serif); }
+.tr span { font: 500 12px/1 var(--f-sans); color: var(--ink-3); margin-top: 4px; }
+
+.c .w { display: flex; align-items: center; gap: 7px; font: 600 14px/1 var(--f-sans); white-space: nowrap; }
+.c .w svg { width: 14px; height: 14px; }
+.c .ln { margin-top: 9px; height: 0; border-top: 3px solid; width: 100%; }
+.c.rec .w { color: var(--rec); } .c.rec .ln { border-color: var(--rec); }
+.c.dub .w { color: var(--dub); } .c.dub .ln { border-top: 2px solid var(--dub); border-bottom: 2px solid var(--dub); height: 7px; }
+.c.stk .w { color: var(--dub); } .c.stk .ln { border-top: 2px solid var(--dub); border-bottom: 2px solid var(--dub); height: 11px; position: relative; }
+.c.stk .ln::after { content: ""; position: absolute; left: 0; right: 0; top: 2.5px; border-top: 2px solid var(--dub); }
+.c.play .w { color: var(--play); } .c.play .ln { border-color: var(--play); border-top-width: 2px; }
+.c.hear .w { color: var(--hear); } .c.hear .ln { border-top: 2px dotted var(--hear); }
+.c.stop .w { color: var(--stop); font-weight: 500; } .c.stop .ln { border-top: 1px solid var(--rule-2); }
+.past { opacity: .5; }
+.cur { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.nxt { background: var(--pend-wash); }
+.colframe { position: absolute; top: 0; bottom: 0; border: 2px dashed var(--pend-line); pointer-events: none; }
+.curframe { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--ink); border-right: 2px solid var(--ink); pointer-events: none; }
+.playhead { position: absolute; top: 101px; bottom: 0; width: 2px; background: var(--ink); }
+.playhead::before { content: ""; position: absolute; top: -7px; left: -5px; border: 6px solid transparent; border-top: 8px solid var(--ink); }
+
+.legend { display: flex; gap: 16px; padding-top: 14px; font: 500 12px/1 var(--f-sans); color: var(--ink-3); flex-wrap: wrap; }
+.legend .c { padding: 0; display: flex; flex-direction: row; align-items: center; gap: 8px; }
+.legend .c .ln { width: 26px; margin: 0; }
+.legend .c .w { font-size: 12px; }
+
+.insp { border-left: 1px solid var(--rule-2); padding: 26px 26px; display: flex; flex-direction: column; background: var(--paper-2); }
+.insp h2 { margin: 6px 0 4px; font: 600 44px/1 var(--f-serif); letter-spacing: -0.02em; }
+.insp .st { font: 500 13px/1.4 var(--f-sans); color: var(--pend); display: flex; align-items: center; gap: 6px; }
+.insp .f { display: grid; grid-template-columns: 100px 1fr; align-items: center; border-top: 1px solid var(--rule); min-height: 46px; }
+.insp .f:first-of-type { margin-top: 18px; }
+.insp .f .l { font: 500 13px/1 var(--f-sans); color: var(--ink-3); }
+.insp .f .v { font: 600 15px/1 var(--f-sans); display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.insp .kick.t { margin-top: 22px; margin-bottom: 4px; }
+.insp .row { display: flex; align-items: center; border-top: 1px solid var(--rule); min-height: 40px; }
+.insp .row b { font: 600 17px/1 var(--f-serif); width: 92px; }
+.insp .row .c { padding: 0; flex: 1; }
+.insp .row .c .ln { display: none; }
+.insp .note { margin-top: auto; font: 400 13px/1.5 var(--f-sans); color: var(--ink-2); border-top: 1px solid var(--rule-2); padding-top: 12px; }
+</style>
+</head>
+<body class="">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/></symbol>
+  <symbol id="dub" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 3a9 9 0 1 1 0 18 9 9 0 0 1 0-18zm0 2.4a6.6 6.6 0 1 0 0 13.2 6.6 6.6 0 0 0 0-13.2z"/><circle cx="12" cy="12" r="3.2"/></symbol>
+  <symbol id="stack" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="3" rx="1"/><rect x="4" y="10.5" width="16" height="3" rx="1"/><rect x="4" y="16" width="16" height="3" rx="1"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+  <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3h2a7 7 0 0 1-6 6.9V21h-2v-2.1A7 7 0 0 1 5 12h2a5 5 0 0 0 10 0z"/></symbol>
+  <symbol id="wait" viewBox="0 0 24 24"><path d="M6 2h12v2h-1v3.5L13.2 12l3.8 4.5V20h1v2H6v-2h1v-3.5l3.8-4.5L7 7.5V4H6zm3 2v2.8l3 3.6 3-3.6V4z"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><path d="M7 10V7a5 5 0 0 1 10 0v3h2v11H5V10zm2 0h6V7a3 3 0 0 0-6 0z"/></symbol>
+  <symbol id="gear" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M10.5 2h3l.5 2.6 1.9.8 2.2-1.5 2.1 2.1-1.5 2.2.8 1.9 2.5.4v3l-2.5.5-.8 1.9 1.5 2.2-2.1 2.1-2.2-1.5-1.9.8-.5 2.5h-3l-.5-2.5-1.9-.8-2.2 1.5-2.1-2.1 1.5-2.2-.8-1.9L2 13.5v-3l2.5-.4.8-1.9-1.5-2.2 2.1-2.1 2.2 1.5 1.9-.8zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <span class="mark">Henrys Looper</span>
+  <div class="file"><b>Evening Song</b><span>saved · Running</span></div>
+  <div class="modes"><span class="on">Arrangement</span><span>Live</span></div>
+  <span class="pill">MIDI Learn</span>
+  <span class="pill"><i class="dot"></i>48 kHz · 128 · 0 dropouts</span>
+  <span class="pill"><i class="load"></i>23 %</span>
+  <span class="gear"><svg class="i"><use href="#gear"/></svg></span>
+</header>
+
+<div class="tools">
+  <span class="b">File</span><span class="b dark">Load</span>
+  <span class="sep"></span>
+  <span class="seg"><span class="on">Grid</span><span>Text</span><span>Sheet</span></span>
+  <span class="sep"></span>
+  <span class="b">Undo</span><span class="b">Redo</span><span class="b">− Zoom +</span>
+  <span class="sep"></span>
+  <span class="b">Mixer</span>
+  <span class="lock"><svg class="i"><use href="#lock"/></svg>Arrangement locked while the score runs · <b>Section 3 / 6 · Pass 1</b></span>
+</div>
+
+<div class="arr">
+  <section class="page">
+    <div class="mast">
+      <div>
+        <div class="kick">Score · 96 BPM · 4/4 · 33 bars · count-in 1 bar</div>
+        <h1>Evening Song</h1>
+      </div>
+      <div class="where"><b>Bar 13 <span>of 33</span></b><small>Section C, bar 5 / 8 · running since 0:30</small></div>
+    </div>
+
+    <div class="grid">
+      <!-- Kopfzeile -->
+      <div class="sh"></div>
+      <div class="sh past"><span class="lt">A</span><span class="nm">Intro</span><span class="bars">4 bars</span></div>
+      <div class="sh past"><span class="lt">B</span><span class="nm">Verse</span><span class="bars">8 bars</span></div>
+      <div class="sh cur"><span class="lt">C <span class="tag now">NOW</span></span><span class="nm">Verse 2</span><span class="bars">8 bars · bar 5</span></div>
+      <div class="sh nxt"><span class="lt">D <span class="tag next">UP NEXT</span></span><span class="nm">Chorus</span><span class="bars">4 bars</span><span class="rel"><svg class="i"><use href="#wait"/></svg>until Release</span></div>
+      <div class="sh"><span class="lt">E</span><span class="nm">Bridge</span><span class="bars">8 bars</span></div>
+      <div class="sh"><span class="lt">F</span><span class="nm">End</span><span class="bars">1 bar</span></div>
+
+      <!-- Guitar -->
+      <div class="tr"><b>Guitar</b><span>In 2</span></div>
+      <div class="c rec past"><span class="w"><svg class="i"><use href="#rec"/></svg>Record</span><i class="ln"></i></div>
+      <div class="c play past"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play cur"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play nxt"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <!-- Voice -->
+      <div class="tr"><b>Voice</b><span>In 1</span></div>
+      <div class="c hear past"><span class="w"><svg class="i"><use href="#mic"/></svg>Monitor</span><i class="ln"></i></div>
+      <div class="c rec past"><span class="w"><svg class="i"><use href="#rec"/></svg>Record</span><i class="ln"></i></div>
+      <div class="c dub cur"><span class="w"><svg class="i"><use href="#dub"/></svg>Overdub</span><i class="ln"></i></div>
+      <div class="c play nxt"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c hear"><span class="w"><svg class="i"><use href="#mic"/></svg>Monitor</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <!-- Choir -->
+      <div class="tr"><b>Choir</b><span>In 1</span></div>
+      <div class="c stop past"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c stop past"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c hear cur"><span class="w"><svg class="i"><use href="#mic"/></svg>Monitor</span><i class="ln"></i></div>
+      <div class="c stk nxt"><span class="w"><svg class="i"><use href="#stack"/></svg>Stack</span><i class="ln"></i></div>
+      <div class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <!-- Bass -->
+      <div class="tr"><b>Bass</b><span>In 2</span></div>
+      <div class="c stop past"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c stop past"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c rec cur"><span class="w"><svg class="i"><use href="#rec"/></svg>Record</span><i class="ln"></i></div>
+      <div class="c play nxt"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <!-- Perc -->
+      <div class="tr"><b>Perc</b><span>In 2</span></div>
+      <div class="c stop past"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c rec past"><span class="w"><svg class="i"><use href="#rec"/></svg>Record</span><i class="ln"></i></div>
+      <div class="c play cur"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play nxt"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+      <!-- Drums -->
+      <div class="tr"><b>Drums</b><span>MIDI</span></div>
+      <div class="c play past"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play past"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play cur"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play nxt"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span><i class="ln"></i></div>
+      <div class="c stop"><span class="w"><svg class="i"><use href="#stop"/></svg>Stop</span><i class="ln"></i></div>
+
+      <i class="curframe" id="cf"></i><i class="colframe" id="nf"></i><i class="playhead" id="ph"></i>
+    </div>
+
+    <div class="legend">
+      <span class="c rec"><i class="ln"></i><span class="w">Record</span> a new loop</span>
+      <span class="c dub"><i class="ln"></i><span class="w">Overdub</span> one more layer</span>
+      <span class="c stk"><i class="ln"></i><span class="w">Stack</span> a layer every pass</span>
+      <span class="c play"><i class="ln"></i><span class="w">Play</span></span>
+      <span class="c hear"><i class="ln"></i><span class="w">Monitor</span> input heard</span>
+      <span class="c stop"><i class="ln"></i><span class="w">Stop</span> silent</span>
+      <span class="c"><span class="w" style="color:var(--pend)"><svg class="i"><use href="#wait"/></svg>until Release</span> waits for you</span>
+    </div>
+  </section>
+
+  <aside class="insp">
+    <div class="kick">Section D · Up next</div>
+    <h2>Chorus</h2>
+    <div class="st"><svg class="i"><use href="#wait"/></svg>Armed — starts when Verse 2 ends</div>
+    <div class="f"><span class="l">Bars</span><span class="v">4 bars</span></div>
+    <div class="f"><span class="l">Moves on</span><span class="v">until Release <span class="kbd">Space · N</span></span></div>
+    <div class="f"><span class="l">Quantize</span><span class="v">Start at loop</span></div>
+    <div class="kick t">Tracks in this section</div>
+    <div class="row"><b>Guitar</b><span class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span></span></div>
+    <div class="row"><b>Voice</b><span class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span></span></div>
+    <div class="row"><b>Choir</b><span class="c stk"><span class="w"><svg class="i"><use href="#stack"/></svg>Stack</span></span></div>
+    <div class="row"><b>Bass</b><span class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span></span></div>
+    <div class="row"><b>Perc</b><span class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span></span></div>
+    <div class="row"><b>Drums</b><span class="c play"><span class="w"><svg class="i"><use href="#play"/></svg>Play</span></span></div>
+    <div class="note">The chorus loops until you press Release; Bridge then starts at the next bar.</div>
+  </aside>
+</div>
+
+<script>
+// Rahmen um die aktuelle (C) und die nächste Sektion (D) und die Abspielstelle bei Takt 5 von 8.
+const g = document.querySelector(".grid");
+const heads = g.querySelectorAll(".sh");
+const gr = g.getBoundingClientRect();
+const c = heads[3].getBoundingClientRect(), d = heads[4].getBoundingClientRect();
+const cf = document.getElementById("cf"), nf = document.getElementById("nf"), ph = document.getElementById("ph");
+cf.style.left = (c.left - gr.left) + "px"; cf.style.width = c.width + "px";
+nf.style.left = (d.left - gr.left + 1) + "px"; nf.style.width = (d.width - 1) + "px";
+ph.style.left = (c.left - gr.left + c.width * 4.5 / 8) + "px";
+</script>
+</body>
+</html>

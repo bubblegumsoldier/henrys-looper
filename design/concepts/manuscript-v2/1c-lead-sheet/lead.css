@@ -1,0 +1,146 @@
+/* Henrys Looper — Variante 1c "Lead Sheet": gemeinsame Tokens und Bausteine der Mockups.
+   Papier und Tinte, ein starker Akzent (Aufnahme-Rot), alles andere zurückhaltend.
+   Kein Notensatz: keine Wiederholungszeichen, Fermaten, Notenlinien. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=block");
+
+:root {
+  --paper: #f3eee4;      /* Grund */
+  --paper-2: #ebe4d6;    /* Seitenleiste */
+  --paper-hi: #faf7f0;   /* Fokus, Bedienflächen */
+  --ink: #1d1b18;
+  --ink-2: #474138;
+  --ink-3: #6c6457;      /* ≥ 4.5:1 auf --paper */
+  --ink-4: #a49a89;      /* nur Dekor, Raster */
+  --rule: rgba(29, 27, 24, 0.13);
+  --rule-2: rgba(29, 27, 24, 0.28);
+
+  --rec: #c4362c;        /* einziger starker Akzent */
+  --rec-wash: rgba(196, 54, 44, 0.09);
+  --dub: #a4560f;
+  --dub-wash: rgba(164, 86, 15, 0.09);
+  --play: #2c5a8c;
+  --pend: #8c6408;
+  --pend-line: #c09126;
+  --pend-wash: rgba(192, 145, 38, 0.13);
+  --hear: #1f6e66;
+  --mute: #8c8476;
+  --stop: #8c8476;
+  --fx: #5b4d86;
+
+  --f-serif: "Fraunces", Georgia, serif;
+  --f-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+.night {
+  --paper: #16140f;
+  --paper-2: #1e1b15;
+  --paper-hi: #24201a;
+  --ink: #ede6d6;
+  --ink-2: #cbc2b0;
+  --ink-3: #a1988a;
+  --ink-4: #615a4e;
+  --rule: rgba(237, 230, 214, 0.12);
+  --rule-2: rgba(237, 230, 214, 0.26);
+  --rec: #ff6656;
+  --rec-wash: rgba(255, 102, 86, 0.12);
+  --dub: #eea05a;
+  --dub-wash: rgba(238, 160, 90, 0.1);
+  --play: #8fb9ee;
+  --pend: #e8c35e;
+  --pend-line: #e8c35e;
+  --pend-wash: rgba(232, 195, 94, 0.12);
+  --hear: #6fd1c5;
+  --mute: #8f877a;
+  --stop: #8f877a;
+  --fx: #b5a6ee;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  width: 1440px; height: 900px; overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  font: 400 13px/1.3 var(--f-sans);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.i { width: 16px; height: 16px; flex: none; display: inline-block; vertical-align: middle; }
+.caps { font: 600 11px/1 var(--f-sans); letter-spacing: 0.13em; text-transform: uppercase; color: var(--ink-3); }
+.mono { font-family: var(--f-mono); }
+
+/* --- Kopfleiste ----------------------------------------------------------------------------- */
+.top { height: 50px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 88px; border-bottom: 1px solid var(--rule-2); position: relative; }
+.top::before { content: ""; position: absolute; left: 20px; top: 19px; width: 52px; height: 12px;
+  background: radial-gradient(circle 6px at 6px 6px, var(--ink-4) 5.5px, transparent 6px) 0 0 / 20px 12px repeat-x; opacity: .55; }
+.mark { font: 650 21px/1 var(--f-serif); letter-spacing: -0.015em; white-space: nowrap; font-variation-settings: "opsz" 36; }
+.file { display: flex; flex-direction: column; gap: 3px; padding-left: 16px; border-left: 1px solid var(--rule-2); }
+.file b { font: 500 14px/1 var(--f-sans); }
+.file span { font: 11.5px/1 var(--f-sans); color: var(--ink-3); }
+.file span i { font-style: normal; color: var(--pend); }
+.modes { margin: 0 auto; display: flex; padding: 3px; border: 1px solid var(--rule-2); border-radius: 8px; gap: 2px; }
+.modes a { padding: 7px 18px; font: 500 13px/1 var(--f-sans); color: var(--ink-2); border-radius: 5px; }
+.modes a.on { background: var(--ink); color: var(--paper); }
+.tr { display: flex; align-items: center; gap: 12px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 11px; border: 1px solid var(--rule-2); border-radius: 6px; font: 500 12px/1 var(--f-mono); color: var(--ink-2); white-space: nowrap; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hear); }
+.pill .i { width: 15px; height: 15px; }
+.load { display: inline-flex; align-items: center; gap: 7px; font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
+.load i { width: 40px; height: 6px; border-radius: 3px; background: var(--rule); position: relative; overflow: hidden; }
+.load i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 23%; background: var(--ink-2); }
+.iconbtn { width: 34px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--ink-2); }
+.iconbtn .i { width: 19px; height: 19px; }
+
+/* --- Knöpfe ----------------------------------------------------------------------------------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px;
+  border: 1px solid var(--rule-2); border-radius: 8px; background: var(--paper-hi); color: var(--ink);
+  font: 500 14px/1 var(--f-sans); white-space: nowrap; }
+.btn .i { width: 17px; height: 17px; }
+.btn.ghost { background: transparent; }
+.btn.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn kbd { font: 500 11px/1 var(--f-mono); color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 4px; padding: 3px 5px; }
+.btn.dark kbd { color: var(--paper); border-color: rgba(255,255,255,.35); }
+.night .btn.dark kbd { border-color: rgba(0,0,0,.35); }
+
+/* --- Zustände: Wort + Icon + Farbe + Form (Unterstrich) ----------------------------------------- */
+.sw { display: inline-flex; align-items: center; gap: 10px; font: 600 30px/1 var(--f-serif); letter-spacing: -0.012em; white-space: nowrap; font-variation-settings: "opsz" 48; }
+.sw .i { width: 24px; height: 24px; }
+.sw.rec { color: var(--rec); }
+.sw.dub { color: var(--dub); }
+.sw.play { color: var(--play); }
+.sw.stop { color: var(--stop); }
+.sw.hear { color: var(--hear); }
+.sw.muted { color: var(--mute); }
+.sw.muted b { font-weight: inherit; text-decoration: line-through; text-decoration-thickness: 2px; }
+
+/* Wartend: gestrichelte Kante in Bernstein + Countdown */
+.pendchip { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 11px; border: 1.5px dashed var(--pend-line);
+  border-radius: 6px; background: var(--pend-wash); color: var(--pend); font: 600 14px/1 var(--f-sans); white-space: nowrap; }
+.pendchip .i { width: 16px; height: 16px; }
+.pendchip b { font: 600 14px/1 var(--f-mono); }
+.hearchip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; border: 1px solid var(--hear);
+  color: var(--hear); font: 600 13px/1 var(--f-sans); white-space: nowrap; }
+.hearchip .i { width: 15px; height: 15px; }
+.fx { font: 600 11px/1 var(--f-mono); letter-spacing: .08em; color: var(--fx); border: 1px solid currentColor; border-radius: 3px; padding: 2px 4px; }
+.key { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  border: 1.3px solid var(--ink-3); font: 600 12px/1 var(--f-mono); color: var(--ink-2); flex: none; }
+.key.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* --- Loop-Linie (gemeinsame Grammatik: Live-Fokus, Liste, Arrangement) ---------------------------
+   Eine Linie über die Loop-Länge, Taktstriche als kurze Kerben, gespielt = volle Tinte,
+   kommend = dünn. Aufnahme rot und vorn gestrichelt, Overdub doppelt, Play einfach blau,
+   wartend: Bernstein-Kasten bis zum Taktstrich. */
+.rule { position: relative; height: 14px; }
+.rule .base { position: absolute; left: 0; right: 0; top: 6px; height: 2px; background: var(--rule-2); }
+.rule .done { position: absolute; left: 0; top: 5px; height: 4px; border-radius: 2px; }
+.rule .tick { position: absolute; top: 2px; width: 1.5px; height: 10px; background: var(--ink-4); }
+.rule .ph { position: absolute; top: -3px; width: 2px; height: 20px; background: var(--ink); border-radius: 1px; }
+.rule.play .done { background: var(--play); }
+.rule.play .base { background: color-mix(in srgb, var(--play) 35%, transparent); }
+.rule.rec .done { background: var(--rec); }
+.rule.rec .base { background: repeating-linear-gradient(90deg, var(--rec) 0 4px, transparent 4px 9px); opacity: .55; }
+.rule.dub .done { background: none; height: 9px; top: 3px; border-top: 3px solid var(--dub); border-bottom: 3px solid var(--dub); border-radius: 0; }
+.rule.dub .base { top: 3px; height: 9px; background: none; border-top: 2px solid color-mix(in srgb, var(--dub) 40%, transparent); border-bottom: 2px solid color-mix(in srgb, var(--dub) 40%, transparent); }
+.rule.muted .done, .rule.muted .base { background: var(--mute); opacity: .45; }
+.rule.muted .strike { position: absolute; left: 0; right: 0; top: 6.5px; height: 1.5px; background: var(--mute); transform: rotate(-1.6deg); }
+.rule .pend { position: absolute; top: -2px; height: 18px; border: 1.5px dashed var(--pend-line); background: var(--pend-wash); border-radius: 3px; }
+.rule .pend::after { content: ""; position: absolute; right: -2px; top: -5px; bottom: -5px; width: 3px; background: var(--pend-line); border-radius: 1px; }

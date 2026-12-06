@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper · Live · Now &amp; Next · Night</title>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=block");
+
+:root {
+  --paper: #F3EEE4; --paper-2: #ECE6DA; --paper-3: #E3DCCD; --card: #F8F4EC;
+  --ink: #1D1B18; --ink-2: #4A453D; --ink-3: #6E665A; --ink-4: #A39B8D;
+  --rule: rgba(29,27,24,.13); --rule-2: rgba(29,27,24,.26);
+  --rec: #C4362C; --rec-soft: rgba(196,54,44,.09); --rec-text: #B3291F;
+  --dub: #B8661A; --dub-soft: rgba(184,102,26,.10); --dub-text: #9A520F;
+  --play: #2B4C7E; --play-soft: rgba(43,76,126,.08);
+  --pend: #C99200; --pend-soft: rgba(232,170,30,.15); --pend-text: #835F00;
+  --hear: #1F7A72; --hear-soft: rgba(31,122,114,.10);
+  --mute: #8C8478;
+  --on-fill: #FBF8F2;
+  --btn: #F8F4EC; --btn-line: rgba(29,27,24,.30);
+  --meter: #4A453D; --meter-hot: #B98200; --meter-off: rgba(29,27,24,.10);
+  --f-display: "Fraunces", Georgia, serif;
+  --f-ui: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body.night {
+  --paper: #16140F; --paper-2: #1D1A14; --paper-3: #28241C; --card: #1B1812;
+  --ink: #EDE6D6; --ink-2: #C3BAA8; --ink-3: #978E7E; --ink-4: #635C50;
+  --rule: rgba(237,230,214,.10); --rule-2: rgba(237,230,214,.22);
+  --rec: #EE5646; --rec-soft: rgba(238,86,70,.13); --rec-text: #FF7A6B;
+  --dub: #E8954A; --dub-soft: rgba(232,149,74,.12); --dub-text: #F0A964;
+  --play: #8FB0E6; --play-soft: rgba(143,176,230,.08);
+  --pend: #F2C14E; --pend-soft: rgba(242,193,78,.12); --pend-text: #F5CD6A;
+  --hear: #5CC8BC; --hear-soft: rgba(92,200,188,.12);
+  --mute: #7D7568;
+  --on-fill: #16140F;
+  --btn: #1F1C16; --btn-line: rgba(237,230,214,.24);
+  --meter: #C3BAA8; --meter-hot: #F2C14E; --meter-off: rgba(237,230,214,.10);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; width: 1440px; height: 900px; overflow: hidden; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.3 var(--f-ui); -webkit-font-smoothing: antialiased; font-feature-settings: "lnum" 1; }
+[class] { font-variation-settings: "WONK" 0, "SOFT" 0; }
+.ic { width: var(--s, 18px); height: var(--s, 18px); flex: none; }
+.num { font-variant-numeric: lining-nums tabular-nums; }
+.caps { font: 600 11px/1 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+
+/* ---- title bar ---------------------------------------------------------------------------- */
+.title { height: 50px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 88px; border-bottom: 1px solid var(--rule-2); position: relative; }
+.lights { position: absolute; left: 20px; top: 19px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--rule-2); }
+.word { font: 600 21px/1 var(--f-display); letter-spacing: -.015em; font-variation-settings: "opsz" 40, "WONK" 0; }
+.file { display: flex; flex-direction: column; gap: 3px; padding-left: 18px; border-left: 1px solid var(--rule-2); }
+.file b { font: 600 14px/1 var(--f-ui); }
+.file span { font-size: 12px; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+.file span::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--pend); }
+.modes { margin: 0 auto; display: flex; border: 1px solid var(--ink); border-radius: 6px; overflow: hidden; }
+.modes span { padding: 7px 18px; font: 600 12px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; }
+.modes .on { background: var(--ink); color: var(--paper); }
+.chip { height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border: 1px solid var(--btn-line); border-radius: 6px; font: 500 12px/1 var(--f-ui); color: var(--ink-2); background: var(--btn); }
+.chip.mono { font: 500 12px/1 var(--f-mono); }
+.chip .dot { width: 7px; height: 7px; border-radius: 50%; background: #3E8E5A; }
+.load { display: inline-flex; align-items: center; gap: 8px; font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
+.load i { width: 46px; height: 6px; border-radius: 3px; background: var(--meter-off); position: relative; overflow: hidden; }
+.load i::before { content: ""; position: absolute; inset: 0 77% 0 0; background: var(--ink-2); }
+
+/* ---- top band ----------------------------------------------------------------------------- */
+.top { height: 178px; display: grid; grid-template-columns: 560px 1fr 450px; border-bottom: 1px solid var(--rule-2); }
+.top > div { padding: 18px 26px; }
+.top > div + div { border-left: 1px solid var(--rule); }
+.pos { display: flex; gap: 30px; align-items: flex-end; padding-bottom: 22px !important; }
+.pos .bignum { display: flex; flex-direction: column; }
+.hero { font-feature-settings: "lnum" 1, "tnum" 1; font: 600 116px/.82 var(--f-display); letter-spacing: -.04em; font-variation-settings: "opsz" 144, "WONK" 0; font-variant-numeric: lining-nums tabular-nums; display: flex; align-items: baseline; gap: 8px; margin-top: 14px; }
+.hero .sep { width: 16px; height: 16px; border-radius: 50%; background: var(--ink-4); align-self: center; margin: 0 6px; transform: translateY(14px); }
+.under { display: flex; gap: 0; margin-top: 10px; }
+.under span { width: 98px; }
+.pos .meta { display: flex; flex-direction: column; gap: 14px; padding-bottom: 4px; }
+.bars { display: flex; gap: 5px; }
+.bars i { width: 38px; height: 10px; border-radius: 2px; background: var(--meter-off); position: relative; overflow: hidden; }
+.bars i.done { background: var(--ink-2); }
+.bars i.now { background: linear-gradient(to right, var(--ink) 25%, var(--meter-off) 25%); box-shadow: 0 0 0 1.5px var(--ink); }
+.beats { display: flex; gap: 10px; }
+.beats i { width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--rule-2); display: grid; place-items: center; font: 600 13px/1 var(--f-mono); font-style: normal; color: var(--ink-3); }
+.beats i.past { background: var(--paper-3); box-shadow: none; }
+.beats i.on { background: var(--ink); color: var(--paper); box-shadow: none; }
+.meta .lbl { font: 500 13px/1 var(--f-ui); color: var(--ink-2); }
+.meta .lbl b { color: var(--ink); }
+
+.tempo { display: flex; flex-direction: column; gap: 12px; }
+.tempo .row { display: flex; align-items: baseline; gap: 10px; }
+.tempo .bpm { font: 600 54px/.9 var(--f-display); letter-spacing: -.03em; font-variation-settings: "opsz" 144, "WONK" 0; }
+.tempo .unit { font: 600 13px/1 var(--f-ui); letter-spacing: .12em; color: var(--ink-3); }
+.btn-s { height: 32px; display: inline-flex; align-items: center; gap: 7px; padding: 0 12px; border: 1px solid var(--btn-line); background: var(--btn); border-radius: 6px; font: 600 12px/1 var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.facts { font: 500 15px/1.3 var(--f-ui); color: var(--ink); }
+.facts span { color: var(--ink-3); }
+.note { font-size: 13px; color: var(--ink-3); }
+.note a { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-2); }
+
+.trans { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 56px 32px auto; gap: 8px 8px; }
+.bigbtn { grid-column: span 2; display: flex; align-items: center; gap: 14px; padding: 0 18px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--btn); }
+.bigbtn b { font: 600 22px/1 var(--f-display); }
+.bigbtn .key { font: 500 12px/1 var(--f-mono); color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 4px; padding: 3px 6px; }
+.bigbtn .run { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; font: 600 13px/1 var(--f-ui); color: var(--play); }
+.trans .btn-s { justify-content: center; }
+.btn-s.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ins { grid-column: span 2; display: grid; grid-template-columns: 80px 1fr auto; gap: 5px 10px; align-items: center; font: 500 12px/1 var(--f-ui); color: var(--ink-2); }
+.hm { height: 6px; border-radius: 1px; background: repeating-linear-gradient(to right, var(--meter-off) 0 3px, transparent 3px 4px); position: relative; }
+.hm b { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); background: repeating-linear-gradient(to right, var(--meter) 0 3px, transparent 3px 4px); }
+.hm b.hot { background: repeating-linear-gradient(to right, var(--meter) 0 3px, transparent 3px 4px) 0 0 / 100% 100%; }
+.ins .clr { grid-row: span 2; height: 30px; }
+
+/* ---- column header ------------------------------------------------------------------------ */
+.grid { display: grid; grid-template-columns: 234px 446px 226px 1fr; }
+.colh { height: 34px; border-bottom: 1px solid var(--rule-2); align-items: center; }
+.colh > div { padding: 0 20px; display: flex; align-items: center; gap: 10px; height: 100%; }
+.colh .tag { font: 700 10.5px/1 var(--f-ui); letter-spacing: .14em; padding: 4px 7px; border-radius: 3px; background: var(--ink); color: var(--paper); }
+.colh .tag.nx { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.colh .h { font: 500 13px/1 var(--f-ui); color: var(--ink-2); }
+.colh .h b { color: var(--ink); font-weight: 600; }
+.colh .now-col { background: var(--paper-2); }
+
+/* ---- track rows --------------------------------------------------------------------------- */
+.rows { height: calc(900px - 50px - 178px - 34px); display: grid; grid-template-rows: repeat(6, 1fr); }
+.row { border-bottom: 1px solid var(--rule); position: relative; }
+.row > div { padding: 10px 20px; min-width: 0; }
+.row.sel::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 2px 2px 0; background: var(--ink); }
+.row.sel .th { background: var(--paper-2); }
+
+.th { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.th .l1 { display: flex; align-items: center; gap: 10px; }
+.th .k { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.25px var(--rule-2); display: grid; place-items: center; font: 600 11.5px/1 var(--f-mono); color: var(--ink-2); flex: none; }
+.row.sel .th .k { background: var(--ink); color: var(--paper); box-shadow: none; }
+.th .nm { font: 600 27px/1 var(--f-display); letter-spacing: -.015em; font-variation-settings: "opsz" 72, "WONK" 0; }
+.th .tools { margin-left: auto; display: flex; gap: 2px; color: var(--ink-3); }
+.th .tools span { width: 24px; height: 24px; display: grid; place-items: center; border-radius: 4px; }
+.th .l2 { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-3); padding-left: 32px; white-space: nowrap; }
+.fx { font: 600 10.5px/1 var(--f-mono); letter-spacing: .08em; color: var(--ink-2); padding: 3px 5px; border-radius: 3px; box-shadow: inset 0 0 0 1px var(--rule-2); }
+.th .l3 { display: grid; grid-template-columns: 22px 1fr 28px 1fr; gap: 6px; align-items: center; padding-left: 32px; font: 500 10.5px/1 var(--f-ui); color: var(--ink-3); }
+
+.now { background: var(--paper-2); display: flex; flex-direction: column; justify-content: center; gap: 11px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+.now.rec { background: var(--rec-soft); }
+.now.dub { background: var(--dub-soft); }
+.state { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.state .ic { --s: 26px; }
+.state b { font: 600 32px/1 var(--f-display); letter-spacing: -.015em; font-variation-settings: "opsz" 96, "WONK" 0; }
+.state small { font: 500 14px/1 var(--f-ui); color: var(--ink-2); margin-left: 4px; }
+.s-play { color: var(--play); }
+.s-rec { color: var(--rec-text); }
+.s-dub { color: var(--dub-text); }
+.s-mute { color: var(--mute); }
+.s-mute b { text-decoration: line-through; text-decoration-thickness: 2.5px; }
+
+/* the loop rule: one line, four bar ticks, filled up to the playhead */
+.rule { position: relative; height: 20px; margin-right: 6px; }
+.rule .base { position: absolute; left: 0; right: 0; top: 11px; height: 2px; background: var(--rule-2); }
+.rule .tick { position: absolute; top: 5px; width: 1.5px; height: 14px; background: var(--ink-4); }
+.rule .bn { position: absolute; top: -4px; font: 500 9.5px/1 var(--f-mono); color: var(--ink-3); transform: translateX(4px); }
+.rule .fill { position: absolute; left: 0; top: 10px; height: 4px; width: 56.25%; background: var(--c); border-radius: 0 2px 2px 0; }
+.rule .ph { position: absolute; left: 56.25%; top: 2px; width: 3px; height: 20px; margin-left: -1.5px; background: var(--ink); border-radius: 1px; }
+.rule.rec .rest { position: absolute; left: 56.25%; right: 0; top: 11px; height: 0; border-top: 2px dashed rgba(196,54,44,.35); }
+.night .rule.rec .rest { border-top-color: rgba(238,86,70,.35); }
+.rule.dub .base { top: 7px; box-shadow: 0 6px 0 var(--rule-2); }
+.rule.dub .l { position: absolute; left: 0; right: 0; height: 2px; background: var(--ink-3); }
+.rule.dub .fill { top: 15px; height: 3px; }
+.rule .pend { position: absolute; left: 56.25%; width: 18.75%; top: 4px; height: 16px; border: 2px dotted var(--pend); border-radius: 3px; background: var(--pend-soft); }
+.rule .stopmark { position: absolute; left: 75%; top: 6px; width: 12px; height: 12px; margin-left: -6px; background: var(--pend); border-radius: 2px; }
+.rule.mute .fill { background: var(--mute); opacity: .55; }
+.rule .notes i { position: absolute; top: 4px; width: 2px; height: 6px; background: var(--play); opacity: .55; }
+
+.next { display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+.next .none { font: 400 30px/1 var(--f-display); color: var(--ink-4); }
+.next .when { font: 500 12px/1 var(--f-ui); color: var(--ink-3); }
+.pendbox { border: 2px dotted var(--pend); background: var(--pend-soft); border-radius: 7px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; }
+.pendbox .t { display: flex; align-items: center; gap: 8px; color: var(--pend-text); white-space: nowrap; }
+.pendbox .t b { font: 600 24px/1 var(--f-display); color: var(--ink); }
+.pendbox .t span { font: 600 15px/1 var(--f-ui); }
+.pendbox .pips { display: flex; gap: 5px; }
+.pendbox .pips i { flex: 1; height: 6px; border-radius: 2px; background: var(--pend); }
+.pendbox .pips i.gone { background: transparent; box-shadow: inset 0 0 0 1px var(--pend); }
+.nextword { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.nextword b { font: 600 22px/1 var(--f-display); color: var(--dub-text); }
+.nextword .ic { --s: 20px; color: var(--dub-text); }
+
+/* ---- controls ----------------------------------------------------------------------------- */
+.ctl { display: grid; grid-template-rows: 56px 30px; gap: 5px; align-content: center; padding: 4px 20px 4px 16px !important; }
+.big { display: grid; grid-template-columns: 1fr 1fr 1fr 1.55fr; gap: 6px; }
+.small { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.b { border: 1px solid var(--btn-line); background: var(--btn); border-radius: 7px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 600 11px/1 var(--f-ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.b .ic { --s: 20px; }
+.small .b { flex-direction: row; gap: 7px; }
+.small .b .ic { --s: 16px; }
+.b.rec .ic { color: var(--rec); }
+.b.dub .ic { color: var(--dub); }
+.b.play .ic { color: var(--play); }
+.b.hear .ic { color: var(--hear); }
+.b.rec.on { background: var(--rec); border-color: var(--rec); color: var(--on-fill); }
+.b.dub.on { background: var(--dub); border-color: var(--dub); color: var(--on-fill); }
+.b.play.on { background: var(--play); border-color: var(--play); color: var(--on-fill); }
+.b.on .ic { color: var(--on-fill) !important; }
+.b.hear.on { background: var(--hear); border-color: var(--hear); color: var(--on-fill); }
+.b.mute.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.b.mute.on .ic { color: var(--paper) !important; }
+.split { display: grid; grid-template-columns: 1fr 40px; gap: 0; border: 1px solid var(--btn-line); border-radius: 7px; overflow: hidden; background: var(--btn); }
+.split .main { display: flex; align-items: center; justify-content: center; gap: 9px; color: var(--ink-2); }
+.split .main .ic { --s: 18px; }
+.split .main span { display: flex; flex-direction: column; gap: 4px; }
+.split .main b { font: 600 11px/1 var(--f-ui); letter-spacing: .09em; text-transform: uppercase; color: var(--ink); }
+.split .main small { font: 500 11px/1 var(--f-ui); color: var(--ink-3); }
+.split .now-x { border-left: 1px solid var(--btn-line); display: grid; place-items: center; color: var(--rec); background: var(--rec-soft); }
+.split .now-x .ic { --s: 15px; }
+.split.armed { border: 2px dotted var(--pend); background: var(--pend-soft); }
+.split.armed .main { color: var(--pend-text); }
+.split.armed .main b { color: var(--pend-text); }
+.split.armed .now-x { border-left: 2px dotted var(--pend); }
+</style>
+</head>
+<body class="night">
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></symbol>
+    <symbol id="dub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M7.5 5v14l11.5-7z" fill="currentColor"/></symbol>
+    <symbol id="stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></symbol>
+    <symbol id="hear" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11.5" rx="3" fill="currentColor"/><path d="M5.8 11a6.2 6.2 0 0 0 12.4 0M12 17.4V21M8.8 21h6.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5.5 4.5 10 9 14.5M5 10h9.5a4.8 4.8 0 0 1 0 9.6H11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M3.5 9h3.8L12 5v14l-4.7-4H3.5z" fill="currentColor"/><path d="m15.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="armed" viewBox="0 0 24 24"><path d="M6.5 3.5h11M6.5 20.5h11M8 3.5c0 4.5 8 5 8 8.5s-8 4-8 8.5M16 3.5c0 4.5-8 5-8 8.5s8 4 8 8.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></symbol>
+    <symbol id="gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="click" viewBox="0 0 24 24"><path d="M8 20.5h8L13.6 3.5h-3.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 15l5.5-7.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="bar" viewBox="0 0 24 24"><path d="M5 5v14M19 5v14M9 12h7M13 9l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="midi" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 6v7M12 6v7M16 6v7" stroke="currentColor" stroke-width="1.7"/></symbol>
+  </defs>
+</svg>
+
+<header class="title">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <span class="word">Henrys Looper</span>
+  <div class="file"><b>Untitled</b><span>unsaved</span></div>
+  <div class="modes"><span>Arrangement</span><span class="on">Live</span></div>
+  <span class="chip"><svg class="ic" style="--s:15px"><use href="#midi"/></svg>MIDI Learn</span>
+  <span class="chip mono"><i class="dot"></i>48 kHz · 128 · 0 dropouts</span>
+  <span class="load"><i></i>23 %</span>
+  <svg class="ic" style="--s:20px;color:var(--ink-2)"><use href="#gear"/></svg>
+</header>
+
+<section class="top">
+  <div class="pos">
+    <div class="bignum">
+      <span class="caps">Bar · Beat</span>
+      <div class="hero"><span>3</span><i class="sep"></i><span>2</span></div>
+    </div>
+    <div class="meta">
+      <span class="lbl"><b>Bar 3</b> of 4</span>
+      <div class="bars"><i class="done"></i><i class="done"></i><i class="now"></i><i></i></div>
+      <div class="beats"><i class="past">1</i><i class="on">2</i><i>3</i><i>4</i></div>
+    </div>
+  </div>
+  <div class="tempo">
+    <span class="caps">Tempo</span>
+    <div class="row"><span class="bpm num">96</span><span class="unit">BPM</span><span style="flex:1"></span><span class="btn-s">Tap</span></div>
+    <div class="facts num">4/4 <span>·</span> Loop 4 bars <span>·</span> 10 s</div>
+    <div class="note">No score loaded — free looping. Write or load one in <a>Arrangement</a>.</div>
+  </div>
+  <div class="trans">
+    <div class="bigbtn"><svg class="ic" style="--s:20px"><use href="#stop"/></svg><b>Stop</b><span class="key">Space</span><span class="run"><svg class="ic" style="--s:14px"><use href="#play"/></svg>Running · since 0:21</span></div>
+    <span class="btn-s"><svg class="ic" style="--s:16px"><use href="#bar"/></svg>Start at bar</span>
+    <span class="btn-s on"><svg class="ic" style="--s:16px"><use href="#click"/></svg>Click on</span>
+    <div class="ins">
+      <span>In 1 · Mic</span><span class="hm"><b style="--v:64%"></b></span><span class="btn-s clr">Clear all</span>
+      <span>In 2 · Guitar</span><span class="hm"><b style="--v:41%"></b></span>
+    </div>
+  </div>
+</section>
+
+<div class="grid colh">
+  <div><span class="caps">Tracks · 6</span></div>
+  <div class="now-col"><span class="tag">NOW</span><span class="h"><b>Free looping</b> · bar 3 of 4</span></div>
+  <div><span class="tag nx">NEXT</span><span class="h">at bar end</span></div>
+  <div><span class="caps">Record · Overdub · Play · Stop</span></div>
+</div>
+
+<main class="rows">
+  <!-- 1 Guitar -->
+  <div class="grid row">
+    <div class="th">
+      <div class="l1"><span class="k">1</span><span class="nm">Guitar</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">In 2 · 1 layer <span class="fx">CR</span></div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:38%"></b></span><span>Out</span><span class="hm"><b style="--v:55%"></b></span></div>
+    </div>
+    <div class="now">
+      <div class="state s-play"><svg class="ic"><use href="#play"/></svg><b>Play</b><small>Loop 4 bars · 10 s</small></div>
+      <div class="rule" style="--c:var(--play)"><i class="base"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="fill"></i><i class="ph"></i></div>
+    </div>
+    <div class="next"><span class="none">—</span></div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play on"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split"><span class="main"><svg class="ic"><use href="#stop"/></svg><span><b>Stop</b><small>at bar end</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute"><svg class="ic"><use href="#mute"/></svg>Mute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 Voice -->
+  <div class="grid row">
+    <div class="th">
+      <div class="l1"><span class="k">2</span><span class="nm">Voice</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">In 1 · first layer</div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:72%"></b></span><span>Out</span><span class="hm"><b style="--v:60%"></b></span></div>
+    </div>
+    <div class="now rec">
+      <div class="state s-rec"><svg class="ic"><use href="#rec"/></svg><b>Record</b><small>Bar 3 / 4 · mono</small></div>
+      <div class="rule rec" style="--c:var(--rec)"><i class="base" style="opacity:0"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="rest"></i><i class="fill"></i><i class="ph"></i></div>
+    </div>
+    <div class="next">
+      <div class="nextword"><svg class="ic"><use href="#dub"/></svg><b>Overdub next</b></div>
+      <span class="when">at loop end · stays on until pressed again</span>
+    </div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec on"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split"><span class="main"><svg class="ic"><use href="#stop"/></svg><span><b>Stop</b><small>at bar end</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute"><svg class="ic"><use href="#mute"/></svg>Mute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 Choir -->
+  <div class="grid row">
+    <div class="th">
+      <div class="l1"><span class="k">3</span><span class="nm">Choir</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">In 1 · 3 layers <span class="fx">DR</span></div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:66%"></b></span><span>Out</span><span class="hm"><b style="--v:70%"></b></span></div>
+    </div>
+    <div class="now dub">
+      <div class="state s-dub"><svg class="ic"><use href="#dub"/></svg><b>Overdub · layer 3</b><small>Bar 3 / 4</small></div>
+      <div class="rule dub" style="--c:var(--dub)"><i class="base"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="fill"></i><i class="ph"></i></div>
+    </div>
+    <div class="next"><span class="none">—</span></div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub on"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split"><span class="main"><svg class="ic"><use href="#stop"/></svg><span><b>Stop</b><small>at bar end</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute"><svg class="ic"><use href="#mute"/></svg>Mute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Bass -->
+  <div class="grid row">
+    <div class="th">
+      <div class="l1"><span class="k">4</span><span class="nm">Bass</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">In 2 · 1 layer</div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:20%"></b></span><span>Out</span><span class="hm"><b style="--v:58%"></b></span></div>
+    </div>
+    <div class="now">
+      <div class="state s-play"><svg class="ic"><use href="#play"/></svg><b>Play</b><small>Loop 4 bars · 10 s</small></div>
+      <div class="rule" style="--c:var(--play)"><i class="base"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="fill"></i><i class="pend"></i><i class="stopmark"></i><i class="ph"></i></div>
+    </div>
+    <div class="next">
+      <div class="pendbox">
+        <div class="t"><svg class="ic" style="--s:20px"><use href="#armed"/></svg><b>Stop</b><span>in 3 beats</span></div>
+        <div class="pips"><i></i><i></i><i></i><i class="gone"></i></div>
+      </div>
+    </div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play on"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split armed"><span class="main"><svg class="ic"><use href="#armed"/></svg><span><b>Stop</b><small>cancel</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute"><svg class="ic"><use href="#mute"/></svg>Mute</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 Perc -->
+  <div class="grid row">
+    <div class="th">
+      <div class="l1"><span class="k">5</span><span class="nm">Perc</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">In 2 · 2 layers</div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:8%"></b></span><span>Out</span><span class="hm"><b style="--v:0%"></b></span></div>
+    </div>
+    <div class="now">
+      <div class="state s-mute"><svg class="ic"><use href="#mute"/></svg><b>Muted</b><small>Play · the loop runs on in time</small></div>
+      <div class="rule mute"><i class="base"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="fill"></i><i class="ph" style="background:var(--mute)"></i></div>
+    </div>
+    <div class="next"><span class="none">—</span></div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play on"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split"><span class="main"><svg class="ic"><use href="#stop"/></svg><span><b>Stop</b><small>at bar end</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute on"><svg class="ic"><use href="#mute"/></svg>Muted</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 Drums -->
+  <div class="grid row sel">
+    <div class="th">
+      <div class="l1"><span class="k">6</span><span class="nm">Drums</span><span class="tools"><span><svg class="ic" style="--s:16px"><use href="#trash"/></svg></span><span><svg class="ic" style="--s:16px"><use href="#more"/></svg></span></span></div>
+      <div class="l2">MIDI · Drum kit</div>
+      <div class="l3"><span>In</span><span class="hm"><b style="--v:46%"></b></span><span>Out</span><span class="hm"><b style="--v:62%"></b></span></div>
+    </div>
+    <div class="now">
+      <div class="state s-play"><svg class="ic"><use href="#play"/></svg><b>Play</b><small>MIDI loop · 38 notes</small></div>
+      <div class="rule" style="--c:var(--play)"><i class="base"></i><i class="tick" style="left:0"></i><i class="tick" style="left:25%"></i><i class="tick" style="left:50%"></i><i class="tick" style="left:75%"></i><i class="tick" style="left:calc(100% - 1.5px)"></i><i class="fill"></i><span class="notes" id="notes"></span><i class="ph"></i></div>
+    </div>
+    <div class="next"><span class="none">—</span><span class="when">Monitor on</span></div>
+    <div class="ctl">
+      <div class="big">
+        <span class="b rec"><svg class="ic"><use href="#rec"/></svg>Record</span>
+        <span class="b dub"><svg class="ic"><use href="#dub"/></svg>Overdub</span>
+        <span class="b play on"><svg class="ic"><use href="#play"/></svg>Play</span>
+        <div class="split"><span class="main"><svg class="ic"><use href="#stop"/></svg><span><b>Stop</b><small>at bar end</small></span></span><span class="now-x"><svg class="ic"><use href="#stop"/></svg></span></div>
+      </div>
+      <div class="small">
+        <span class="b hear on"><svg class="ic"><use href="#hear"/></svg>Monitor</span>
+        <span class="b"><svg class="ic"><use href="#undo"/></svg>Undo</span>
+        <span class="b mute"><svg class="ic"><use href="#mute"/></svg>Mute</span>
+      </div>
+    </div>
+  </div>
+</main>
+<script>
+  // Drums: one short tick per MIDI note above the loop rule (38 notes in 4 bars).
+  const n = document.getElementById("notes"); let h = "";
+  for (let i = 0; i < 64; i++) { if ([1,3,5,7,9,11,13,15].includes(i % 16) && i % 3 === 0) continue; if (i % 2 === 0 || i % 8 === 3) h += `<i style="left:${(i / 64 * 100).toFixed(2)}%"></i>`; }
+  n.innerHTML = h;
+</script>
+</body>
+</html>
