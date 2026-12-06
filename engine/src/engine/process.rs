@@ -328,6 +328,10 @@ pub struct EngineCore {
     /// `C`, the fixed delay between a key and its sound, in frames. Latched on the first clocked
     /// call unless the host set it; `None` until then. See `super::source`.
     instrument_delay: Option<u64>,
+    /// Per audio track: it has an input-stage insert (the harmonizer, printed), so its live input
+    /// is read from what that stage made of it ([`Self::render_input_stage`]) - by monitoring and
+    /// by the recording alike. Set every block by [`Self::collect_inserts`].
+    staged: [bool; MAX_TRACKS],
     /// Continuous overdub per track (`super::latch`).
     latch: Latches,
     /// `Command::CutTake` per track: (start of the take it belongs to, position from which that
@@ -413,6 +417,7 @@ impl EngineCore {
             sources: None,
             clock: None,
             instrument_delay: None,
+            staged: [false; MAX_TRACKS],
             latch: Latches::default(),
             cuts: [None; MAX_TRACKS],
             monitor_fades: [None; MAX_TRACKS],
@@ -705,10 +710,73 @@ impl EngineCore {
             rack.collect();
         }
         let rack = self.inserts.as_ref();
+        // The input stage reads its keys and writes its result through the source rack.
+        let sources = self.sources.is_some();
+        let mut staged = [false; MAX_TRACKS];
         for (t, track) in self.tracks.iter_mut().enumerate() {
             let plugins = rack.map_or(0, |r| r.track_latency(t));
             let chain = u64::from(track.fx().latency());
             track.set_playback_advance(plugins + chain);
+            let stage = sources
+                && t < MAX_TRACKS
+                && !track.is_instrument()
+                && rack.is_some_and(|r| r.has_input_stage(t));
+            if stage {
+                staged[t] = true;
+            }
+            track.set_stage_latency(match rack {
+                Some(r) if stage => r.stage_latency(t),
+                _ => 0,
+            });
+        }
+        self.staged = staged;
+    }
+
+    /// The input stage of every staged track for frames `from..to` of this process call (input
+    /// frame `i` is heard at output frame `i`, see [`Self::render`]): the track's raw input, fanned
+    /// out to stereo, through its input-stage inserts with the keys of the piece the source rack
+    /// just prepared, into the track's source output buffer - which an audio track has no other
+    /// use for. Monitoring ([`staged_monitor_frame`]) and the recording ([`Self::record_input`])
+    /// read it from there. Bounded: [`MAX_BLOCK`] frames per insert call, no allocation.
+    fn render_input_stage(&mut self, input: &[f32], in_frames: usize, from: usize, to: usize) {
+        if !self.staged.iter().any(|&s| s) {
+            return;
+        }
+        let start = self.out_pos;
+        let transport = self.plugin_transport(start + from as u64);
+        let (Some(sources), Some(rack)) = (self.sources.as_deref_mut(), self.inserts.as_deref_mut())
+        else {
+            return;
+        };
+        rack.set_transport(transport);
+        let to = to.min(in_frames).min(sources.capacity());
+        let ch = self.input_channels;
+        for (t, track) in self.tracks.iter().enumerate() {
+            if !self.staged.get(t).copied().unwrap_or(false) {
+                continue;
+            }
+            let Some((events, out)) = sources.stage_io(t) else {
+                continue;
+            };
+            let input_of = track.input();
+            let stereo = track.channels() == Channels::Stereo;
+            for i in from..to {
+                let base = i * ch;
+                let l = input.get(base + input_of.device_channel(0)).copied().unwrap_or(0.0);
+                let r = if stereo {
+                    input.get(base + input_of.device_channel(1)).copied().unwrap_or(0.0)
+                } else {
+                    l
+                };
+                out.l[i] = l;
+                out.r[i] = r;
+            }
+            let mut a = from;
+            while a < to {
+                let b = (a + MAX_BLOCK).min(to);
+                rack.process_input_stage(t, start + a as u64, &mut out.l[a..b], &mut out.r[a..b], events);
+                a = b;
+            }
         }
     }
 
@@ -916,6 +984,7 @@ impl EngineCore {
             };
             if boundary > cursor {
                 self.render_source_piece(cursor, boundary);
+                self.render_input_stage(input, in_frames, cursor, boundary);
                 self.lap(Phase::Instruments);
                 let start = self.out_pos + cursor as u64;
                 // Frame indices become sample offsets only here, on the way into the output slice.
@@ -969,6 +1038,10 @@ impl EngineCore {
                 }
                 None => break,
             }
+        }
+        // Input frames past the output's (the input FIFO ran ahead): recorded below, so staged too.
+        if in_frames > out_frames {
+            self.render_input_stage(input, in_frames, out_frames, in_frames);
         }
     }
 
@@ -1135,6 +1208,7 @@ impl EngineCore {
         let mut capture = self.capture.as_deref_mut().and_then(CaptureSlot::session);
         let sources = self.sources.as_deref();
         let in_index = self.in_index;
+        let staged = self.staged;
         let mut probe = self.probe.as_deref_mut();
 
         for (i, slot) in out.chunks_exact_mut(BUS_SAMPLES).enumerate() {
@@ -1156,7 +1230,11 @@ impl EngineCore {
                     instrument_frame(track, sources, t, frame, pos)
                 } else {
                     let gain = monitor_gain * MonitorRamp::gain_of(fades.get(t).copied().flatten(), pos);
-                    monitor_frame(track, input, frame, in_frames, channels, gain, in_index)
+                    if staged.get(t).copied().unwrap_or(false) {
+                        staged_monitor_frame(track, sources, t, frame, in_frames, gain, in_index)
+                    } else {
+                        monitor_frame(track, input, frame, in_frames, channels, gain, in_index)
+                    }
                 };
                 let sent = track.render(pos, monitor, collapsed);
                 if let Some(probe) = probe.as_mut() {
@@ -1228,6 +1306,7 @@ impl EngineCore {
         let transport = self.plugin_transport(start);
         let sources = self.sources.as_deref();
         let in_index = self.in_index;
+        let staged = self.staged;
         let Some(rack) = self.inserts.as_deref_mut() else {
             return;
         };
@@ -1253,16 +1332,13 @@ impl EngineCore {
                     let monitor = if track.is_instrument() {
                         instrument_frame(track, sources, t, in_base + i, start + i as u64)
                     } else {
-                        monitor_frame(
-                            track,
-                            input,
-                            in_base + i,
-                            in_frames,
-                            channels,
-                            monitor_gain
-                                * MonitorRamp::gain_of(fades.get(t).copied().flatten(), start + i as u64),
-                            in_index,
-                        )
+                        let gain = monitor_gain
+                            * MonitorRamp::gain_of(fades.get(t).copied().flatten(), start + i as u64);
+                        if staged.get(t).copied().unwrap_or(false) {
+                            staged_monitor_frame(track, sources, t, in_base + i, in_frames, gain, in_index)
+                        } else {
+                            monitor_frame(track, input, in_base + i, in_frames, channels, gain, in_index)
+                        }
                     };
                     let (wet, s) = if split {
                         track.render_sources(start + i as u64, monitor, collapsed)
@@ -1478,7 +1554,10 @@ impl EngineCore {
                 }
                 // A mono track's single sample is fanned out here, so `Track::write` receives a
                 // frame in both cases and stores whatever its channel count says.
-                let frame = if count == 1 {
+                let frame = if self.staged.get(t).copied().unwrap_or(false) {
+                    // Printed: what the input stage made of it; the input meter shows the voice.
+                    staged_frame(&self.tracks[t], self.sources.as_deref(), t, j)
+                } else if count == 1 {
                     Frame::mono(recorded.l)
                 } else {
                     recorded
@@ -2520,6 +2599,40 @@ fn monitor_frame(
         Channels::Mono => Frame::mono(input_of(0)),
         Channels::Stereo => Frame::new(input_of(0), input_of(1)),
     }
+}
+
+/// What the input stage of a staged track (see [`EngineCore::render_input_stage`]) made of input
+/// frame `frame` of this call. Stereo on a stereo track; on a mono track - whose loop is mono - the
+/// two sides summed, `(L + R) / 2`, so a centred signal (the lead) keeps its level exactly.
+#[inline(always)]
+fn staged_frame(track: &Track, rack: Option<&SourceRack>, t: usize, frame: usize) -> Frame {
+    let (l, r) = rack.map_or((0.0, 0.0), |rack| rack.frame(t, frame));
+    match track.channels() {
+        Channels::Mono => Frame::mono(0.5 * (l + r)),
+        Channels::Stereo => Frame::new(l, r),
+    }
+}
+
+/// [`monitor_frame`] for a staged track: the input stage's result instead of the raw input, with
+/// the same gate and the same fades.
+#[inline(always)]
+fn staged_monitor_frame(
+    track: &Track,
+    rack: Option<&SourceRack>,
+    t: usize,
+    frame: usize,
+    in_frames: usize,
+    monitor_gain: f32,
+    in_index: u64,
+) -> Frame {
+    if !track.monitor_active() || frame >= in_frames {
+        return Frame::SILENT;
+    }
+    let gain = monitor_gain * track.monitor_level(in_index + frame as u64);
+    if gain == 0.0 {
+        return Frame::SILENT;
+    }
+    scaled(staged_frame(track, rack, t, frame), gain)
 }
 
 /// One instrument track's source output at one frame of the block (output position `pos`), as far

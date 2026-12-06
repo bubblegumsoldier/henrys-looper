@@ -948,6 +948,16 @@ impl SourceRack {
         self.insert_events.get(track).map_or(&[], Vec::as_slice)
     }
 
+    /// An audio track's input stage (`super::process::EngineCore::render_input_stage`): the keys
+    /// of the piece being rendered and the output buffer it is staged in - which an audio track,
+    /// having no instrument, does not use otherwise.
+    #[inline]
+    pub(crate) fn stage_io(&mut self, track: usize) -> Option<(&[(u64, [u8; 3])], &mut SourceOut)> {
+        let events = self.insert_events.get(track)?;
+        let out = self.out.get_mut(track)?;
+        Some((events.as_slice(), out))
+    }
+
     /// Whether the live MIDI of `track` goes to its inserts: it has a route and no instrument.
     #[inline]
     fn feeds_inserts(&self, track: usize) -> bool {

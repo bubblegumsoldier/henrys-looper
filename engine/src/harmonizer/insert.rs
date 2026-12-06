@@ -2,9 +2,9 @@
 //! track's insert chain like any VST3 or AU, and plays its voices from a MIDI keyboard.
 //!
 //! ```text
-//!  Spur-Kette ─► (L+R)/2 ─► Harmonizer-Kern ─► Stimmen (≈ 20 ms spaeter) ─┐
-//!       │                                                                  ├─► L/R ─► weiter
-//!       └──────────── Lead, unverzoegert, × Dry ──────────────────────────┘
+//!  Eingang ─► (L+R)/2 ─► Harmonizer-Kern ─► Stimmen (≈ 20 ms spaeter) ─┐
+//!     │                                                                 ├─► L/R ─► Monitor + Loop
+//!     └──────────── Lead, unverzoegert, × Dry ─────────────────────────┘   (Playback: Spur-Kette)
 //!  Tastatur (Geraet/Kanal) ─► SourceRack (Route der Spur) ─► Ereignisse mit Offset ─► Kern
 //! ```
 //!
@@ -31,6 +31,21 @@
 //! exist before the core has seen a period ahead. Then the core's (corrected, delayed) lead is the
 //! output and the insert reports the core's latency, so the loop playback through it stays on the
 //! click; the live voice in the headphones is then 20 ms late. The panel says so.
+//!
+//! # Printed: in front of the recorder
+//!
+//! A harmonizer in front of a looper is what a singer expects: the loop holds lead + harmonies and
+//! plays them back with no key held. So by default ([`HarmonizeAt::Input`]) the insert is not run
+//! in the chain but as the track's **input stage** ([`InsertProcessor::input_stage`],
+//! `crate::engine::insert::InsertRack::process_input_stage`): the engine passes the raw input
+//! through it before monitoring and the recording see it (`EngineCore::render_input_stage`), and
+//! the chain's run skips it, so the loop's playback is not harmonized a second time. Its place in
+//! the slot list does not matter then. The latency it reports (only *Correct lead*) is added to
+//! the track's recording compensation instead of pulling the loop playback forward. On a mono
+//! track, whose loop is mono, the stereo result is stored as `(L + R) / 2`.
+//!
+//! [`HarmonizeAt::Playback`] keeps it in the chain like any insert: the loop stores the dry voice
+//! and its playback is harmonized by the keys held while it plays. Switching ends every voice.
 //!
 //! # Mono in, stereo out
 //!
@@ -83,8 +98,9 @@ pub mod param {
     pub const LOW_BODY: u32 = 8;
     pub const VOICE_GAIN: u32 = 9;
     pub const VELOCITY: u32 = 10;
+    pub const HARMONIZE: u32 = 11;
 }
-const PARAMS: usize = 11;
+const PARAMS: usize = 12;
 
 /// What the panel sets, in plain units. Serialised as the plugin state.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -110,6 +126,21 @@ pub struct InsertSettings {
     pub voice_gain_db: f32,
     /// Velocity to level: gain ∝ (v/127)^curve, 0..2 (0 ignores velocity).
     pub velocity_curve: f32,
+    /// Where it works: in front of the loop (printed) or on what the track plays (live keys).
+    pub harmonize: HarmonizeAt,
+}
+
+/// Where the harmonizer sits on its track - see the module comment, "Printed".
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HarmonizeAt {
+    /// The input stage: in front of the recorder. Monitoring hears lead + harmonies, the loop
+    /// stores them, and the loop's playback does not pass through the harmonizer again.
+    #[default]
+    Input,
+    /// In the chain like any insert: the loop stores the dry voice and its playback is harmonized
+    /// by the keys held while it plays.
+    Playback,
 }
 
 /// [`Tuning`] as the state file spells it.
@@ -171,6 +202,7 @@ impl Default for InsertSettings {
             low_body: d.low_body,
             voice_gain_db: 20.0 * d.voice_gain.log10(),
             velocity_curve: d.velocity_curve,
+            harmonize: HarmonizeAt::Input,
         }
     }
 }
@@ -232,6 +264,7 @@ impl InsertSettings {
             param::LOW_BODY => self.low_body / 1.5,
             param::VOICE_GAIN => (self.voice_gain_db - GAIN_MIN_DB) / (GAIN_MAX_DB - GAIN_MIN_DB),
             param::VELOCITY => self.velocity_curve / 2.0,
+            param::HARMONIZE => f32::from(u8::from(self.harmonize == HarmonizeAt::Playback)),
             _ => 0.0,
         }
         .clamp(0.0, 1.0)
@@ -252,6 +285,9 @@ impl InsertSettings {
             param::LOW_BODY => self.low_body = n * 1.5,
             param::VOICE_GAIN => self.voice_gain_db = GAIN_MIN_DB + n * (GAIN_MAX_DB - GAIN_MIN_DB),
             param::VELOCITY => self.velocity_curve = n * 2.0,
+            param::HARMONIZE => {
+                self.harmonize = if n >= 0.5 { HarmonizeAt::Playback } else { HarmonizeAt::Input };
+            }
             _ => {}
         }
     }
@@ -290,6 +326,11 @@ impl InsertSettings {
             param::LOW_BODY => format!("{:.0} %", s.low_body * 100.0),
             param::VOICE_GAIN => format!("{:+.1} dB", s.voice_gain_db),
             param::VELOCITY => format!("{:.2}", s.velocity_curve),
+            param::HARMONIZE => match s.harmonize {
+                HarmonizeAt::Input => "Input (recorded)",
+                HarmonizeAt::Playback => "Playback (live keys)",
+            }
+            .to_string(),
             _ => String::new(),
         }
     }
@@ -320,6 +361,7 @@ fn param_infos() -> Vec<ParamInfo> {
         p(param::LOW_BODY, "Low body", "%", 0),
         p(param::VOICE_GAIN, "Voice gain", "dB", 0),
         p(param::VELOCITY, "Velocity curve", "", 0),
+        p(param::HARMONIZE, "Harmonize", "", 1),
     ]
 }
 
@@ -371,6 +413,12 @@ impl Shared {
     fn settings(&self) -> InsertSettings {
         InsertSettings::from_norms(&self.norms())
     }
+
+    /// Whether it works in front of the recorder ([`HarmonizeAt::Input`]). One atomic load.
+    #[inline]
+    fn input_stage(&self) -> bool {
+        f32::from_bits(self.values[param::HARMONIZE as usize].load(Ordering::Relaxed)) < 0.5
+    }
 }
 
 /// The saved state: the settings and the keyboard.
@@ -399,6 +447,8 @@ pub struct HarmonizerProcessor {
     /// Channels whose sustain pedal is down; notes whose key went up under it.
     pedal: u16,
     sustained: [u64; 2],
+    /// The place it last ran at: a switch between input and playback ends every voice.
+    ran_at_input: bool,
 }
 
 impl HarmonizerProcessor {
@@ -413,7 +463,9 @@ impl HarmonizerProcessor {
             hr: crate::rt::resident_zeros(MAX_BLOCK),
             pedal: 0,
             sustained: [0; 2],
+            ran_at_input: true,
         };
+        p.ran_at_input = p.shared.input_stage();
         p.follow_settings();
         p
     }
@@ -504,6 +556,13 @@ impl InsertProcessor for HarmonizerProcessor {
     }
 
     fn process_midi(&mut self, left: &mut [f32], right: &mut [f32], events: &[BlockEvent]) {
+        let at_input = self.shared.input_stage();
+        if at_input != self.ran_at_input {
+            // Another signal from now on (the voice instead of the loop, or back): what sounded
+            // belongs to the old one.
+            self.ran_at_input = at_input;
+            self.release();
+        }
         self.follow_settings();
         let n = left.len().min(right.len()).min(MAX_BLOCK);
         for i in 0..n {
@@ -530,6 +589,10 @@ impl InsertProcessor for HarmonizerProcessor {
         self.core.all_notes_off();
         self.pedal = 0;
         self.sustained = [0; 2];
+    }
+
+    fn input_stage(&self) -> bool {
+        self.shared.input_stage()
     }
 }
 

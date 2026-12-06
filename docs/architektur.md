@@ -1966,7 +1966,8 @@ liefern es nicht (Abschnitt 8).
 **Lage im Signalweg.** Acht Insert-Slots je Track **an beliebiger Stelle der eingebauten Kette,
 vor Fader und Panorama** (seit 2026-11, siehe „Plugins in der Kette“ unten; ohne Angabe nach der
 eingebauten Kette, wie zuvor), acht je Bus über der Summe der Tracks, **vor** dem Klick (der bleibt
-außerhalb jedes Plugins). Aufgenommen wird weiter trocken. Eine Instanz je Slot; hören Main und Monitor
+außerhalb jedes Plugins). Aufgenommen wird weiter trocken – Ausnahme ist der eingebaute Harmonizer
+in seiner Eingangsstufe (Abschnitt 20), der vor der Aufnahme sitzt. Eine Instanz je Slot; hören Main und Monitor
 verschiedene Quellen (4+ Ausgänge, Loop und Mithören getrennt), rechnen die Inserts auf Main —
 Monitor bekommt dann die eingebaute Kette ohne Plugins. Bekannte Grenze.
 
@@ -3163,7 +3164,7 @@ verminderter Quinte) pro gesungener Note. Keine neuen Abhängigkeiten.
 * CPU (`cli::bench`): ~0,2 µs pro Frame für Detektor + Marken, < 10 ns pro Stimme und Frame,
   8 Stimmen ≈ 1,4 % eines 128-Frame-Callbacks (Release, Apple Silicon).
 
-### Als Insert in der Kette einer Spur (Runde 3)
+### Als Insert einer Spur, gedruckt vor dem Looper (Runde 3)
 
 Der Harmonizer ist ein eingebauter Effekt, der sich wie ein VST verhält: `Format::Builtin`, Id
 `builtin:harmonizer` (`engine/src/harmonizer/insert.rs`). Er steht im Plugin-Picker ganz oben
@@ -3172,16 +3173,46 @@ haben: Bypass, MIDI-Learn (`track.<name>.insert.<n>.param.<id>`), Rack-Datei im 
 `mixer:` und `<score>.plugins.json` im Stück, Kopieren, Neustart der Engine. Der Scan hängt ihn
 an jede Liste an, in den Cache wird er nicht geschrieben.
 
-**Signalweg.** Mono rein ((L+R)/2), Stereo raus. Der Kern läuft mit `lead: false` und liefert nur
-die Stimmen; der Wrapper legt das *unverzögerte* Eingangssignal mal Lead-Pegel dazu. Die Lead
-kommt also ohne Verzögerung durch, die Stimmen ~20 ms später (Analysefenster des Kerns). Der
-Insert meldet Latenz 0, damit Monitoring und Aufnahme nicht verschoben werden. Ausnahme
-*Correct lead*: dann ist die korrigierte Lead selbst um 20 ms verzögert und der Insert meldet
-round(20 ms · Rate) (960 Frames bei 48 kHz), die bestehende Kompensation zieht die Spur zurück.
+**Gedruckt: die Eingangsstufe.** Wie ein Hardware-Harmonizer vor einem Looper: Mithören hört Lead
++ Stimmen, der Loop speichert Lead + Stimmen und spielt sie ohne gehaltene Taste wieder ab; sein
+Abspielen läuft *nicht* noch einmal durch den Harmonizer. Mechanismus: ein Insert kann sagen, dass
+er in der **Eingangsstufe** der Spur arbeitet (`InsertProcessor::input_stage()`, nur der Harmonizer
+sagt ja, abhängig von seiner Einstellung *Harmonize*). Für eine Audiospur mit so einem Insert
+(`EngineCore::staged[t]`, je Block in `collect_inserts` bestimmt) läuft je Befehls-Stück direkt nach
+dem `SourceRack` (der die Tasten dieses Stücks bereitlegt) `EngineCore::render_input_stage`: das rohe
+Eingangssignal der Spur (mono auf beide Seiten) geht durch `InsertRack::process_input_stage` in den
+Quell-Ausgabepuffer der Spur (`SourceRack::out[t]`, den eine Audiospur sonst nicht nutzt, also
+keine neue Allokation). Mithören (`staged_monitor_frame`) und Aufnahme (`record_input`, inklusive
+Vorlauf-Historie und Recorder) lesen von dort statt vom Gerät; die Kette (`run_slots_at` mit
+`stage = false`) überspringt Eingangsstufen-Inserts, Busse ebenso. Andere Inserts verhalten sich wie
+bisher. Die Stelle des Harmonizers in der Slot-Liste spielt dann keine Rolle. Overdubs gehen durch
+denselben Weg und sind damit ebenso gedruckt.
+
+Auf einer **Mono-Spur** (Loop mono) wird das Stereo-Ergebnis als (L+R)/2 gespeichert und gehört:
+die Lead bleibt bitgenau, mittige Stimmen verlieren 3 dB, die Stereobreite der Stimmen geht
+verloren. Wer sie behalten will, nimmt eine Stereo-Spur.
+
+**Latenz.** Der Kern läuft mit `lead: false` und liefert nur die Stimmen; der Wrapper legt das
+*unverzögerte* Eingangssignal mal Lead-Pegel dazu. Die Lead kommt also ohne Verzögerung durch
+(im Loop exakt bei `k − R`, getestet bitgenau), die Stimmen ~20 ms später – im Loop genauso, wie
+bei einem Hardware-Harmonizer vor dem Looper. Der Insert meldet dafür Latenz 0. Ausnahme *Correct
+lead*: dann ist die korrigierte Lead selbst um 20 ms verzögert und der Insert meldet round(20 ms ·
+Rate) (960 Frames bei 48 kHz). In der Eingangsstufe zählt diese Latenz nicht zum Vorziehen der
+Wiedergabe (`track_latency`), sondern zur Aufnahme-Kompensation: `Track::set_stage_latency`
+addiert sie zu `R`, gespeichert wird bei `k − (R + 960)` – die Lead landet im Loop auf dem Schlag
+(getestet über den Einsatz der Stimme). Gehört wird sie live 20 ms spät, das lässt sich nicht
+vermeiden.
+
+**Harmonize: Input / Playback.** Parameter 11, Standard *Input (recorded)*. *Playback (live keys)*
+lässt den Harmonizer in der Kette wie jeden Insert: der Loop speichert die trockene Stimme, seine
+Wiedergabe wird von den dann gehaltenen Tasten harmonisiert; seine Correct-lead-Latenz zieht dann
+die Wiedergabe vor. Ein Wechsel lässt alle Stimmen los (der Prozessor merkt, dass er an anderer
+Stelle läuft). Kostete wenig: eine Abfrage je Slot und Block.
 
 **Einstellungen** (`InsertSettings`, serde): Mix, Lead, Voices (1–8), Tuning (*Follow singer*
 Standard / *Keys A440* / *Correct lead* + Strength), Expression, Glide (0–300 ms), Humanize,
-Low body, Voice gain (−30…+6 dB), Velocity curve (in der UI unter „More"). Standard = Runde 2
+Low body, Voice gain (−30…+6 dB), Velocity curve (in der UI unter „More"), Harmonize
+(`input`/`playback`). Standard = Runde 2
 „D3 full" mit absoluter Zuordnung; Humanize 1 sind genau die Runde-2-Werte. Parameter liegen
 normalisiert in Atomics mit Generationszähler; der Audio-Thread baut die Einstellungen nur neu,
 wenn sich die Generation ändert. Zustand `{version, settings, midi}` als JSON.
@@ -3207,10 +3238,12 @@ filtert im Insert; Sustain (CC64), All Notes Off/All Sound Off (CC123/120) werde
 * *MIDI-Monitor:* Genommene Tasten erscheinen dort nicht (sie umgehen die Steuer-Warteschlange,
   `engine/src/midi/input.rs`); die Note-LED im Harmonizer-Editor zeigt, dass Tasten ankommen.
 
-**Aufnahme und Monitoring wie bei jedem Insert:** Die Schleife nimmt das *trockene* Signal auf,
-die Wiedergabe läuft wieder durch den Harmonizer. Spielt man die Tasten nicht erneut, singt der
-Loop ohne Stimmen. (Der frühere Plan „Schleife nimmt das gedruckte Ergebnis auf" ist damit nicht
-umgesetzt; drucken hieße, den Insert vor die Aufnahme zu ziehen.)
+**Aufnahme-Ordner.** Der Dry-Stem (`NN name (dry).wav`) ist bei einer gedruckten Spur das, was der
+Loop hält: beim ersten Durchgang das Ergebnis der Eingangsstufe, danach die Loop-Wiedergabe –
+beides mit Stimmen, damit Durchgang und Wiedergabe dasselbe Signal bleiben (das rohe Mikrofon
+dort und Stimmen in der Wiedergabe würden an der Loop-Naht umschlagen). Der Stem ist das durch
+Kette, Fader und Panorama. Die gespielten Tasten stehen als `NN name.mid` daneben. Ein rohes
+Mikrofonsignal ohne Stimmen schreibt der Recorder für solche Spuren nicht.
 
 **Loslassen aller Stimmen** bei Transport-Stopp und Clear All (`release_all`), explizitem Clear
 einer Spur (`release_track`; das implizite Leeren beim Start eines neuen ersten Takes lässt die
@@ -3219,8 +3252,8 @@ Keyboards und Routenwechsel (`flush_live`), Panik (Tracker), Neustart der Engine
 
 **Offline-Render** (`looper-engine render`): Spuren mit einem nicht umgangenen Harmonizer nehmen
 den mitgeschnittenen Stem statt neu zu rechnen; der Bericht nennt den Grund („its voices follow
-the keys played live, which are not replayed"). Der Recorder schreibt für solche Spuren auch die
-`.mid` der gespielten Tasten.
+the keys played live, which are not replayed"). Gedruckt hält der Dry-Stem schon die Stimmen und
+dürfte nicht noch einmal durch den Harmonizer; die `.mid` der Tasten bleibt für später.
 
 **In der Partitur** wie jeder Insert, Einstellungen und Keyboard im Sidecar:
 
@@ -3231,7 +3264,8 @@ mixer:
       inserts: [{plugin: builtin:harmonizer, before: reverb}]
 ```
 
-**Echtzeit:** `rt_tests` spielt einen Harmonizer per Keyboard ohne Allokation; `harmonizer/mod.rs`,
+**Echtzeit:** `rt_tests` spielt einen Harmonizer per Keyboard ohne Allokation, gedruckt mit Take
+und Overdub und beim Umschalten zwischen Input und Playback; `harmonizer/mod.rs`,
 `yin.rs` und `insert.rs` stehen in der Liste der lock-freien Dateien.
 **CPU** (Release, 128-Frame-Blöcke, `harmonizer_insert_cpu`, ignoriert): 27,8 µs pro Block
 (1,04 % des Callbacks) mit 3 Stimmen, 33,8 µs (1,27 %) mit 8.

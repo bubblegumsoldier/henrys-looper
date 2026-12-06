@@ -6,6 +6,7 @@
 //!  (Mix) (Voices) (Glide) (Expression)
 //!  (Humanize) (Low body) (Voice gain)
 //!  [Lead on]  [Follow singer | Keys (A440) | Correct lead]  (Strength)
+//!  Harmonize [Input (recorded) | Playback (live keys)]
 //!  hints …                                         More ▸ (Velocity)
 //! ```
 //!
@@ -22,11 +23,13 @@ import type { MidiInput, ParamView, SlotView } from "../plugins/types";
 import {
   HP,
   KNOBS,
+  PLACES,
   TUNINGS,
   channelOptions,
   deviceOptions,
   hints,
   midiInputFrom,
+  placeOf,
   tuningOf,
   valuesOf,
   type KnobSpec,
@@ -54,6 +57,7 @@ export function HarmonizerPanel({ values, addresses, midi, ports, track, onParam
   const [more, setMore] = useState(false);
   const tuning = tuningOf(values[HP.tuning] ?? 0);
   const lead = (values[HP.lead] ?? 1) >= 0.5;
+  const place = placeOf(values[HP.harmonize] ?? 0);
   const knob = (k: KnobSpec) => (
     <Knob
       key={k.id}
@@ -136,7 +140,24 @@ export function HarmonizerPanel({ values, addresses, midi, ports, track, onParam
           ))}
         </span>
       </div>
-      {hints(tuning).map((h) => (
+      <div className="dev-sub">
+        <span className="dim2">Harmonize</span>
+        <span className="seg" role="radiogroup" aria-label="Harmonize" data-midi={addresses[HP.harmonize]}>
+          {PLACES.map((p) => (
+            <button
+              key={p.value}
+              role="radio"
+              aria-checked={place === p.value}
+              className={place === p.value ? "on" : ""}
+              onClick={() => onParam(HP.harmonize, p.norm)}
+              title={p.title}
+            >
+              {p.label}
+            </button>
+          ))}
+        </span>
+      </div>
+      {hints(tuning, place).map((h) => (
         <div key={h} className="dev-hint">
           {h}
         </div>

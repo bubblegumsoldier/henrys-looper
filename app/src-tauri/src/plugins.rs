@@ -2581,6 +2581,9 @@ mod tests {
         assert_eq!(slot.format, plugin::Format::Builtin);
         assert!(!slot.has_editor);
         m.set_param(&voice(), 0, param::MIX, 0.75, false).unwrap();
+        // Printed in front of the loop unless switched to the playback.
+        assert_eq!(m.slot(&voice(), 0).unwrap().plugin.param(param::HARMONIZE), 0.0);
+        m.set_param(&voice(), 0, param::HARMONIZE, 1.0, false).unwrap();
         assert_eq!(m.note_inputs(), vec![("voice".to_string(), keys.clone())]);
 
         // Its state carries both: what the rack file and the score's sidecar store.
@@ -2591,6 +2594,7 @@ mod tests {
         let s = other.slot(&voice(), 0).unwrap();
         assert_eq!(s.plugin.midi_input(), Some(keys.clone()));
         assert!((s.plugin.param(param::MIX) - 0.75).abs() < 1e-6);
+        assert_eq!(s.plugin.param(param::HARMONIZE), 1.0);
 
         // A copy on another track listens to the same keyboard; the routing sees both.
         m.copy_slot(&voice(), 0, &guitar()).unwrap();

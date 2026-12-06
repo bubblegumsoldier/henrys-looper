@@ -225,6 +225,30 @@ fn release_ends_every_voice_and_the_pedal() {
     assert_eq!(voices_on(&p), 0);
 }
 
+/// It works in front of the recorder unless told otherwise; switching the place ends every voice
+/// (from then on it hears another signal), and the setting is saved with the state.
+#[test]
+fn the_input_stage_is_the_default_and_a_switch_releases() {
+    let plug = &mut HarmonizerPlugin::new();
+    assert_eq!(plug.settings().harmonize, HarmonizeAt::Input);
+    let mut p = plug.processor(SR);
+    assert!(p.input_stage());
+    let x = vec![0.0; 128];
+    run(&mut p, &x, &[(0, [0x90, 60, 100]), (1, [0x90, 67, 100])]);
+    assert_eq!(voices_on(&p), 2);
+    plug.set_param(param::HARMONIZE, 1.0);
+    assert!(!p.input_stage());
+    assert_eq!(InsertSettings::text(param::HARMONIZE, 1.0), "Playback (live keys)");
+    run(&mut p, &x, &[]);
+    assert_eq!(voices_on(&p), 0, "the switch ended the chord");
+    let saved = plug.save_state().unwrap();
+    let mut other = HarmonizerPlugin::new();
+    other.load_state(&saved).unwrap();
+    assert_eq!(other.settings().harmonize, HarmonizeAt::Playback);
+    let json = String::from_utf8(saved).unwrap();
+    assert!(json.contains("\"harmonize\":\"playback\""), "{json}");
+}
+
 /// Events are applied on their frame: a key at offset 64 of a block and one at offset 0 of the next
 /// give the same output as one long call with both.
 #[test]

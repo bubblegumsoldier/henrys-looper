@@ -16,6 +16,7 @@ import {
   hints,
   isHarmonizer,
   midiInputFrom,
+  placeOf,
   trackOfTarget,
   tuningOf,
   valuesOf,
@@ -94,9 +95,25 @@ describe("the harmonizer panel", () => {
     expect(keys).toMatch(/no longer reach the MIDI bindings/);
     expect(keys).toMatch(/instrument track/);
     expect(keys).toMatch(/MIDI monitor/);
-    expect(loop).toMatch(/dry voice/);
-    expect(hints("correct")[0]).toMatch(/heard 20 ms later/);
+    expect(loop).toMatch(/records your voice with the harmonies/);
+    expect(hints("follow", "playback")[2]).toMatch(/dry voice/);
+    expect(hints("correct")[0]).toMatch(/recording is taken that much earlier/);
+    expect(hints("correct", "playback")[0]).toMatch(/loop is played that much earlier/);
     expect(draw()).toContain("without delay");
+  });
+
+  it("records the harmonies unless told to harmonize the playback", () => {
+    const v = valuesOf(null);
+    expect(placeOf(v[HP.harmonize])).toBe("input");
+    expect(placeOf(1)).toBe("playback");
+    const html = draw();
+    expect(html).toContain("Harmonize");
+    expect(html).toContain("Input (recorded)");
+    expect(html).toContain("Playback (live keys)");
+    expect(html).toMatch(/aria-checked="true"[^>]*>Input \(recorded\)/);
+    const playback = draw(valuesOf([{ id: HP.harmonize, value: 1 }]));
+    expect(playback).toMatch(/aria-checked="true"[^>]*>Playback \(live keys\)/);
+    expect(playback).toContain("dry voice");
   });
 
   it("chooses the keyboard like an instrument track's input", () => {

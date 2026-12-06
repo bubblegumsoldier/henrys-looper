@@ -26,7 +26,8 @@
 //! * **Instrument tracks** keep their recorded stem: the instrument plugin is not loaded.
 //! * **Tracks with a harmonizer insert** (`builtin:harmonizer`, not bypassed) keep their recorded
 //!   stem too: the voices follow the keys that were played live. The recorder keeps those keys as
-//!   the track's `.mid` file, but nothing replays MIDI into an insert here.
+//!   the track's `.mid` file, but nothing replays MIDI into an insert here. (Printed - the default -
+//!   the dry stem already holds the harmonies, so it cannot be fed through the harmonizer again.)
 //! * **Two settings are not in a recording**: how many outputs the interface had (with two, a
 //!   monitored input reaches Main; `--outputs`) and the level of the monitored inputs when the
 //!   score does not set `mixer.buses.inputs` (`--monitor-db`). Both are assumed and printed.

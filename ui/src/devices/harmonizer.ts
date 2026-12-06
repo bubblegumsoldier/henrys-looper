@@ -27,6 +27,7 @@ export const HP = {
   lowBody: 8,
   voiceGain: 9,
   velocity: 10,
+  harmonize: 11,
 } as const;
 
 export const VOICES = 8;
@@ -56,6 +57,26 @@ export const TUNINGS: { value: TuningChoice; label: string; norm: number; title:
     title: "Your own voice is gently pulled to the note too, and the voices follow it. Your voice is then heard 20 ms later.",
   },
 ];
+
+export type PlaceChoice = "input" | "playback";
+
+/** Where it works: in front of the loop (printed, the default) or on the loop's playback. */
+export const PLACES: { value: PlaceChoice; label: string; norm: number; title: string }[] = [
+  {
+    value: "input",
+    label: "Input (recorded)",
+    norm: 0,
+    title: "In front of the looper: you hear your voice with the harmonies, and the loop records both. It plays them back without any key held.",
+  },
+  {
+    value: "playback",
+    label: "Playback (live keys)",
+    norm: 1,
+    title: "On what the track plays: the loop records your dry voice, and its playback is harmonized by the keys held while it plays.",
+  },
+];
+
+export const placeOf = (norm: number): PlaceChoice => (norm >= 0.5 ? "playback" : "input");
 
 export const tuningOf = (norm: number): TuningChoice => TUNINGS[Math.min(2, Math.max(0, Math.round(norm * 2)))].value;
 
@@ -120,6 +141,7 @@ export function valuesOf(params: { id: number; value: number }[] | null): Record
   const out: Record<number, number> = {
     [HP.lead]: 1,
     [HP.tuning]: 0,
+    [HP.harmonize]: 0,
   };
   for (const k of Object.values(KNOBS)) out[k.id] = k.def;
   for (const p of params ?? []) out[p.id] = p.value;
@@ -127,13 +149,19 @@ export function valuesOf(params: { id: number; value: number }[] | null): Record
 }
 
 /** The lines under the knobs: what the harmonizer does with your voice, the keys, and the loop. */
-export function hints(tuning: TuningChoice): string[] {
+export function hints(tuning: TuningChoice, place: PlaceChoice = "input"): string[] {
+  const corrected =
+    place === "input"
+      ? "Correct lead: your voice is re-sung on the note and heard 20 ms later; the recording is taken that much earlier so the loop stays on the beat."
+      : "Correct lead: your voice is re-sung on the note and heard 20 ms later; the loop is played that much earlier so it stays on the beat.";
   return [
     tuning === "correct"
-      ? "Correct lead: your voice is re-sung on the note and heard 20 ms later; the loop is played that much earlier so it stays on the beat."
+      ? corrected
       : "Your voice passes without delay; the harmonies come about 20 ms later, as from a hardware harmonizer.",
     "Keys on this keyboard and channel play the voices and no longer reach the MIDI bindings (MIDI learn still takes them). An instrument track set to the same keyboard plays along - that is expected. These keys do not show in the MIDI monitor; the light here shows them.",
-    "Like every device, the harmonizer works on what the track plays: the loop stores your dry voice, and its playback is harmonized by the keys held while it plays.",
+    place === "input"
+      ? "Input: the harmonizer sits in front of the looper, wherever it is in this list. The loop records your voice with the harmonies and plays them back on its own. On a mono track the harmonies are recorded in mono."
+      : "Playback: the loop records your dry voice, and its playback is harmonized by the keys held while it plays.",
   ];
 }
 

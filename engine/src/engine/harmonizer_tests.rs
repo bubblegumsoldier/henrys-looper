@@ -375,3 +375,315 @@ fn a_panic_releases_the_voices() {
     p.run_to(220_000);
     silent_after(&p, 200_000);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Printed: the harmonizer in front of the recorder (`HarmonizeAt::Input`, the default)
+// ---------------------------------------------------------------------------------------------
+
+/// The roundtrip the simulation compensates by default (`SimSpec::latency`).
+const R: u64 = 827;
+/// The take: starts after the voices of [`pair`]'s chord came in, one second long.
+const REC: u64 = 48_000;
+const LEN: u64 = 48_000;
+
+impl Rig {
+    /// A harmonizer with `params` (normalised) whose slot reports `latency` - what the host copies
+    /// from the plugin. The plugin is handed back: its parameters reach the running processor.
+    pub(super) fn harmonizer_with(
+        &mut self,
+        params: &[(u32, f64)],
+        latency: u32,
+    ) -> (Arc<InsertShared>, HarmonizerPlugin) {
+        use crate::plugin::PluginInstance;
+        let mut plugin = HarmonizerPlugin::new();
+        for &(id, v) in params {
+            plugin.set_param(id, v);
+        }
+        let p = plugin.processor(RATE);
+        let shared = InsertShared::new(latency);
+        self.inserts
+            .send(InsertMsg::Install {
+                target: InsertTarget::Track(0),
+                slot: 0,
+                insert: Insert::new(Box::new(p), shared.clone()),
+            })
+            .unwrap();
+        (shared, plugin)
+    }
+
+    fn layer(&self, layer: usize) -> Vec<f32> {
+        let t = self.sim.core.track(0);
+        t.layer(layer).expect("the layer exists").content(t.loop_len()).to_vec()
+    }
+
+    /// Route port 0 (every channel) to track 0 and start the transport.
+    fn listen(&mut self) {
+        self.feeds
+            .send(FeedMsg::Route {
+                track: 0,
+                route: route(1, TrackRoute::ALL_CHANNELS),
+            })
+            .unwrap();
+        self.sim.send(Command::TransportStart { at: 0 });
+    }
+
+    /// One take `REC..REC + LEN`, played from its end on.
+    fn take(&mut self) {
+        self.sim.send(Command::StartRecord { track: 0, at: REC });
+        self.sim.send(Command::StopRecord { track: 0, at: REC + LEN });
+        self.sim.send(Command::StartPlay { track: 0, at: REC + LEN });
+    }
+}
+
+fn diff_rms(a: &[f32], b: &[f32]) -> f32 {
+    let d: Vec<f32> = a.iter().zip(b).map(|(x, y)| x - y).collect();
+    rms(&d)
+}
+
+/// A take with the chord held: the loop holds lead + harmonies, and after the keys went up and the
+/// monitoring is off it plays them back on its own.
+#[test]
+fn the_loop_records_the_harmonies_and_plays_them_back_without_keys() {
+    let mut p = pair();
+    p.keyed.take();
+    p.plain.take();
+    p.run_to(REC + LEN + R + 2 * BLOCK as u64);
+    p.keyed.play(0, 110_000, [0x80, 64, 0]);
+    p.keyed.play(0, 110_000, [0x80, 69, 0]);
+    p.send(Command::SetMonitor { track: 0, on: false });
+    p.run_to(240_000);
+    let (keyed, plain) = (p.keyed.layer(0), p.plain.layer(0));
+    assert_eq!(keyed.len(), LEN as usize);
+    let d = diff_rms(&keyed, &plain);
+    assert!(d > 0.01, "the loop holds harmonies: {d}");
+    // Keys up for a good while, monitoring off: only the loop sounds, and it still has the chord.
+    assert!(p.harmonies(200_000, 240_000) > 0.01, "{}", p.harmonies(200_000, 240_000));
+}
+
+/// The lead in the loop sits exactly where it would without the harmonizer: input frame `k` at
+/// `k - R`, bit for bit (no keys, so only the undelayed lead comes out, and on a mono track the
+/// `(L + R) / 2` of two equal sides is the sample itself).
+#[test]
+fn the_lead_in_the_recorded_loop_is_not_shifted() {
+    let mut rig = rig(voice(), false);
+    rig.harmonizer();
+    rig.sim.send(Command::StartRecord { track: 0, at: REC });
+    rig.sim.send(Command::StopRecord { track: 0, at: REC + LEN });
+    rig.sim.run_to(REC + LEN + R + 4 * BLOCK as u64);
+    let x = synth::held_vowel(RATE, 220.0, 8.0, VOWEL_A, 0.0).signal;
+    let layer = rig.layer(0);
+    assert_eq!(layer.len(), LEN as usize);
+    for (i, &v) in layer.iter().enumerate() {
+        assert_eq!(v, x[(REC + R) as usize + i], "frame {i}");
+    }
+}
+
+/// Where the voice of a take sets in, in the loop of a harmonizer with `params` whose slot reports
+/// `latency`: the first frame above a tenth of the peak. The voice starts at input frame `ONSET`,
+/// the take half a second earlier as the musician hears it.
+fn onset_in_loop(params: &[(u32, f64)], latency: u32) -> i64 {
+    const ONSET: u64 = 72_000;
+    let x = synth::held_vowel(RATE, 220.0, 4.0, VOWEL_A, 0.0).signal;
+    let sung = move |k: u64| {
+        if k < ONSET {
+            0.0
+        } else {
+            x.get((k - ONSET) as usize).copied().unwrap_or(0.0)
+        }
+    };
+    let mut rig = rig(Box::new(move |k, c| if c == 0 { sung(k) } else { 0.0 }), false);
+    rig.harmonizer_with(params, latency);
+    rig.sim.run_blocks(2);
+    assert_eq!(rig.sim.core.track(0).latency_frames(), R + u64::from(latency));
+    let start = ONSET - R - 24_000;
+    rig.sim.send(Command::StartRecord { track: 0, at: start });
+    rig.sim.send(Command::StopRecord { track: 0, at: start + LEN });
+    rig.sim.run_to(start + LEN + R + u64::from(latency) + 4 * BLOCK as u64);
+    let layer = rig.layer(0);
+    let peak = layer.iter().fold(0.0f32, |m, v| m.max(v.abs()));
+    assert!(peak > 0.05, "the voice is in the loop");
+    layer.iter().position(|v| v.abs() > 0.1 * peak).unwrap() as i64
+}
+
+/// *Correct lead*: the corrected lead comes out of the core 20 ms late, and the slot reports it.
+/// The track's recording is taken back by `R` plus that, so the voice lands in the loop where the
+/// undelayed lead of *Follow singer* lands - the 960 frames are compensated for the recorded loop
+/// (uncompensated it would sit 960 frames later).
+#[test]
+fn a_corrected_lead_is_put_back_on_the_beat_in_the_loop() {
+    use crate::harmonizer::insert::param;
+    let latency = (crate::harmonizer::LATENCY_MS * 0.001 * RATE as f32).round() as u32;
+    assert_eq!(latency, 960);
+    let plain = onset_in_loop(&[], 0);
+    let corrected = onset_in_loop(&[(param::TUNING, 1.0)], latency);
+    assert!((corrected - plain).abs() < 120, "corrected onset {corrected}, undelayed {plain}");
+}
+
+/// Keys held while the loop plays do nothing to it: its playback does not pass through the
+/// harmonizer again. Two engines with the same take (no keys while recording), one gets a chord
+/// during playback with the monitoring off - their outputs are the same, sample for sample.
+#[test]
+fn the_loop_playback_is_not_harmonized_again() {
+    let mut keyed = rig(voice(), false);
+    let mut plain = rig(voice(), false);
+    for r in [&mut keyed, &mut plain] {
+        r.harmonizer();
+        r.listen();
+        r.take();
+        r.sim.send(Command::SetMonitor { track: 0, on: false });
+        r.sim.run_to(REC + LEN + R + 2 * BLOCK as u64);
+    }
+    keyed.play(0, 110_000, [0x90, 64, 110]);
+    keyed.play(0, 110_010, [0x90, 69, 110]);
+    keyed.sim.run_to(200_000);
+    plain.sim.run_to(200_000);
+    assert!(rms(&plain.sim.out_l[120_000..200_000]) > 0.01, "the loop plays");
+    assert_eq!(keyed.sim.out_l, plain.sim.out_l);
+    assert_eq!(keyed.sim.out_r, plain.sim.out_r);
+}
+
+/// An overdub is printed the same way: the first layer, taken without keys, stays the voice; the
+/// layer overdubbed over it with the chord held holds the harmonies.
+#[test]
+fn an_overdub_is_printed_too() {
+    let mut keyed = rig(voice(), false);
+    let mut plain = rig(voice(), false);
+    for r in [&mut keyed, &mut plain] {
+        r.harmonizer();
+        r.listen();
+        r.take();
+        r.sim.send(Command::StartOverdub { track: 0, at: REC + 2 * LEN });
+        r.sim.run_to(REC + LEN + R + 2 * BLOCK as u64);
+    }
+    keyed.play(0, 110_000, [0x90, 64, 110]);
+    keyed.play(0, 110_010, [0x90, 69, 110]);
+    keyed.sim.run_to(REC + 4 * LEN);
+    plain.sim.run_to(REC + 4 * LEN);
+    assert_eq!(keyed.sim.core.track(0).layer_count(), 2);
+    assert_eq!(plain.sim.core.track(0).layer_count(), 2);
+    assert_eq!(keyed.layer(0), plain.layer(0), "the first take had no keys");
+    let d = diff_rms(&keyed.layer(1), &plain.layer(1));
+    assert!(d > 0.01, "the overdub holds the harmonies: {d}");
+}
+
+/// The other place, `HarmonizeAt::Playback`: the loop stores the dry voice and its playback is
+/// harmonized by the keys held while it plays - the insert in the chain, as before.
+#[test]
+fn harmonizing_the_playback_keeps_the_loop_dry() {
+    use crate::harmonizer::insert::param;
+    let mut keyed = rig(voice(), false);
+    let mut plain = rig(voice(), false);
+    for r in [&mut keyed, &mut plain] {
+        r.harmonizer_with(&[(param::HARMONIZE, 1.0)], 0);
+        r.listen();
+        r.take();
+        r.sim.send(Command::SetMonitor { track: 0, on: false });
+    }
+    keyed.play(0, KEY_AT, [0x90, 64, 110]);
+    keyed.play(0, KEY_AT + 10, [0x90, 69, 110]);
+    keyed.sim.run_to(200_000);
+    plain.sim.run_to(200_000);
+    assert_eq!(keyed.layer(0), plain.layer(0), "the loop is dry");
+    let d = diff_rms(&keyed.sim.out_l[150_000..200_000], &plain.sim.out_l[150_000..200_000]);
+    assert!(d > 0.01, "its playback is harmonized: {d}");
+}
+
+/// What the recording folder holds for a printed track: the dry stem is what the loop holds (lead
+/// + harmonies, the first pass and the playback alike), the stem is that through the track's
+/// strip, and the keys are kept as the track's `.mid`.
+#[test]
+fn the_recording_folder_holds_the_printed_voice_and_the_keys() {
+    use crate::capture::capture_channel;
+    use crate::capture::run::{MIN_SECONDS, Mode, Recording, RunInfo, RunTrack};
+    use crate::capture::session::{dry_file, midi_file, stem_file};
+    use crate::capture::wav::read_wav;
+    use crate::engine::frame::Channels;
+
+    let dir = std::env::temp_dir().join(format!(
+        "henrys-looper-harmonizer-print-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    // The recorder is attached before the chord is played: its keys are in the run.
+    let mut keyed = rig(voice(), false);
+    keyed.harmonizer();
+    let (mut port, endpoint) = capture_channel();
+    keyed.sim.core.attach_capture(endpoint);
+    let mut rec = Recording::start(
+        RunInfo {
+            title: "Harmonizer".into(),
+            mode: Mode::Free,
+            folder: dir.join("run"),
+            started_at: "2026-12-06 20:00:00".into(),
+            sample_rate: RATE,
+            bpm: 100.0,
+            beats_per_bar: 4,
+            beat_unit: 4,
+            count_in_bars: 0,
+            start: 0,
+            start_bar: 0,
+            tracks: vec![RunTrack {
+                name: "voice".into(),
+                channels: Channels::Mono,
+                latency_frames: R,
+            }],
+            dry: true,
+            max_block: BLOCK,
+            score_yaml: None,
+            score_path: None,
+            min_seconds: MIN_SECONDS,
+            queue_seconds: 60.0,
+        },
+        &mut port,
+    )
+    .unwrap();
+    let start = rec.start_pos();
+    rec.note_take();
+    keyed.listen();
+    // Monitoring off: outside the take the dry stem is the loop alone, not the loop plus the voice.
+    keyed.sim.send(Command::SetMonitor { track: 0, on: false });
+    keyed.take();
+    keyed.play(0, KEY_AT, [0x90, 64, 110]);
+    keyed.play(0, KEY_AT + 10, [0x90, 69, 110]);
+    keyed.sim.run_to(6 * RATE as u64);
+    rec.stop(6 * RATE as u64);
+    let end = keyed.sim.pos() + 20 * RATE as u64;
+    while keyed.sim.pos() < end {
+        keyed.sim.step();
+        if rec.poll().is_some() {
+            break;
+        }
+    }
+    let outcome = rec.wait().cloned().expect("the writer finished");
+    assert!(outcome.kept, "{:?}", outcome.reason);
+    let (_, dry) = read_wav(&outcome.folder.join(dry_file(0, "voice"))).unwrap();
+    let (_, stem) = read_wav(&outcome.folder.join(stem_file(0, "voice"))).unwrap();
+    assert!(outcome.folder.join(midi_file(0, "voice")).exists(), "the keys are kept");
+    let layer = keyed.layer(0);
+    let x = synth::held_vowel(RATE, 220.0, 8.0, VOWEL_A, 0.0).signal;
+    let at = |pos: u64| (pos - start) as usize;
+    // The first pass (while recording) and two passes of the playback: the loop's content, to the
+    // 24-bit rounding of the file - and not the raw voice.
+    let mut off = 0.0f64;
+    let edge = crate::engine::track::edge_frames(RATE) as usize;
+    for pass in 0..3u64 {
+        // Away from the seam, where the stem fades like the loop does.
+        for i in (edge..LEN as usize - edge).step_by(7) {
+            let pos = REC + pass * LEN + i as u64;
+            let d = dry[at(pos)];
+            assert!((d - layer[i]).abs() < 1e-4, "pass {pass}, frame {i}: {d} vs {}", layer[i]);
+            off += f64::from((d - x[(REC + R) as usize + i]).powi(2));
+        }
+    }
+    assert!(off.sqrt() > 1.0, "the dry stem holds the harmonies");
+    // The stem is the dry stem through the strip (centre pan, fader at 1): one factor throughout
+    // the playback.
+    let i0 = at(REC + LEN + 1_000);
+    let g = stem[2 * i0] / dry[i0];
+    for pos in (REC + LEN + 1_000..REC + 3 * LEN - 1_000).step_by(97) {
+        let i = at(pos);
+        assert!((stem[2 * i] - g * dry[i]).abs() < 1e-3, "stem at {pos}");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}

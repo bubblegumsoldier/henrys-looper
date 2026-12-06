@@ -304,10 +304,14 @@ Kommandozeile spielt keine Partitur mit Instrument-Spuren (`--check` zeigt sie).
 **Harmonizer.** Ein eingebauter Effekt singt zu einer Gesangsspur Stimmen nach den Tasten eines
 MIDI-Keyboards. Hinzufügen: Spurdetail im Live-Modus oder Mixer-Kanal → *Devices* → „+ Add
 plugin" → „Harmonizer · Built-in". Im Editor unter *Keys from* das Gerät (oder *All MIDI devices*)
-und den Kanal (oder *All channels*) wählen; die Note-LED zeigt, dass Tasten ankommen. Die Lead
-kommt unverzögert durch, die Stimmen ~20 ms später. Aufgenommen wird trocken, die Stimmen
-entstehen beim Abspielen aus den dann gehaltenen Tasten. Tasten auf dem gewählten Gerät/Kanal lösen keine MIDI-Bindungen
-aus (andere CCs schon, etwa für *Mix*) und erscheinen nicht im MIDI-Monitor. In der Partitur:
+und den Kanal (oder *All channels*) wählen; die Note-LED zeigt, dass Tasten ankommen. Er sitzt wie
+ein Hardware-Harmonizer vor dem Looper (*Harmonize: Input (recorded)*): man hört Stimme und
+Stimmen, der Loop nimmt beides auf und spielt die Stimmen ohne Tasten wieder ab, auch bei
+Overdubs. *Playback (live keys)* nimmt stattdessen trocken auf und harmonisiert die Wiedergabe mit
+den dann gehaltenen Tasten. Die Lead kommt unverzögert durch, die Stimmen ~20 ms später. Auf einer
+Mono-Spur werden die Stimmen mono aufgenommen. Tasten auf dem gewählten Gerät/Kanal lösen keine
+MIDI-Bindungen aus (andere CCs schon, etwa für *Mix*) und erscheinen nicht im MIDI-Monitor. In der
+Partitur:
 
 ```yaml
 mixer:
