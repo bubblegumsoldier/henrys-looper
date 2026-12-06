@@ -1966,7 +1966,8 @@ liefern es nicht (Abschnitt 8).
 **Lage im Signalweg.** Acht Insert-Slots je Track **an beliebiger Stelle der eingebauten Kette,
 vor Fader und Panorama** (seit 2026-11, siehe „Plugins in der Kette“ unten; ohne Angabe nach der
 eingebauten Kette, wie zuvor), acht je Bus über der Summe der Tracks, **vor** dem Klick (der bleibt
-außerhalb jedes Plugins). Aufgenommen wird weiter trocken. Eine Instanz je Slot; hören Main und Monitor
+außerhalb jedes Plugins). Aufgenommen wird weiter trocken – Ausnahme ist der eingebaute Harmonizer
+in seiner Eingangsstufe (Abschnitt 20), der vor der Aufnahme sitzt. Eine Instanz je Slot; hören Main und Monitor
 verschiedene Quellen (4+ Ausgänge, Loop und Mithören getrennt), rechnen die Inserts auf Main —
 Monitor bekommt dann die eingebaute Kette ohne Plugins. Bekannte Grenze.
 
@@ -3041,6 +3042,235 @@ Mithör-Schaltern, 0,2 % aller Frames.
 
 **Nichts wird über Sitzungen hinweg gespeichert**: Ebenen leben nur im Speicher der laufenden
 Engine; ein Loop von vor dieser Änderung kann also nicht auftauchen.
+
+## 20. Vocal-Harmonizer: Kern und Offline-CLI (Runden 1 und 2)
+
+Eine gesungene Stimme wird auf die Tonhöhe jeder gehaltenen Taste kopiert (absolute Tonhöhe, kein
+Intervall); Text, Timing und Klangfarbe bleiben. Bis zu 16 Stimmen pro Instanz (`MAX_VOICES`), die
+CLI nutzt 8. Noch nicht in die Spuren eingebaut — der Kern ist ein eigenes Modul
+(`engine/src/harmonizer/`) mit kleiner API, damit er später als Insert oder als eigenständiges
+Plugin laufen kann:
+
+```text
+Harmonizer::new(sample_rate, max_voices)     alles wird hier allokiert
+set_settings(Settings)                       mix, lead, glide_ms, detune/drift_cents, timing_ms,
+                                             expression, spread, unvoiced_gain, voice_gain,
+                                             velocity_curve, mapping (Absolute | NearLead),
+                                             tuning (FollowSinger | A440 | CorrectLead),
+                                             max_sounding, correct_strength, retune_ms, low_body
+note_on / note_off / set_notes / all_notes_off
+process(input_mono, out_l, out_r)
+process_with_midi(input, out_l, out_r, &[(offset, status, d1, d2)])   Block mit MIDI, framegenau
+latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
+```
+
+### Verfahren
+
+* **Tonhöhenerkennung**: YIN (`yin.rs`) auf einer auf ~12 kHz dezimierten Kopie, alle 2,7 ms über
+  16 ms Fenster, 70–1100 Hz. Dazu: Prüfung auf Unter-Vielfache (gegen Oktav-tiefer-Fehler),
+  Kontinuität (Oktavsprünge innerhalb eines Tons müssen deutlich gewinnen), Median über drei
+  Schätzungen, Stimmhaft-Hysterese, und ein Sprung um mehr als drei Halbtöne muss so periodisch sein
+  wie ein frischer Einsatz (am Tonende erzeugen Fry und Atem kurze, falsche Schätzungen — gefunden
+  an Sketch 124).
+* **Tonhöhenverschiebung**: TD-PSOLA. Analysemarken pro Periode, gesetzt nach
+  Wellenform-Ähnlichkeit (normierte Kreuzkorrelation ±¼ Periode um „letzte Marke + Periode“), nicht
+  nach Spitzenwerten; Grains von zwei Perioden (Hann, höchstens ±8,4 ms) werden im Abstand der
+  *Zielperiode* neu ausgelegt. Jeder Grain trägt einen Stimmlippenimpuls mit der ganzen Antwort des
+  Vokaltrakts, also bleiben die Formanten stehen: kein Mickymaus-Effekt nach oben, kein Riese nach
+  unten. Die Ausgangstonhöhe hängt nur am Synthese-Abstand, ist also exakt, auch wenn der Detektor
+  daneben liegt. Gewählt statt Phasenvocoder, weil der für Männerstimmen 2048–4096er-FFTs
+  (43–85 ms) bräuchte und Formanten extra korrigieren müsste.
+* **Stimmlose Laute** (s, t, Atem): wo kein Grundton erkannt wird, kopiert jede Stimme das
+  Original zeitgleich mit 50 %-überlappenden Hann-Grains (exakte Rekonstruktion), leiser
+  (`unvoiced_gain`, Standard 0,35). Weder verschoben noch verschluckt.
+* **Stimmen**: Glide im Log-Bereich, Velocity → Pegel (Standard Wurzelkurve), Hüllkurve 12 ms
+  Attack / 50 ms Release, Humanisierung pro Stimme (Standard ±3 c Verstimmung, ±2 c Drift, bis 8 ms
+  Verzögerung). `expression` (Standard 1) kopiert Vibrato und Inflektion des Sängers (Abweichung
+  vom 150-ms-Mittel, ±120 c). `set_notes` führt Stimmen bei Akkordwechseln zur nächsten Note.
+  Panorama nach Lage: unter D3 Mitte (monophoner Bass), darüber zunehmend zur Seite der Stimme.
+* **Tieferer Körper** (`low_body`): PSOLA-Grains sind zwei Quellperioden lang; eine Oktave nach
+  unten verschoben fehlen der Stimme am neuen Grundton ~9 dB gegenüber demselben Vokal, dort
+  gesungen (gemessen: D4→B2 −10,9 dB, D4→E2 −16,3 dB, D4→G3 −4,8 dB). Ein Peaking-Filter auf dem
+  Grundton jeder Stimme, 8,6 dB pro Oktave Abwärtsverschiebung (max. 15 dB), holt das zurück
+  (danach −0,5 / −1,7 / −0,3 dB; Test `a_voice_shifted_down_keeps_its_fundamental`).
+* **Stimmung** (`Tuning`, Runde 2): Ein unbegleiteter Sänger liegt nie auf A440 — Sketch 124:
+  im Mittel +10,9 c, pro Ton Streuung Median 17,3 c, p90 37,2 c. Gleichstufige Stimmen dagegen
+  schweben hörbar (Runde 1: Lead-zu-Stimme-Verstimmung Median 21,5 c, 64 % über 15 c — das war
+  „alles verstimmt“). `FollowSinger` (Standard) verschiebt jede Stimme um die Abweichung des Leads
+  von seinem Halbton (pro Ton gemittelt, 30 ms geglättet), mit `expression` 1 auch um sein Vibrato:
+  Intervalle zum Lead stimmen dann (gehaltene Töne Median 4–5 c). `A440` für Singen zur Tastatur.
+  `CorrectLead` zieht den Lead selbst sanft zum Halbton (`correct_strength` 0,6, `retune_ms` 80,
+  eigene PSOLA-Stimme) und stimmt die Stimmen auf den korrigierten Lead.
+* **Notenzuordnung** (`Mapping`): `Absolute` (Standard seit Runde 2, wie Jacob Colliers Harmonizer:
+  die Stimmen singen die gespielte Lage) oder `NearLead`: Tonklasse in die Oktave nächst der
+  gesungenen Note, einmal beim Anschlag, solange die Taste gehalten wird (Orgelpunkt bleibt ruhig).
+  Gemessen an Sketch 124 erzeugt `NearLead` mehr Sekunden (kleine Sekunde/große Septime
+  Stimme–Stimme 0,8 % gegen 0,1 %).
+* **Auswahl** (`max_sounding`, Standard 3): Von den gehaltenen Tasten klingen höchstens so viele;
+  gewählt per Kosten über alle Teilmengen: Sekunde/kleine None zu Lead oder anderer Stimme,
+  Unisono, Verdopplung der Melodie-Tonklasse und Abstand vom Lead kosten; Orgelpunkte (> 1 s
+  gehalten) und schon klingende Stimmen werden bevorzugt, eine Stimme über und eine unter dem
+  Lead auch. Eine Stimme weniger kostet 5 — also fällt eine exakte Doppelung oder frische Sekunde
+  lieber weg.
+* **Echtzeit**: keine Allokation, kein Lock, kein Systemaufruf in `process`/`note_*`/`set_notes`/
+  `set_settings` (Test `processing_does_not_allocate` mit dem zählenden Allokator wie in
+  `rt_tests`). Alle Schleifen sind durch Konstanten der Samplerate begrenzt.
+
+### CLI
+
+```text
+looper-engine harmonize <in.wav> --out <dir> [--start S] [--seconds D]
+    (--midi chords.mid [--mapping near-lead|absolute] [--midi-offset-s X]
+     | --chords "Am F C G" --bpm 96 [--beats-per-chord 4] [--offset-s X]
+     | --accompaniment a.wav b.wav ... --bpm 96 [--beats-per-chord 4] [--offset-s X]
+     | --auto [--key "D major"])
+    [--voices N] [--mix --no-lead --glide-ms --detune-cents --drift-cents --timing-ms
+     --expression --spread --unvoiced-gain --voice-gain --velocity-curve --low-body]
+    [--tuning follow-singer|a440|correct-lead --correct-strength --retune-ms]
+    [--gain-db G] [--limit-db C] [--chords-as-tones]
+```
+
+`--gain-db` setzt einen festen Pegel für alle Dateien (before.wav trägt den Lead dann mit demselben
+Pegel wie after.wav); `--limit-db` ist ein Offline-Look-ahead-Limiter pro Datei (der Report sagt,
+wie oft und wie tief). `--chords-as-tones` (nur `--midi`) schreibt zusätzlich den Lead mit den
+MIDI-Noten als leisen Orgelton bei A440, ohne Harmonizer, und die Töne allein — zum Abhören, ob
+Akkorde und Gesang überhaupt zusammenpassen.
+
+Schreibt `before.wav` (Eingang, auf den RMS von after pegelangeglichen), `after.wav`,
+`harmonies-only.wav` (24 Bit Stereo, Latenz kompensiert) und `report.txt`. Akkorde aus Namen,
+Begleit-Stems (Chroma aus 8192er-FFT, eigener Radix-2-Code, Dreiklang-/Septakkord-Schablonen plus
+Bass-Bonus, Takthälften wenn klar verschieden) oder MIDI. Bei Akkordnamen/Begleitung werden die
+Akkordtöne um die gesungene Note gesetzt (−8…+12 Halbtöne, keine Sekunde zum Lead, wenig Bewegung
+gegenüber der vorigen Lage; eine Lage bleibt, solange sie passt). `--auto`: Tonart aus der Stimme
+(Krumhansl-Kessler minus Anteil außerhalb der Tonleiter), dann diatonisch Terz/Quinte (Sexte statt
+verminderter Quinte) pro gesungener Note. Keine neuen Abhängigkeiten.
+
+### Messungen (im Report und in den Tests; gehört wurde nichts)
+
+* Tonhöhe jeder Stimme gegen ihr eigenes Ziel (YIN auf der Einzelstimme): synthetisch Median
+  < 1 c, an echten Takes Median 1,1–1,5 c, p90 3,6–4,9 c.
+* Formanten: liegen die Obertöne der verschobenen Stimme auf der LPC-Hüllkurve des Eingangs
+  (Formanten behalten) oder auf der mitverschobenen (naives Resampling)? Synthetisch 4,5–5,2 dB
+  gegen 7,7–9,3 dB; ein naiver Shift zeigt das Gegenteil.
+* Knackser: HF-Spitzen im Ausgang, die im Eingang zur selben Zeit (bis zur Humanisierungs-
+  Verzögerung später) fehlen; größter Sampleschritt.
+* Seit Runde 2, unabhängig von der eigenen Zieldefinition: **Sänger gegen das A440-Raster**
+  (Versatz, Streuung pro Ton, 5-s-Fenster) und **Intervall-Rauheit** Lead–Stimme, Lead gehalten
+  und Stimme–Stimme: Abstand jedes Intervalls vom nächsten Halbton (Median, p90, Anteil > 15 c)
+  und Anteil kleiner Sekunden/großer Septimen und Tritoni. Die Runde-1-Messung (jede Stimme
+  gegen ihr eigenes Ziel, 1,4 c) konnte das Problem nicht sehen: die Stimmen trafen ihr Ziel,
+  aber das Ziel passte nicht zum Sänger. Test `voices_follow_the_singers_tuning`.
+* Pegel jeder geschriebenen Datei: integrierte Lautheit nach BS.1770 und True Peak (4× überabgetastet).
+* CPU (`cli::bench`): ~0,2 µs pro Frame für Detektor + Marken, < 10 ns pro Stimme und Frame,
+  8 Stimmen ≈ 1,4 % eines 128-Frame-Callbacks (Release, Apple Silicon).
+
+### Als Insert einer Spur, gedruckt vor dem Looper (Runde 3)
+
+Der Harmonizer ist ein eingebauter Effekt, der sich wie ein VST verhält: `Format::Builtin`, Id
+`builtin:harmonizer` (`engine/src/harmonizer/insert.rs`). Er steht im Plugin-Picker ganz oben
+(„Harmonizer · Built-in"), nur auf Spuren, nicht auf Bussen, und nutzt alles, was Plugins schon
+haben: Bypass, MIDI-Learn (`track.<name>.insert.<n>.param.<id>`), Rack-Datei im freien Modus,
+`mixer:` und `<score>.plugins.json` im Stück, Kopieren, Neustart der Engine. Der Scan hängt ihn
+an jede Liste an, in den Cache wird er nicht geschrieben.
+
+**Gedruckt: die Eingangsstufe.** Wie ein Hardware-Harmonizer vor einem Looper: Mithören hört Lead
++ Stimmen, der Loop speichert Lead + Stimmen und spielt sie ohne gehaltene Taste wieder ab; sein
+Abspielen läuft *nicht* noch einmal durch den Harmonizer. Mechanismus: ein Insert kann sagen, dass
+er in der **Eingangsstufe** der Spur arbeitet (`InsertProcessor::input_stage()`, nur der Harmonizer
+sagt ja, abhängig von seiner Einstellung *Harmonize*). Für eine Audiospur mit so einem Insert
+(`EngineCore::staged[t]`, je Block in `collect_inserts` bestimmt) läuft je Befehls-Stück direkt nach
+dem `SourceRack` (der die Tasten dieses Stücks bereitlegt) `EngineCore::render_input_stage`: das rohe
+Eingangssignal der Spur (mono auf beide Seiten) geht durch `InsertRack::process_input_stage` in den
+Quell-Ausgabepuffer der Spur (`SourceRack::out[t]`, den eine Audiospur sonst nicht nutzt, also
+keine neue Allokation). Mithören (`staged_monitor_frame`) und Aufnahme (`record_input`, inklusive
+Vorlauf-Historie und Recorder) lesen von dort statt vom Gerät; die Kette (`run_slots_at` mit
+`stage = false`) überspringt Eingangsstufen-Inserts, Busse ebenso. Andere Inserts verhalten sich wie
+bisher. Die Stelle des Harmonizers in der Slot-Liste spielt dann keine Rolle. Overdubs gehen durch
+denselben Weg und sind damit ebenso gedruckt.
+
+Auf einer **Mono-Spur** (Loop mono) wird das Stereo-Ergebnis als (L+R)/2 gespeichert und gehört:
+die Lead bleibt bitgenau, mittige Stimmen verlieren 3 dB, die Stereobreite der Stimmen geht
+verloren. Wer sie behalten will, nimmt eine Stereo-Spur.
+
+**Latenz.** Der Kern läuft mit `lead: false` und liefert nur die Stimmen; der Wrapper legt das
+*unverzögerte* Eingangssignal mal Lead-Pegel dazu. Die Lead kommt also ohne Verzögerung durch
+(im Loop exakt bei `k − R`, getestet bitgenau), die Stimmen ~20 ms später – im Loop genauso, wie
+bei einem Hardware-Harmonizer vor dem Looper. Der Insert meldet dafür Latenz 0. Ausnahme *Correct
+lead*: dann ist die korrigierte Lead selbst um 20 ms verzögert und der Insert meldet round(20 ms ·
+Rate) (960 Frames bei 48 kHz). In der Eingangsstufe zählt diese Latenz nicht zum Vorziehen der
+Wiedergabe (`track_latency`), sondern zur Aufnahme-Kompensation: `Track::set_stage_latency`
+addiert sie zu `R`, gespeichert wird bei `k − (R + 960)` – die Lead landet im Loop auf dem Schlag
+(getestet über den Einsatz der Stimme). Gehört wird sie live 20 ms spät, das lässt sich nicht
+vermeiden.
+
+**Harmonize: Input / Playback.** Parameter 11, Standard *Input (recorded)*. *Playback (live keys)*
+lässt den Harmonizer in der Kette wie jeden Insert: der Loop speichert die trockene Stimme, seine
+Wiedergabe wird von den dann gehaltenen Tasten harmonisiert; seine Correct-lead-Latenz zieht dann
+die Wiedergabe vor. Ein Wechsel lässt alle Stimmen los (der Prozessor merkt, dass er an anderer
+Stelle läuft). Kostete wenig: eine Abfrage je Slot und Block.
+
+**Einstellungen** (`InsertSettings`, serde): Mix, Lead, Voices (1–8), Tuning (*Follow singer*
+Standard / *Keys A440* / *Correct lead* + Strength), Expression, Glide (0–300 ms), Humanize,
+Low body, Voice gain (−30…+6 dB), Velocity curve (in der UI unter „More"), Harmonize
+(`input`/`playback`). Standard = Runde 2
+„D3 full" mit absoluter Zuordnung; Humanize 1 sind genau die Runde-2-Werte. Parameter liegen
+normalisiert in Atomics mit Generationszähler; der Audio-Thread baut die Einstellungen nur neu,
+wenn sich die Generation ändert. Zustand `{version, settings, midi}` als JSON.
+
+**MIDI-Quelle je Insert.** `MidiInput {device: Option<String>, channel: Option<u8>}` (fehlt =
+alle). Der Host verbindet die genannten Geräte und erweitert die Routen der Spur
+(`instruments::add_note_input_routes`, Vereinigung je Spur, Instrument-Spuren bleiben unberührt).
+Im `SourceRack` landen fällige Ereignisse einer Audiospur mit Harmonizer in
+`insert_events[t]` (absolute Ausgangsposition, über den Noten-Tracker, damit Panik, Flush und
+Abmelden Note-offs erzeugen). `InsertRack::set_events` rechnet sie vor jedem Spurblock in
+Block-Offsets um, `InsertProcessor::process_midi` teilt den Block an den Ereignissen. Der Kanal
+filtert im Insert; Sustain (CC64), All Notes Off/All Sound Off (CC123/120) werden verstanden.
+
+**Zusammenspiel.**
+* *MIDI-Bindungen:* Wie bei Instrumenten: Tasten, die eine Route nimmt, gehen nicht in die
+  Steuer-Warteschlange. Eine Taste, die an eine Aktion gebunden ist und auf dem gewählten Gerät und
+  Kanal liegt, spielt die Stimme und löst die Aktion *nicht* aus; also ein eigenes Gerät oder einen
+  anderen Kanal für Bindungen nehmen. Genommen werden Noten, Aftertouch, Pitch Bend und die
+  Spiel-Controller (CC 1, 2, 11, 64, 66, 67); andere CCs (etwa ein Mix-Regler) bleiben für
+  Bindungen frei. Ist MIDI-Learn scharf, geht die nächste Nachricht ans Lernen, nicht an die Route.
+* *Instrument-Spur auf demselben Keyboard:* Beide hören dieselben Tasten (getestet); wer das
+  nicht will, trennt per Kanal.
+* *MIDI-Monitor:* Genommene Tasten erscheinen dort nicht (sie umgehen die Steuer-Warteschlange,
+  `engine/src/midi/input.rs`); die Note-LED im Harmonizer-Editor zeigt, dass Tasten ankommen.
+
+**Aufnahme-Ordner.** Der Dry-Stem (`NN name (dry).wav`) ist bei einer gedruckten Spur das, was der
+Loop hält: beim ersten Durchgang das Ergebnis der Eingangsstufe, danach die Loop-Wiedergabe –
+beides mit Stimmen, damit Durchgang und Wiedergabe dasselbe Signal bleiben (das rohe Mikrofon
+dort und Stimmen in der Wiedergabe würden an der Loop-Naht umschlagen). Der Stem ist das durch
+Kette, Fader und Panorama. Die gespielten Tasten stehen als `NN name.mid` daneben. Ein rohes
+Mikrofonsignal ohne Stimmen schreibt der Recorder für solche Spuren nicht.
+
+**Loslassen aller Stimmen** bei Transport-Stopp und Clear All (`release_all`), explizitem Clear
+einer Spur (`release_track`; das implizite Leeren beim Start eines neuen ersten Takes lässt die
+Stimmen stehen), Bypass (Flag im Slot, `release()` vor dem nächsten Prozess), Abziehen des
+Keyboards und Routenwechsel (`flush_live`), Panik (Tracker), Neustart der Engine (neuer Prozessor).
+
+**Offline-Render** (`looper-engine render`): Spuren mit einem nicht umgangenen Harmonizer nehmen
+den mitgeschnittenen Stem statt neu zu rechnen; der Bericht nennt den Grund („its voices follow
+the keys played live, which are not replayed"). Gedruckt hält der Dry-Stem schon die Stimmen und
+dürfte nicht noch einmal durch den Harmonizer; die `.mid` der Tasten bleibt für später.
+
+**In der Partitur** wie jeder Insert, Einstellungen und Keyboard im Sidecar:
+
+```yaml
+mixer:
+  tracks:
+    vox:
+      inserts: [{plugin: builtin:harmonizer, before: reverb}]
+```
+
+**Echtzeit:** `rt_tests` spielt einen Harmonizer per Keyboard ohne Allokation, gedruckt mit Take
+und Overdub und beim Umschalten zwischen Input und Playback; `harmonizer/mod.rs`,
+`yin.rs` und `insert.rs` stehen in der Liste der lock-freien Dateien.
+**CPU** (Release, 128-Frame-Blöcke, `harmonizer_insert_cpu`, ignoriert): 27,8 µs pro Block
+(1,04 % des Callbacks) mit 3 Stimmen, 33,8 µs (1,27 %) mit 8.
+
+Offen: `NearLead` ohne Lead-Note beim allerersten Anschlag (fällt auf `Absolute` zurück).
 
 ## 13. Arbeitsweise
 

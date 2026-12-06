@@ -55,6 +55,9 @@ export const pluginApi = {
     if (open) await invoke("engine_ensure").catch(() => undefined);
     return call<RackView>("plugin_editor", { target, slot, open });
   },
+  /** The keyboard an insert that plays notes listens to (the built-in harmonizer); `null` = all. */
+  midiInput: (target: string, slot: number, device: string | null, channel: number | null) =>
+    call<RackView>("plugin_midi_input", { target, slot, device, channel }),
   /** The complete plugin state as base64 (a preset to keep). */
   stateGet: (target: string, slot: number) => call<string>("plugin_state_get", { target, slot }),
   stateSet: (target: string, slot: number, data: string) =>

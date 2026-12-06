@@ -75,6 +75,7 @@ use rtrb::{Consumer, Producer, RingBuffer};
 use super::bus::{BUS_COUNT, Bus};
 use super::command::MAX_TRACKS;
 use super::fx::{FX_SLOTS, FxSlot};
+use super::source::{BlockEvent, PENDING_EVENTS};
 
 /// Insert slots per track and per bus. The design shows a handful; eight is more than a voice or a
 /// guitar ever needs and keeps the rack a fixed array.
@@ -150,6 +151,26 @@ impl Default for InsertPosition {
 /// not allocate, lock or block - which the engine cannot enforce for foreign code, only ask for.
 pub trait InsertProcessor: Send {
     fn process(&mut self, left: &mut [f32], right: &mut [f32]);
+    /// [`Self::process`] with the MIDI that reached the insert for this block, sorted by offset,
+    /// every offset below the block length. Only an insert that plays notes (the built-in
+    /// harmonizer, `crate::harmonizer::insert`) cares; the rest ignore the events. The rack always
+    /// calls this one.
+    fn process_midi(&mut self, left: &mut [f32], right: &mut [f32], events: &[BlockEvent]) {
+        let _ = events;
+        self.process(left, right);
+    }
+    /// End every note and forget what was sounding: the transport stopped, the track was cleared,
+    /// or the slot comes back from a bypass (its note offs went past it). Called on the audio
+    /// thread right before the next process call; must not allocate.
+    fn release(&mut self) {}
+    /// Whether this insert works in front of the recorder (the track's **input stage**) instead of
+    /// in the chain: it then processes the live input before monitoring and recording see it, what
+    /// a loop stores is its result, and the loop's playback does not pass through it again. Read
+    /// by the rack on the audio thread every block, so it may change at any time; only the
+    /// harmonizer (`crate::harmonizer::insert`) says yes. See [`InsertRack::process_input_stage`].
+    fn input_stage(&self) -> bool {
+        false
+    }
     /// Where the musical clock stands at the first frame of the next [`Self::process`] call. Set
     /// by the rack right before every call; a processor that does not care ignores it.
     fn set_transport(&mut self, transport: &PluginTransport) {
@@ -302,6 +323,9 @@ pub struct Insert {
     pub shared: Arc<InsertShared>,
     /// Where in the track's chain it runs. Ignored on a bus.
     pub position: InsertPosition,
+    /// [`InsertProcessor::release`] is due before the next process call: set by the rack when the
+    /// slot was skipped for a bypass, and by a transport stop or a track clear.
+    release: bool,
 }
 
 impl Insert {
@@ -311,6 +335,7 @@ impl Insert {
             processor,
             shared,
             position: InsertPosition::END,
+            release: false,
         }
     }
 
@@ -494,6 +519,9 @@ pub struct InsertRack {
     busy_ns: u64,
     /// Per track: the dip around a reorder.
     fades: Vec<ReorderFade>,
+    /// The MIDI for the inserts of the track processed next, offsets relative to the first frame
+    /// of its block ([`InsertRack::set_events`]). Empty for every track no harmonizer listens on.
+    events: Vec<BlockEvent>,
 }
 
 impl InsertRack {
@@ -509,6 +537,56 @@ impl InsertRack {
             transport: PluginTransport::standing(48_000.0),
             busy_ns: 0,
             fades: vec![ReorderFade::IDLE; MAX_TRACKS],
+            events: {
+                let mut v = Vec::with_capacity(PENDING_EVENTS);
+                crate::rt::touch_spare(&mut v);
+                v
+            },
+        }
+    }
+
+    /// The MIDI for the next track's inserts: of `events` (absolute output positions, sorted, as
+    /// [`super::source::SourceRack::insert_events`] holds them) those in `start..start + n`, with
+    /// their offset in that block. Called by the engine before every track's block; with an empty
+    /// list it only clears. Bounded by [`PENDING_EVENTS`], allocation-free.
+    #[inline]
+    pub fn set_events(&mut self, start: u64, n: usize, events: &[(u64, [u8; 3])]) {
+        self.events.clear();
+        let end = start + n as u64;
+        for &(at, msg) in events {
+            if at >= end {
+                break;
+            }
+            // Already handed to an earlier chunk of the same piece (the piece is longer than
+            // `MAX_BLOCK`); late events were moved to the piece start by the source rack.
+            if at < start {
+                continue;
+            }
+            if self.events.len() >= self.events.capacity() {
+                break;
+            }
+            self.events.push(BlockEvent {
+                offset: at.saturating_sub(start) as u32,
+                msg,
+            });
+        }
+    }
+
+    /// End every note of every insert of `track` before its next block - a cleared track.
+    pub fn release_track(&mut self, track: usize) {
+        if let Some(slots) = self.tracks.get_mut(track) {
+            for insert in slots.iter_mut().flatten() {
+                insert.release = true;
+            }
+        }
+    }
+
+    /// End every note of every insert - the transport stopped.
+    pub fn release_all(&mut self) {
+        for slots in self.tracks.iter_mut().chain(self.buses.iter_mut()) {
+            for insert in slots.iter_mut().flatten() {
+                insert.release = true;
+            }
         }
     }
 
@@ -720,11 +798,68 @@ impl InsertRack {
                 slots
                     .iter()
                     .flatten()
-                    .filter(|i| !i.shared.bypass())
+                    .filter(|i| !i.shared.bypass() && !i.processor.input_stage())
                     .map(|i| u64::from(i.shared.latency()))
                     .sum()
             })
             .unwrap_or(0)
+    }
+
+    /// Sum of the latencies of the active input-stage inserts of one track, in frames: what the
+    /// recording of that track has to be taken back by on top of its `R`, so a lead that comes
+    /// out of them late (the harmonizer's *Correct lead*) is stored on the beat.
+    #[inline]
+    pub fn stage_latency(&self, track: usize) -> u64 {
+        self.tracks
+            .get(track)
+            .map(|slots| {
+                slots
+                    .iter()
+                    .flatten()
+                    .filter(|i| !i.shared.bypass() && i.processor.input_stage())
+                    .map(|i| u64::from(i.shared.latency()))
+                    .sum()
+            })
+            .unwrap_or(0)
+    }
+
+    /// Whether a track has an input-stage insert, bypassed or not. Its live input then comes out
+    /// of [`Self::process_input_stage`] (a bypassed one passes it through and is told to release).
+    #[inline]
+    pub fn has_input_stage(&self, track: usize) -> bool {
+        self.tracks
+            .get(track)
+            .is_some_and(|s| s.iter().flatten().any(|i| i.processor.input_stage()))
+    }
+
+    /// Run the input-stage inserts of `track`, in slot order, over `l`/`r` (at most
+    /// [`MAX_BLOCK`] frames starting at output position `start`) with the keys of `events`
+    /// (absolute output positions, as [`Self::set_events`] takes them). The chain's own run
+    /// ([`Self::process_track`]) skips them.
+    #[inline]
+    pub fn process_input_stage(
+        &mut self,
+        track: usize,
+        start: u64,
+        l: &mut [f32],
+        r: &mut [f32],
+        events: &[(u64, [u8; 3])],
+    ) {
+        let n = l.len().min(r.len()).min(MAX_BLOCK);
+        self.set_events(start, n, events);
+        let Some(slots) = self.tracks.get_mut(track) else {
+            return;
+        };
+        self.busy_ns += run_slots_at(
+            slots,
+            None,
+            true,
+            &mut l[..n],
+            &mut r[..n],
+            &self.transport,
+            &self.events,
+        );
+        self.events.clear();
     }
 
     /// Whether a track has any insert that is not bypassed.
@@ -732,7 +867,11 @@ impl InsertRack {
     pub fn track_has_inserts(&self, track: usize) -> bool {
         self.tracks
             .get(track)
-            .map(|s| s.iter().flatten().any(|i| !i.shared.bypass()))
+            .map(|s| {
+                s.iter()
+                    .flatten()
+                    .any(|i| !i.shared.bypass() && !i.processor.input_stage())
+            })
             .unwrap_or(false)
     }
 
@@ -743,7 +882,9 @@ impl InsertRack {
         self.tracks.get(track).is_some_and(|s| {
             s.iter()
                 .flatten()
-                .any(|i| !i.shared.bypass() && i.position < InsertPosition::END)
+                .any(|i| {
+                    !i.shared.bypass() && i.position < InsertPosition::END && !i.processor.input_stage()
+                })
         })
     }
 
@@ -753,7 +894,7 @@ impl InsertRack {
         self.tracks.get(track).is_some_and(|s| {
             s.iter()
                 .flatten()
-                .any(|i| !i.shared.bypass() && i.position == position)
+                .any(|i| !i.shared.bypass() && i.position == position && !i.processor.input_stage())
         })
     }
 
@@ -772,9 +913,11 @@ impl InsertRack {
         self.busy_ns += run_slots_at(
             slots,
             Some(position),
+            false,
             &mut block.l[..n],
             &mut block.r[..n],
             &self.transport,
+            &self.events,
         );
     }
 
@@ -787,46 +930,67 @@ impl InsertRack {
             return;
         };
         let block = &mut blocks[bus];
-        self.busy_ns += run_slots(slots, &mut block.l[..n], &mut block.r[..n], &self.transport);
+        self.busy_ns += run_slots_at(
+            slots,
+            None,
+            false,
+            &mut block.l[..n],
+            &mut block.r[..n],
+            &self.transport,
+            &self.events,
+        );
     }
 
     /// Run a bus's inserts over its scratch block, the first `n` frames.
     #[inline]
     pub fn process_bus(&mut self, bus: usize, n: usize) {
         let block = &mut self.bus_scratch[bus];
-        self.busy_ns += run_slots(
+        // A bus hears no keyboard.
+        self.busy_ns += run_slots_at(
             &mut self.buses[bus],
+            None,
+            false,
             &mut block.l[..n],
             &mut block.r[..n],
             &self.transport,
+            &[],
         );
     }
 }
 
-/// Returns the nanoseconds spent inside the plugins.
-#[inline]
-fn run_slots(slots: &mut Slots, l: &mut [f32], r: &mut [f32], transport: &PluginTransport) -> u64 {
-    run_slots_at(slots, None, l, r, transport)
-}
-
 /// Every insert of `slots` that is not bypassed - with `at`, only those at that position - in
-/// slot order. Returns the nanoseconds spent inside them.
+/// slot order; with `stage` only the input-stage ones, without it only the others. Returns the
+/// nanoseconds spent inside them.
 #[inline]
 fn run_slots_at(
     slots: &mut Slots,
     at: Option<InsertPosition>,
+    stage: bool,
     l: &mut [f32],
     r: &mut [f32],
     transport: &PluginTransport,
+    events: &[BlockEvent],
 ) -> u64 {
     let mut busy = 0u64;
     for insert in slots.iter_mut().flatten() {
-        if insert.shared.bypass() || at.is_some_and(|p| p != insert.position) {
+        if insert.processor.input_stage() != stage {
+            continue;
+        }
+        if !stage && at.is_some_and(|p| p != insert.position) {
+            continue;
+        }
+        if insert.shared.bypass() {
+            // The note offs that pass while it is out never reach it: whatever it held is ended
+            // when it comes back, so nothing hangs.
+            insert.release = true;
             continue;
         }
         insert.processor.set_transport(transport);
         let started = std::time::Instant::now();
-        insert.processor.process(l, r);
+        if std::mem::take(&mut insert.release) {
+            insert.processor.release();
+        }
+        insert.processor.process_midi(l, r, events);
         let ns = started.elapsed().as_nanos().min(u32::MAX as u128) as u32;
         // A plugin that hands back NaN or infinity would poison every bus it reaches and every
         // reverb behind it for good. Replace it with silence, here, where it entered.

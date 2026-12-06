@@ -52,6 +52,8 @@ use crate::engine::source::SourceProcessor;
 pub enum Format {
     Vst3,
     Au,
+    /// Part of this program: no bundle, no scan (`crate::harmonizer::insert`).
+    Builtin,
 }
 
 impl Format {
@@ -59,8 +61,32 @@ impl Format {
         match self {
             Format::Vst3 => "VST3",
             Format::Au => "AU",
+            Format::Builtin => "Built-in",
         }
     }
+}
+
+/// Which keyboard plays an insert that takes notes (the built-in harmonizer): a device by name or
+/// a unique part of it, and a channel 1..=16 - absent means every device / every channel. The same
+/// two fields as an instrument track's input.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MidiInput {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<u8>,
+}
+
+/// The plugins that are part of this program, as the catalogue lists them: always there, always
+/// loadable, never probed.
+pub fn builtin_catalog() -> Vec<scan::Scanned> {
+    vec![scan::Scanned {
+        info: crate::harmonizer::insert::info(),
+        status: scan::Status::Ok,
+        message: None,
+        latency: 0,
+        params: crate::harmonizer::insert::HarmonizerPlugin::new().params().len(),
+    }]
 }
 
 /// What a plugin is for. Effects go into insert slots, instruments into a track's source slot.
@@ -165,15 +191,32 @@ pub trait PluginInstance {
     }
     /// Parameters the plugin changed by itself (in its editor) since the last call.
     fn take_changed(&mut self) -> Vec<u32>;
+    /// The keyboard an insert that takes notes listens to; `None` for every other plugin.
+    fn midi_input(&self) -> Option<MidiInput> {
+        None
+    }
+    fn set_midi_input(&mut self, input: MidiInput) -> Result<(), String> {
+        let _ = input;
+        Err(format!("\"{}\" takes no MIDI notes.", self.info().name))
+    }
 }
 
 /// Load a plugin into this process. On macOS only; elsewhere every call explains why not.
 pub fn load(info: &PluginInfo) -> Result<Box<dyn PluginInstance>, String> {
+    if info.format == Format::Builtin {
+        return match info.id.as_str() {
+            crate::harmonizer::insert::PLUGIN_ID => {
+                Ok(Box::new(crate::harmonizer::insert::HarmonizerPlugin::new()))
+            }
+            other => Err(format!("No built-in plugin is called '{other}'.")),
+        };
+    }
     #[cfg(target_os = "macos")]
     {
         match info.format {
             Format::Vst3 => vst3::load(info),
             Format::Au => au::load(info),
+            Format::Builtin => unreachable!("handled above"),
         }
     }
     #[cfg(not(target_os = "macos"))]

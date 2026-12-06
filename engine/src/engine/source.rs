@@ -881,6 +881,12 @@ pub struct SourceRack {
     /// Nanoseconds spent inside the instruments since [`SourceRack::take_busy_ns`] - the plugin
     /// share of the audio load (`crate::load`).
     busy_ns: u64,
+    /// Per audio track a harmonizer insert listens on (a route without an instrument): the events
+    /// of the piece being rendered, at their output positions, for the track's inserts
+    /// (`super::insert::InsertRack::set_events`). Filled by [`SourceRack::render_range`].
+    insert_events: Vec<Vec<(u64, [u8; 3])>>,
+    /// Per track without an instrument: a [`FeedMsg::Panic`] for it waits.
+    panic_track: [bool; MAX_TRACKS],
 }
 
 impl SourceRack {
@@ -930,7 +936,32 @@ impl SourceRack {
             sent: (0..MAX_TRACKS).map(|_| resident_events()).collect(),
             tap: false,
             busy_ns: 0,
+            insert_events: (0..MAX_TRACKS).map(|_| resident_events()).collect(),
+            panic_track: [false; MAX_TRACKS],
         }
+    }
+
+    /// What the inserts of `track` get in the piece rendered last: see the field. Empty for a
+    /// track no insert listens on.
+    #[inline]
+    pub fn insert_events(&self, track: usize) -> &[(u64, [u8; 3])] {
+        self.insert_events.get(track).map_or(&[], Vec::as_slice)
+    }
+
+    /// An audio track's input stage (`super::process::EngineCore::render_input_stage`): the keys
+    /// of the piece being rendered and the output buffer it is staged in - which an audio track,
+    /// having no instrument, does not use otherwise.
+    #[inline]
+    pub(crate) fn stage_io(&mut self, track: usize) -> Option<(&[(u64, [u8; 3])], &mut SourceOut)> {
+        let events = self.insert_events.get(track)?;
+        let out = self.out.get_mut(track)?;
+        Some((events.as_slice(), out))
+    }
+
+    /// Whether the live MIDI of `track` goes to its inserts: it has a route and no instrument.
+    #[inline]
+    fn feeds_inserts(&self, track: usize) -> bool {
+        self.slots[track].is_none() && self.routes[track].ports != 0
     }
 
     /// Whether track `track` is a MIDI loop - see the field.
@@ -1153,6 +1184,8 @@ impl SourceRack {
                 FeedMsg::Panic { track } => {
                     if let Some(instrument) = self.slots.get(track).and_then(Option::as_ref) {
                         instrument.shared.panic.store(true, Ordering::Relaxed);
+                    } else if track < MAX_TRACKS {
+                        self.panic_track[track] = true;
                     }
                 }
             }
@@ -1273,10 +1306,16 @@ impl SourceRack {
             let out = &mut self.out[t];
             out.l[from..to].fill(0.0);
             out.r[from..to].fill(0.0);
+            self.insert_events[t].clear();
+            if self.feeds_inserts(t) {
+                self.events_for_inserts(t, start, from, to, panic_all);
+                continue;
+            }
             let Some(instrument) = self.slots[t].as_mut() else {
                 // Nothing to play it on: what was waiting is dropped, nothing can hang.
                 self.pending[t].clear();
                 self.flush_live[t] = false;
+                self.panic_track[t] = false;
                 continue;
             };
             let panic = from == 0
@@ -1402,6 +1441,56 @@ impl SourceRack {
                 instrument.shared.note_block(peak, ns);
                 self.busy_ns += u64::from(ns);
                 done += n;
+            }
+        }
+    }
+
+    /// The live MIDI of a track whose inserts listen (a harmonizer on an audio track): what is due
+    /// in frames `from..to` of the call starting at `start` goes to [`SourceRack::insert_events`]
+    /// instead of an instrument - through the same note tracker, so a panic, a route change or a
+    /// port that goes away ends exactly the keys the track holds. An event that is late is moved to
+    /// the first frame of the piece.
+    fn events_for_inserts(&mut self, t: usize, start: u64, from: usize, to: usize, panic_all: bool) {
+        let piece_start = start + from as u64;
+        let piece_end = start + to as u64;
+        let list = &mut self.insert_events[t];
+        let tracker = &mut self.trackers[t][SourceId::LIVE.0 as usize];
+        {
+            let mut end = |msg| {
+                if list.len() < PENDING_EVENTS {
+                    list.push((piece_start, msg));
+                }
+            };
+            if (from == 0 && panic_all) || std::mem::take(&mut self.panic_track[t]) {
+                tracker.release(&mut end);
+                self.pending[t].clear();
+            } else if std::mem::take(&mut self.flush_live[t]) {
+                tracker.release(&mut end);
+            }
+        }
+        let pending = &mut self.pending[t];
+        let due = pending.partition_point(|e| e.now || e.at < piece_end);
+        for e in &pending[..due] {
+            let at = if e.now {
+                piece_start
+            } else if e.at < piece_start {
+                self.late += 1;
+                piece_start
+            } else {
+                e.at
+            };
+            tracker.note(e.msg);
+            if list.len() < PENDING_EVENTS {
+                list.push((at, e.msg));
+            }
+        }
+        pending.drain(..due);
+        if self.tap {
+            let sent = &mut self.sent[t];
+            for &(at, msg) in list.iter() {
+                if sent.len() < PENDING_EVENTS {
+                    sent.push(((at - start) as u32, msg));
+                }
             }
         }
     }

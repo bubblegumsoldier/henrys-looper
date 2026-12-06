@@ -301,6 +301,28 @@ Datei. `loop: audio|midi` und `grid: none|1/4|1/8|1/16|1/8t|1/16t` (je Spur, je 
 werden geprüft und gespeichert, tun aber noch nichts („not supported yet"). Die
 Kommandozeile spielt keine Partitur mit Instrument-Spuren (`--check` zeigt sie).
 
+**Harmonizer.** Ein eingebauter Effekt singt zu einer Gesangsspur Stimmen nach den Tasten eines
+MIDI-Keyboards. Hinzufügen: Spurdetail im Live-Modus oder Mixer-Kanal → *Devices* → „+ Add
+plugin" → „Harmonizer · Built-in". Im Editor unter *Keys from* das Gerät (oder *All MIDI devices*)
+und den Kanal (oder *All channels*) wählen; die Note-LED zeigt, dass Tasten ankommen. Er sitzt wie
+ein Hardware-Harmonizer vor dem Looper (*Harmonize: Input (recorded)*): man hört Stimme und
+Stimmen, der Loop nimmt beides auf und spielt die Stimmen ohne Tasten wieder ab, auch bei
+Overdubs. *Playback (live keys)* nimmt stattdessen trocken auf und harmonisiert die Wiedergabe mit
+den dann gehaltenen Tasten. Die Lead kommt unverzögert durch, die Stimmen ~20 ms später. Auf einer
+Mono-Spur werden die Stimmen mono aufgenommen. Tasten auf dem gewählten Gerät/Kanal lösen keine
+MIDI-Bindungen aus (andere CCs schon, etwa für *Mix*) und erscheinen nicht im MIDI-Monitor. In der
+Partitur:
+
+```yaml
+mixer:
+  tracks:
+    vox:
+      inserts: [{plugin: builtin:harmonizer, before: reverb}]
+```
+
+Einstellungen und Keyboard stehen in `<score>.plugins.json`. Details: `docs/architektur.md`,
+Abschnitt 20.
+
 Die Logik dahinter (Bearbeitungsoperationen, Verweise, Undo) testet `npm test` in `ui/` (vitest).
 
 ## Benutzen

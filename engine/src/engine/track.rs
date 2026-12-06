@@ -622,6 +622,10 @@ pub struct Track {
     /// On an instrument track: the fixed delay `C` plus the instrument's own latency, in frames -
     /// what its recording is taken back by before the trim is added. See `super::source`.
     source_base: u64,
+    /// On an audio track: latency of its input-stage inserts (`super::insert::InsertRack::
+    /// stage_latency`), part of `latency_frames` - what comes out of them `L` late was played `L`
+    /// earlier. Recomputed by the engine every block.
+    stage_latency: u64,
     /// A re-anchoring is armed (`LoopGrid::restart`) and the track is to sound from its position
     /// on - judged on the **read** axis, so a loop read ahead for plugin or chain latency begins
     /// with its very first frame instead of losing the first `playback_advance` of them. The
@@ -693,6 +697,7 @@ impl Track {
             audible: Smoothed::new(1.0, FADER_MS, sample_rate),
             strip_peak: [0.0; 2],
             source_base: 0,
+            stage_latency: 0,
             restart_play: false,
             edge: edge_frames(sample_rate),
             history: crate::rt::resident_zeros(2 * EDGE_MAX),
@@ -748,6 +753,16 @@ impl Track {
             self.source_base = base;
             self.latency_frames = self.instrument_latency();
         }
+    }
+
+    /// On an audio track: the latency of its input-stage inserts, added to `R`.
+    #[inline]
+    pub fn set_stage_latency(&mut self, frames: u64) {
+        if self.is_instrument() || self.stage_latency == frames {
+            return;
+        }
+        self.latency_frames = self.latency_frames - self.stage_latency + frames;
+        self.stage_latency = frames;
     }
 
     #[inline]
@@ -874,7 +889,7 @@ impl Track {
         self.latency_frames = if self.is_instrument() {
             self.instrument_latency()
         } else {
-            self.latency.resolve(default)
+            self.latency.resolve(default) + self.stage_latency
         };
     }
 

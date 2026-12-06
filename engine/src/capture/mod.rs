@@ -40,6 +40,9 @@
 //!   at the same edges (monitoring switched, a take's end handed over to the loop, a take's start
 //!   out of silence). Before effects, inserts,
 //!   fader, mute/solo and panner, and without the monitor volume. On a mono track this is mono.
+//!   On a track whose harmonizer works in front of the recorder (printed, `HarmonizeAt::Input`)
+//!   "the input" is what that stage made of it - the voice with its harmonies, the same thing the
+//!   loop stores - so the first pass and the playback stay the same signal.
 //! * **Mix** (`Mix.wav`, stereo): the Main bus after its inserts, before the Main bus volume and
 //!   without the click. With no bus inserts it is exactly the sum of the stems minus their live
 //!   complements.

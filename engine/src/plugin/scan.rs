@@ -263,6 +263,8 @@ pub fn scan(exe: &Path, full: bool, mut progress: impl FnMut(&str)) -> Vec<Scann
         cache.entries.insert(key, found);
     }
     write_cache(&path, &cache);
+    // The built-in plugins are never in the cache; they are always there.
+    out.extend(super::builtin_catalog());
     out.sort_by(|a, b| {
         (a.info.kind != Kind::Effect, a.info.name.to_lowercase(), a.info.format.label())
             .cmp(&(b.info.kind != Kind::Effect, b.info.name.to_lowercase(), b.info.format.label()))
@@ -278,6 +280,7 @@ fn was_unplayable(s: &Scanned) -> bool {
 pub fn cached() -> Vec<Scanned> {
     let cache = read_cache(&cache_path());
     let mut out: Vec<Scanned> = cache.entries.into_values().flatten().collect();
+    out.extend(super::builtin_catalog());
     out.sort_by(|a, b| a.info.name.to_lowercase().cmp(&b.info.name.to_lowercase()));
     out
 }

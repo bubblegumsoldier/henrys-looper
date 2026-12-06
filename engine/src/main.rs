@@ -214,6 +214,11 @@ enum Command {
         #[command(flatten)]
         calibrate: CalibrateOpts,
     },
+    /// Vocal harmonizer, offline: a vocal take plus a chord source (MIDI file, chord names,
+    /// accompaniment stems or none) into before.wav, after.wav, harmonies-only.wav and a report.
+    /// Opens no device and makes no sound.
+    Harmonize(looper_engine::harmonizer::cli::HarmonizeOpts),
+
     /// Plugins (VST3, Audio Units): scan, probe one offline, open its editor window
     Plugins {
         #[command(subcommand)]
@@ -300,6 +305,7 @@ fn main() -> ExitCode {
         Command::Midi { midi } => midi::cli::cmd_midi(midi),
         Command::Calibrate { dev, calibrate } => engine::calibrate::cmd_calibrate(dev, calibrate),
         Command::Plugins { plugins } => plugin::cli::cmd_plugins(plugins),
+        Command::Harmonize(opts) => looper_engine::harmonizer::cli::cmd_harmonize(opts),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

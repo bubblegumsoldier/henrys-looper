@@ -24,6 +24,10 @@
 //! # What cannot come out the same, and why
 //!
 //! * **Instrument tracks** keep their recorded stem: the instrument plugin is not loaded.
+//! * **Tracks with a harmonizer insert** (`builtin:harmonizer`, not bypassed) keep their recorded
+//!   stem too: the voices follow the keys that were played live. The recorder keeps those keys as
+//!   the track's `.mid` file, but nothing replays MIDI into an insert here. (Printed - the default -
+//!   the dry stem already holds the harmonies, so it cannot be fed through the harmonizer again.)
 //! * **Two settings are not in a recording**: how many outputs the interface had (with two, a
 //!   monitored input reaches Main; `--outputs`) and the level of the monitored inputs when the
 //!   score does not set `mixer.buses.inputs` (`--monitor-db`). Both are assumed and printed.
@@ -276,16 +280,17 @@ pub fn render(
     let mut plans: Vec<TrackInserts> = Vec::with_capacity(n);
     let mut dry: Vec<Vec<f32>> = Vec::with_capacity(n);
     let mut taken: Vec<Option<Vec<f32>>> = Vec::with_capacity(n);
+    let mut harmonizer_tracks: Vec<bool> = Vec::with_capacity(n);
     for (t, st) in session.tracks.iter().enumerate() {
         let ct = &recorded.tracks[t];
         let entry = mixer.tracks.get(&st.name).cloned();
         let instrument = ct.is_instrument();
         let asked = opts.stems_from_recording.contains(&st.name);
-        let lines = if instrument {
-            Vec::new()
-        } else {
-            entry.as_ref().and_then(|e| e.inserts.clone()).unwrap_or_default()
-        };
+        let all_lines = entry.as_ref().and_then(|e| e.inserts.clone()).unwrap_or_default();
+        // A harmonizer's voices follow the keys played live: the recording has them as a MIDI
+        // file but nothing plays it into an insert here, so the track keeps its recorded stem.
+        let harmonized = !instrument && harmonized(&all_lines);
+        let lines = if instrument || harmonized { Vec::new() } else { all_lines };
         let side = sidecar.as_ref().and_then(|s| s.tracks.get(&st.name));
         // With --no-plugins the scan cache is still read (never written): for the latencies.
         let needs = lines.iter().any(|l| !l.bypass.unwrap_or(false));
@@ -312,7 +317,12 @@ pub fn render(
             })?;
             dry.push(rec.read(name, st.input_channels)?);
         }
-        taken.push(if instrument || asked { Some(rec.read(&st.stem, 2)?) } else { None });
+        taken.push(if instrument || asked || harmonized {
+            Some(rec.read(&st.stem, 2)?)
+        } else {
+            None
+        });
+        harmonizer_tracks.push(harmonized);
     }
 
     let spec = PerformSpec {
@@ -480,6 +490,8 @@ pub fn render(
                 .map_err(|e| format!("{}: {e}", opts.out.join(&st.stem).display()))?;
             let why = if recorded.tracks[t].is_instrument() {
                 "instrument track: its sound comes from its instrument plugin, which is not loaded"
+            } else if harmonizer_tracks[t] {
+                "harmonizer insert: its voices follow the keys played live, which are not replayed"
             } else {
                 "--stems-from-recording"
             };
@@ -922,4 +934,11 @@ fn dbfs(peak: f32) -> String {
     } else {
         format!("{:.1} dBFS", 20.0 * peak.log10())
     }
+}
+
+/// Whether a track's inserts include a harmonizer that is not bypassed.
+fn harmonized(lines: &[crate::score::mixer::InsertLine]) -> bool {
+    lines
+        .iter()
+        .any(|l| l.plugin == crate::harmonizer::insert::PLUGIN_ID && !l.bypass.unwrap_or(false))
 }
