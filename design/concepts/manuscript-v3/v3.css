@@ -1,0 +1,106 @@
+/* Henrys Looper — Manuscript v3: gemeinsame Tokens, Schrift und die Song-Zeitleiste.
+   Schrift: Familjen Grotesk (Anzeige + UI) und IBM Plex Mono (Daten) — beide SIL OFL 1.1. */
+@import url("https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=block");
+
+:root {
+  --paper: #f3eee4;
+  --paper-2: #ece5d7;
+  --card: #f8f4ec;
+  --ink: #1d1b18;
+  --ink-2: #4a443b;
+  --ink-3: #6d6457;
+  --ink-4: #a29785;
+  --rule: rgba(29, 27, 24, 0.14);
+  --rule-2: rgba(29, 27, 24, 0.30);
+  --wash: rgba(29, 27, 24, 0.06);
+  --rec: #c4362c;
+  --rec-wash: rgba(196, 54, 44, 0.08);
+  --dub: #a8560c;
+  --play: #2b5c8f;
+  --pend: #94680a;
+  --pend-line: #c99a1c;
+  --pend-wash: rgba(201, 154, 28, 0.13);
+  --hear: #1f6f69;
+  --stop: #8a8174;
+  --btn: #fbf8f2;
+  --meter: #3e6b4f;
+  --f-sans: "Familjen Grotesk", "Helvetica Neue", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+.night {
+  --paper: #16140f;
+  --paper-2: #1e1b15;
+  --card: #1c1913;
+  --ink: #ede6d6;
+  --ink-2: #cbc2b0;
+  --ink-3: #a19786;
+  --ink-4: #6c6457;
+  --rule: rgba(237, 230, 214, 0.13);
+  --rule-2: rgba(237, 230, 214, 0.30);
+  --wash: rgba(237, 230, 214, 0.06);
+  --rec: #ff6a5c;
+  --rec-wash: rgba(255, 106, 92, 0.09);
+  --dub: #f0a04b;
+  --play: #8db8f0;
+  --pend: #e9c25a;
+  --pend-line: #e9c25a;
+  --pend-wash: rgba(233, 194, 90, 0.11);
+  --hear: #6fd0c6;
+  --stop: #a19786;
+  --btn: #24201a;
+  --meter: #7fb58f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper); color: var(--ink);
+  font: 400 14px/1.35 var(--f-sans);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+body.screen { width: 1440px; height: 900px; overflow: hidden; }
+
+/* --- Song-Zeitleiste ---------------------------------------------------------------------------
+   Markup: <div class="tl" data-zoom="0.5" data-now="30.25"></div> — timeline.js füllt es. */
+.tl { display: grid; grid-template-columns: 150px 1fr 172px; gap: 16px; align-items: stretch; }
+.tl-head { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.tl-head .k { font: 600 11px/1 var(--f-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.tl-head .t { font: 700 17px/1.1 var(--f-sans); letter-spacing: -0.01em; }
+.tl-head .p { font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
+.tl-view { position: relative; overflow: hidden; height: 64px; border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+.tl-sec { position: absolute; top: 0; height: 44px; border-left: 1px solid var(--rule-2); padding: 6px 8px 0; overflow: hidden; white-space: nowrap; }
+.tl-sec .l { font: 700 12px/1 var(--f-mono); color: var(--ink-3); margin-right: 6px; }
+.tl-sec .n { font: 600 15px/1 var(--f-sans); color: var(--ink-2); }
+.tl-sec .b { display: block; margin-top: 5px; font: 500 11px/1 var(--f-mono); color: var(--ink-3); }
+.tl-sec.past { background: var(--wash); }
+.tl-sec.past .n { color: var(--ink-3); }
+.tl-sec.now { background: var(--card); box-shadow: inset 0 3px 0 var(--ink), inset 1px 0 0 var(--ink), inset -1px 0 0 var(--ink); }
+.tl-sec.now .n { color: var(--ink); font-weight: 700; }
+.tl-sec.now .l { color: var(--ink); }
+.tl-sec.next { background: var(--pend-wash); box-shadow: inset 0 0 0 2px transparent; outline: 2px dotted var(--pend-line); outline-offset: -3px; }
+.tl-sec.next .n, .tl-sec.next .l { color: var(--pend); }
+.tl-sec.right { text-align: right; padding-right: 10px; }
+.tl-tag { display: inline-block; margin-left: 6px; font: 700 9px/1 var(--f-sans); letter-spacing: .1em; text-transform: uppercase; padding: 3px 5px; border-radius: 2px; vertical-align: 2px; }
+.tl-tag.now { background: var(--ink); color: var(--paper); }
+.tl-tag.next { background: var(--pend-line); color: #1d1600; }
+.tl-sec .rel { color: var(--pend); font-weight: 600; }
+.tl-ticks { position: absolute; left: 0; right: 0; top: 44px; height: 20px; border-top: 1px solid var(--rule); }
+.tl-ticks i { position: absolute; top: 0; width: 1px; height: 5px; background: var(--ink-4); }
+.tl-ticks i.m { height: 9px; background: var(--ink-3); }
+.tl-ticks i.bt { height: 3px; background: var(--rule-2); }
+.tl-ticks span { position: absolute; top: 8px; font: 500 10px/1 var(--f-mono); color: var(--ink-3); transform: translateX(3px); }
+.tl-past { position: absolute; left: 0; top: 44px; height: 3px; background: var(--ink-2); }
+.tl-mark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: var(--ink); z-index: 3; box-shadow: 0 0 0 2px var(--paper); }
+.tl-wash { position: absolute; left: 0; top: 0; height: 44px; background: var(--wash); z-index: 1; pointer-events: none; }
+.tl-mark::after { content: ""; position: absolute; left: -5px; top: -1px; border: 6px solid transparent; border-top: 7px solid var(--ink); }
+.tl-side { display: flex; flex-direction: column; justify-content: center; gap: 7px; }
+.zoom { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--rule-2); border-radius: 4px; overflow: hidden; }
+.zoom span { text-align: center; padding: 7px 0; font: 600 12px/1 var(--f-mono); color: var(--ink-2); border-left: 1px solid var(--rule-2); }
+.zoom span:first-child { border-left: 0; }
+.zoom span.on { background: var(--ink); color: var(--paper); }
+.mini { position: relative; height: 8px; background: var(--rule); border-radius: 1px; }
+.mini i { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--paper); }
+.mini .win { position: absolute; top: -3px; bottom: -3px; border: 2px solid var(--ink); border-radius: 2px; }
+.mini .dot { position: absolute; top: -2px; width: 3px; height: 12px; margin-left: -1px; background: var(--ink); }
+.tl-side .hint { font: 500 10px/1 var(--f-mono); color: var(--ink-3); }
