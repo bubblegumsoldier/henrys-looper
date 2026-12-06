@@ -89,8 +89,12 @@ const LEAD: usize = usize::MAX;
 const BODY_DB_PER_OCTAVE: f64 = 8.6;
 const BODY_MAX_DB: f64 = 15.0;
 const BODY_Q: f64 = 1.2;
-/// Cost of sounding one voice less than `max_sounding` (see `rank_voices`).
+/// Cost of sounding one voice less than `max_sounding` (see `rank_voices`, smart voicing only).
 const MISSING_VOICE_COST: f32 = 5.0;
+/// Softest level a held key gives, against full velocity: -12 dB. With the default square-root
+/// curve only velocities below 8 reach it; with a steep curve it keeps a softly played key
+/// audible (curve 2 would otherwise put velocity 10 at -44 dB).
+pub const MIN_VELOCITY_LEVEL: f32 = 0.25;
 /// Analyses (2.7 ms each) a sung note must hold before the note mapping uses it: ~30 ms.
 const LEAD_CONFIRM: u32 = 11;
 const HANN_TABLE: usize = 1024;
@@ -122,16 +126,24 @@ pub struct Settings {
     pub unvoiced_gain: f32,
     /// Level of one harmony voice at velocity 127.
     pub voice_gain: f32,
-    /// Velocity to gain: gain = voice_gain * (v/127)^curve. 0.5 (square root) by default: keys
-    /// played softly for a pad still give a voice that is clearly there; 0 ignores velocity.
+    /// Velocity to gain: gain = voice_gain * max((v/127)^curve, [`MIN_VELOCITY_LEVEL`]). 0.5
+    /// (square root) by default: keys played softly for a pad still give a voice that is clearly
+    /// there (velocity 25: -7 dB, velocity 10: -11 dB against full velocity); 0 ignores velocity.
     pub velocity_curve: f32,
     /// How a played note becomes the pitch a voice sings.
     pub mapping: Mapping,
     /// What the voices are tuned to.
     pub tuning: Tuning,
     /// Most voices sounding at once; further held notes are silent until one is released. Which
-    /// ones sound is chosen to avoid seconds against each other and the lead (see `rank_voices`).
+    /// ones sound: see [`Settings::smart_voicing`].
     pub max_sounding: usize,
+    /// Off (the default, and always for a player at a keyboard): every held key sounds, up to
+    /// `max_sounding`; with more keys than that, the lowest and the most recently pressed ones -
+    /// whatever the lead sings, clashes and doubles of the melody included, as a player who
+    /// chose them wants. On (and always under [`Mapping::NearLead`]): which ones sound is chosen
+    /// to avoid seconds against each other and the lead (see `rank_voices`) - for voicings the
+    /// harmonizer invents itself (the offline `--auto`, `--chords`, `--accompaniment`).
+    pub smart_voicing: bool,
     /// [`Tuning::CorrectLead`]: share of the lead's deviation from its semitone that is removed,
     /// 0..1, and how fast the correction follows (time constant, ms).
     pub correct_strength: f32,
@@ -188,7 +200,8 @@ impl Default for Settings {
             velocity_curve: 0.5,
             mapping: Mapping::Absolute,
             tuning: Tuning::FollowSinger,
-            max_sounding: 3,
+            max_sounding: 8,
+            smart_voicing: false,
             correct_strength: 0.6,
             retune_ms: 80.0,
             low_body: 1.0,
@@ -215,6 +228,7 @@ impl Settings {
             mapping: self.mapping,
             tuning: self.tuning,
             max_sounding: self.max_sounding.clamp(1, MAX_VOICES),
+            smart_voicing: self.smart_voicing,
             correct_strength: f(self.correct_strength, 0.0, 1.0, d.correct_strength),
             retune_ms: f(self.retune_ms, 0.0, 2000.0, d.retune_ms),
             low_body: f(self.low_body, 0.0, 1.5, d.low_body),
@@ -226,6 +240,12 @@ impl Settings {
         let dry = if self.lead { (2.0 * (1.0 - self.mix)).min(1.0) } else { 0.0 };
         (dry, (2.0 * self.mix).min(1.0))
     }
+}
+
+/// Level of a voice played at `velocity` (see [`Settings::velocity_curve`]).
+pub fn velocity_gain(s: &Settings, velocity: u8) -> f32 {
+    let v = (velocity.min(127) as f32 / 127.0).powf(s.velocity_curve);
+    s.voice_gain * v.max(MIN_VELOCITY_LEVEL)
 }
 
 /// Hz of a MIDI note (A4 = 69 = 440 Hz).
@@ -497,12 +517,17 @@ impl Harmonizer {
             v.delay = DELAY[v.slot] as f64 * s.timing_ms as f64 * 0.001 * sr;
             v.detune = DETUNE[v.slot] * s.detune_cents;
             v.pan = pan_of(v.slot, v.pitch, s.spread);
-            v.gain = s.voice_gain * (v.velocity as f32 / 127.0).powf(s.velocity_curve);
+            v.gain = velocity_gain(&s, v.velocity);
         }
     }
 
     fn velocity_gain_of(&self, velocity: u8) -> f32 {
-        self.s.voice_gain * (velocity.min(127) as f32 / 127.0).powf(self.s.velocity_curve)
+        velocity_gain(&self.s, velocity)
+    }
+
+    /// Whether `rank_voices` chooses by cost (see [`Settings::smart_voicing`]).
+    fn smart(&self) -> bool {
+        self.s.smart_voicing || self.s.mapping == Mapping::NearLead
     }
 
     /// The detector's current pitch of the input (Hz), if it hears a voiced sound.
@@ -559,9 +584,16 @@ impl Harmonizer {
                     .map(|(i, _)| i)
             })
             .unwrap_or_else(|| {
-                let mut oldest = 0;
+                // Every voice holds a key: the oldest one goes - except, for a player's keys,
+                // the lowest (the bass of the chord stays while the hand above moves).
+                let lowest = if self.smart() || self.voices.len() < 2 {
+                    usize::MAX
+                } else {
+                    self.lowest_held().unwrap_or(usize::MAX)
+                };
+                let mut oldest = usize::MAX;
                 for (i, v) in self.voices.iter().enumerate() {
-                    if v.age < self.voices[oldest].age {
+                    if i != lowest && (oldest == usize::MAX || v.age < self.voices[oldest].age) {
                         oldest = i;
                     }
                 }
@@ -601,13 +633,65 @@ impl Harmonizer {
         best as u8
     }
 
-    /// Decide which held voices sound: at most `max_sounding`, chosen by a cost over every
+    /// The held voice with the lowest key (the newer one of equal keys).
+    fn lowest_held(&self) -> Option<usize> {
+        let mut low: Option<usize> = None;
+        for (i, v) in self.voices.iter().enumerate() {
+            if v.on && low.is_none_or(|l| (v.note, v.age) < (self.voices[l].note, self.voices[l].age)) {
+                low = Some(i);
+            }
+        }
+        low
+    }
+
+    /// Without smart voicing: every held key sounds, up to `max_sounding`; beyond that the lowest
+    /// (from two voices on) and the most recently pressed. Nothing here looks at the lead, so the
+    /// same keys always give the same voices.
+    fn rank_keys(&mut self) {
+        let k = self.s.max_sounding;
+        let held = self.voices.iter().filter(|v| v.on).count();
+        if held <= k {
+            for v in &mut self.voices {
+                v.muted = false;
+            }
+            return;
+        }
+        let lowest = if k >= 2 { self.lowest_held() } else { None };
+        let mut keep = [false; MAX_VOICES];
+        let mut left = k;
+        if let Some(l) = lowest {
+            keep[l] = true;
+            left -= 1;
+        }
+        for _ in 0..left {
+            let mut newest: Option<usize> = None;
+            for (i, v) in self.voices.iter().enumerate() {
+                if v.on && !keep[i] && newest.is_none_or(|b| v.age > self.voices[b].age) {
+                    newest = Some(i);
+                }
+            }
+            match newest {
+                Some(i) => keep[i] = true,
+                None => break,
+            }
+        }
+        for (i, v) in self.voices.iter_mut().enumerate() {
+            v.muted = !keep[i];
+        }
+    }
+
+    /// Decide which held voices sound. Without smart voicing see `rank_keys`. With it: at most
+    /// `max_sounding`, chosen by a cost over every
     /// subset: a second (1-2 semitones, or a minor ninth) against another chosen voice or the
     /// lead, the same pitch twice, doubling the melody's pitch class, and distance from just
     /// above the lead all cost; notes held for over a second (pedal tones) and voices already
     /// sounding are preferred so the choice does not flicker. With two or more voices, one above
     /// and one below the lead is preferred.
     fn rank_voices(&mut self) {
+        if !self.smart() {
+            self.rank_keys();
+            return;
+        }
         let mut idx = [0usize; MAX_VOICES];
         let mut n = 0;
         for (i, v) in self.voices.iter().enumerate() {

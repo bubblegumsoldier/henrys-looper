@@ -96,15 +96,15 @@ export const voicesNorm = (v: number) => (Math.min(VOICES, Math.max(1, v)) - 1) 
 const gainDb = (n: number) => GAIN_MIN_DB + n * (GAIN_MAX_DB - GAIN_MIN_DB);
 const gainNorm = (db: number) => (db - GAIN_MIN_DB) / (GAIN_MAX_DB - GAIN_MIN_DB);
 
-/** The knobs in panel order; Velocity curve is only shown under "More". Defaults = round 2's "D3 full". */
+/** The knobs in panel order; Velocity curve is only shown under "More". Defaults = round 2's "D3 full", with all 8 voices. */
 export const KNOBS: Record<"mix" | "voices" | "glide" | "expression" | "humanize" | "lowBody" | "voiceGain" | "correct" | "velocity", KnobSpec> = {
   mix: { id: HP.mix, label: "Mix", def: 0.5, format: pct, title: "0 % your voice only, 50 % both at full level, 100 % harmonies only" },
   voices: {
     id: HP.voices,
     label: "Voices",
-    def: voicesNorm(3),
+    def: voicesNorm(VOICES),
     format: (n) => String(voicesOf(n)),
-    title: "Most voices at once. Hold more keys and the ones that clash least with your voice sound.",
+    title: "Most voices at once. Every key you hold sounds; hold more keys than this and the lowest and the most recently pressed ones sound.",
   },
   glide: { id: HP.glide, label: "Glide", def: 45 / GLIDE_MAX_MS, format: (n) => `${Math.round(n * GLIDE_MAX_MS)} ms`, title: "How fast a voice slides to its next note" },
   expression: { id: HP.expression, label: "Expression", def: 1, format: pct, title: "How much of your vibrato and inflection the voices copy" },

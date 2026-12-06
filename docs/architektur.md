@@ -3057,7 +3057,8 @@ set_settings(Settings)                       mix, lead, glide_ms, detune/drift_c
                                              expression, spread, unvoiced_gain, voice_gain,
                                              velocity_curve, mapping (Absolute | NearLead),
                                              tuning (FollowSinger | A440 | CorrectLead),
-                                             max_sounding, correct_strength, retune_ms, low_body
+                                             max_sounding, smart_voicing, correct_strength,
+                                             retune_ms, low_body
 note_on / note_off / set_notes / all_notes_off
 process(input_mono, out_l, out_r)
 process_with_midi(input, out_l, out_r, &[(offset, status, d1, d2)])   Block mit MIDI, framegenau
@@ -3071,7 +3072,10 @@ latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
   Kontinuität (Oktavsprünge innerhalb eines Tons müssen deutlich gewinnen), Median über drei
   Schätzungen, Stimmhaft-Hysterese, und ein Sprung um mehr als drei Halbtöne muss so periodisch sein
   wie ein frischer Einsatz (am Tonende erzeugen Fry und Atem kurze, falsche Schätzungen — gefunden
-  an Sketch 124).
+  an Sketch 124). Pegelschwelle (RMS des tiefpassgefilterten Fensters) seit 2026-12 nur noch ein
+  Boden bei −68 dBFS an / −74 dBFS aus; ob gesungen wird, entscheidet die Periodizität (d′ < 0,25
+  an, > 0,4 aus). Runde 2 hatte −46/−52 dBFS, und leise Sänger fielen darunter (siehe „Alle
+  gehaltenen Tasten klingen“ unten).
 * **Tonhöhenverschiebung**: TD-PSOLA. Analysemarken pro Periode, gesetzt nach
   Wellenform-Ähnlichkeit (normierte Kreuzkorrelation ±¼ Periode um „letzte Marke + Periode“), nicht
   nach Spitzenwerten; Grains von zwei Perioden (Hann, höchstens ±8,4 ms) werden im Abstand der
@@ -3106,12 +3110,22 @@ latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
   gesungenen Note, einmal beim Anschlag, solange die Taste gehalten wird (Orgelpunkt bleibt ruhig).
   Gemessen an Sketch 124 erzeugt `NearLead` mehr Sekunden (kleine Sekunde/große Septime
   Stimme–Stimme 0,8 % gegen 0,1 %).
-* **Auswahl** (`max_sounding`, Standard 3): Von den gehaltenen Tasten klingen höchstens so viele;
-  gewählt per Kosten über alle Teilmengen: Sekunde/kleine None zu Lead oder anderer Stimme,
-  Unisono, Verdopplung der Melodie-Tonklasse und Abstand vom Lead kosten; Orgelpunkte (> 1 s
-  gehalten) und schon klingende Stimmen werden bevorzugt, eine Stimme über und eine unter dem
-  Lead auch. Eine Stimme weniger kostet 5 — also fällt eine exakte Doppelung oder frische Sekunde
-  lieber weg.
+* **Auswahl** (`max_sounding`, Standard seit 2026-12: 8): Von den gehaltenen Tasten klingen
+  höchstens so viele. Ohne `smart_voicing` (Standard, immer im Insert, `--midi` mit `absolute`):
+  **jede gehaltene Taste klingt**, ohne Blick auf den Lead — auch Sekunden, Cluster und die
+  gesungene Note selbst (die verdickt dann den Lead). Mehr Tasten als Stimmen: die tiefste (ab zwei
+  Stimmen) und die zuletzt angeschlagenen; eine losgelassene macht einer gehaltenen Platz. Bei
+  mehr Tasten als gebauten Stimmen (Insert: 8) nimmt die neue Taste die älteste Stimme, nie die
+  des Basses. Mit `smart_voicing` (CLI `--auto`, `--chords`, `--accompaniment`, und immer bei
+  `NearLead`, also wo der Harmonizer die Lage selbst erfindet): Kosten über alle Teilmengen:
+  Sekunde/kleine None zu Lead oder anderer Stimme, Unisono, Verdopplung der Melodie-Tonklasse und
+  Abstand vom Lead kosten; Orgelpunkte (> 1 s gehalten) und schon klingende Stimmen werden
+  bevorzugt, eine Stimme über und eine unter dem Lead auch. Eine Stimme weniger kostet 5 — also
+  fällt eine exakte Doppelung oder frische Sekunde lieber weg.
+* **Velocity**: Pegel = `voice_gain` · max((v/127)^Kurve, 0,25); die Wurzelkurve (Standard) gibt
+  Velocity 60 −3,3 dB, 25 −7,1 dB, 10 −11,0 dB gegen 127 (mit Voice gain −4,4 dB: −15,5 dB gegen
+  den Lead bei Velocity 10). Der Boden (−12 dB) greift mit der Wurzelkurve erst unter Velocity 8,
+  hält aber bei steiler Kurve eine sanft gespielte Taste hörbar (Kurve 2: Velocity 10 sonst −44 dB).
 * **Echtzeit**: keine Allokation, kein Lock, kein Systemaufruf in `process`/`note_*`/`set_notes`/
   `set_settings` (Test `processing_does_not_allocate` mit dem zählenden Allokator wie in
   `rt_tests`). Alle Schleifen sind durch Konstanten der Samplerate begrenzt.
@@ -3213,7 +3227,7 @@ Stelle läuft). Kostete wenig: eine Abfrage je Slot und Block.
 Standard / *Keys A440* / *Correct lead* + Strength), Expression, Glide (0–300 ms), Humanize,
 Low body, Voice gain (−30…+6 dB), Velocity curve (in der UI unter „More"), Harmonize
 (`input`/`playback`). Standard = Runde 2
-„D3 full" mit absoluter Zuordnung; Humanize 1 sind genau die Runde-2-Werte. Parameter liegen
+„D3 full" mit absoluter Zuordnung, aber Voices 8 (jede gehaltene Taste klingt, seit 2026-12; vorher 3); Humanize 1 sind genau die Runde-2-Werte. Parameter liegen
 normalisiert in Atomics mit Generationszähler; der Audio-Thread baut die Einstellungen nur neu,
 wenn sich die Generation ändert. Zustand `{version, settings, midi}` als JSON.
 
@@ -3269,6 +3283,41 @@ und Overdub und beim Umschalten zwischen Input und Playback; `harmonizer/mod.rs`
 `yin.rs` und `insert.rs` stehen in der Liste der lock-freien Dateien.
 **CPU** (Release, 128-Frame-Blöcke, `harmonizer_insert_cpu`, ignoriert): 27,8 µs pro Block
 (1,04 % des Callbacks) mit 3 Stimmen, 33,8 µs (1,27 %) mit 8.
+
+**Alle gehaltenen Tasten klingen (2026-12).** Bericht: „Manchmal nimmt er Tasten nicht. Ich spiele
+einen Jazz-Akkord und höre nur die Quinte, dann spiele ich ihn noch mal und höre ihn plötzlich“ —
+mit Voices 8. Zwei Ursachen, beide per Test belegt:
+
+1. *Die Auswahl der Runde 2* (`rank_voices`) war für automatisch erfundene Lagen gedacht, lief
+   aber auch für die Tasten eines Spielers: Sekunden, kleine Nonen und Melodie-Verdopplungen
+   kosteten mehr als eine fehlende Stimme, und gerechnet wurde mit der Note, die der Sänger *beim
+   Anschlag* sang. C3 E3 B♭3 D4 A4 mit Voices 8 (Test
+   `a_jazz_voicing_sounds_whole_whatever_the_lead_sings`, vorher): Lead G3 oder B♭3 → A4 fehlt,
+   Lead A3 oder D4/A4 → B♭3 fehlt, Lead C4 oder E4 → nur C3 E3 A4 (B♭3 und D4 fehlen); fehlende
+   Tasten 50–75 dB unter den anderen. Jetzt ohne `smart_voicing` (siehe „Auswahl“): alle fünf, in
+   jedem Anschlag, bei jeder gesungenen Note. Voices-Standard 8 (Engine, Insert, UI); gespeicherte
+   Zustände behalten ihren Wert — eine 3 aus dem alten Standard ist von einer gewählten 3 nicht zu
+   unterscheiden und bleibt.
+2. *Die Pegelschwelle des Detektors* (−46 dBFS an): leiser Gesang galt als stimmlos, die Stimmen
+   gaben dann nur den unverschobenen Eingang mit `unvoiced_gain` aus — die Taste klang, als wäre
+   sie nicht genommen. Gemessen (ignorierter Test `measure_the_level_gate`, „gesungen“ = d′ < 0,25
+   über ≥ 30 ms): Free play 2026-11-24, Stimme dry (Mittel −46,1 dBFS, 16,3 s gesungen): 21 % der
+   gesungenen Analysen unter −46 dBFS, **19,6 % als stimmlos verworfen**; Sketch 124 mic dry 1–54
+   (−40,0 dBFS, 52,7 s gesungen): 54 % unter −46 dBFS, **35,3 % verworfen**. Unter −68 dBFS liegen
+   1–4 %; das Rauschen der Takes liegt bei −90…−72 dBFS, Periodisches dort (Brumm, Übersprechen)
+   hält nur Millisekunden. Leiser oder behauchter Gesang bleibt periodisch genug (d′ Median
+   0,04–0,07, p90 0,17–0,20 unter −46 dBFS; Schwellen 0,25/0,4 passen). Neue Schwelle −68/−74 dBFS:
+   verworfen nur noch 0,1 % bzw. 1,5 %. Test `a_quiet_voice_is_harmonized` (−40/−50/−60 dBFS;
+   vorher bei −50 dBFS stimmlos).
+
+Ausgeschlossen, je mit Test: Ereignisse im selben Block/auf demselben Frame (alle fünf Tasten des
+Akkords kommen auf einem Frame), schnelles Wiederanschlagen (`fast_restrikes_lose_no_key`: fünfmal
+in 100 ms, ausklingende Stimmen werden übernommen), Anschlag in einer Atempause vor bestätigter
+Lead-Note (`keys_struck_in_a_rest_sing_when_the_voice_comes`: die 30-ms-Bestätigung wirkt nur auf
+`smart_voicing`/`NearLead`, keine Stimme wartet auf den Lead), leise Velocity
+(`soft_velocities_stay_audible`). Nebenbefund: der Pegel einer PSOLA-Stimme an ihrem Grundton
+schwankt bei einfachen Verhältnissen (Quinte aufwärts) über die Zeit um bis zu ~13 dB; leiser,
+nicht weg.
 
 Offen: `NearLead` ohne Lead-Note beim allerersten Anschlag (fällt auf `Absolute` zurück).
 
