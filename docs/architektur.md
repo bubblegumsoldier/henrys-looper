@@ -3042,6 +3042,98 @@ Mithör-Schaltern, 0,2 % aller Frames.
 **Nichts wird über Sitzungen hinweg gespeichert**: Ebenen leben nur im Speicher der laufenden
 Engine; ein Loop von vor dieser Änderung kann also nicht auftauchen.
 
+## 20. Vocal-Harmonizer: Kern und Offline-CLI (Runde 1)
+
+Eine gesungene Stimme wird auf die Tonhöhe jeder gehaltenen Taste kopiert (absolute Tonhöhe, kein
+Intervall); Text, Timing und Klangfarbe bleiben. Bis zu 16 Stimmen pro Instanz (`MAX_VOICES`), die
+CLI nutzt 8. Noch nicht in die Spuren eingebaut — der Kern ist ein eigenes Modul
+(`engine/src/harmonizer/`) mit kleiner API, damit er später als Insert oder als eigenständiges
+Plugin laufen kann:
+
+```text
+Harmonizer::new(sample_rate, max_voices)     alles wird hier allokiert
+set_settings(Settings)                       mix, lead, glide_ms, detune/drift_cents, timing_ms,
+                                             expression, spread, unvoiced_gain, voice_gain,
+                                             velocity_curve, mapping (Absolute | NearLead)
+note_on / note_off / set_notes / all_notes_off
+process(input_mono, out_l, out_r)
+process_with_midi(input, out_l, out_r, &[(offset, status, d1, d2)])   Block mit MIDI, framegenau
+latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
+```
+
+### Verfahren
+
+* **Tonhöhenerkennung**: YIN (`yin.rs`) auf einer auf ~12 kHz dezimierten Kopie, alle 2,7 ms über
+  16 ms Fenster, 70–1100 Hz. Dazu: Prüfung auf Unter-Vielfache (gegen Oktav-tiefer-Fehler),
+  Kontinuität (Oktavsprünge innerhalb eines Tons müssen deutlich gewinnen), Median über drei
+  Schätzungen, Stimmhaft-Hysterese, und ein Sprung um mehr als drei Halbtöne muss so periodisch sein
+  wie ein frischer Einsatz (am Tonende erzeugen Fry und Atem kurze, falsche Schätzungen — gefunden
+  an Sketch 124).
+* **Tonhöhenverschiebung**: TD-PSOLA. Analysemarken pro Periode, gesetzt nach
+  Wellenform-Ähnlichkeit (normierte Kreuzkorrelation ±¼ Periode um „letzte Marke + Periode“), nicht
+  nach Spitzenwerten; Grains von zwei Perioden (Hann, höchstens ±8,4 ms) werden im Abstand der
+  *Zielperiode* neu ausgelegt. Jeder Grain trägt einen Stimmlippenimpuls mit der ganzen Antwort des
+  Vokaltrakts, also bleiben die Formanten stehen: kein Mickymaus-Effekt nach oben, kein Riese nach
+  unten. Die Ausgangstonhöhe hängt nur am Synthese-Abstand, ist also exakt, auch wenn der Detektor
+  daneben liegt. Gewählt statt Phasenvocoder, weil der für Männerstimmen 2048–4096er-FFTs
+  (43–85 ms) bräuchte und Formanten extra korrigieren müsste.
+* **Stimmlose Laute** (s, t, Atem): wo kein Grundton erkannt wird, kopiert jede Stimme das
+  Original zeitgleich mit 50 %-überlappenden Hann-Grains (exakte Rekonstruktion), leiser
+  (`unvoiced_gain`, Standard 0,35). Weder verschoben noch verschluckt.
+* **Stimmen**: Glide im Log-Bereich, Velocity → Pegel (Standard Wurzelkurve), Stereo-Spreizung,
+  Humanisierung pro Stimme (feste Verstimmung, langsame Drift, kleine Verzögerung bis 12 ms),
+  `expression` kopiert Vibrato und Inflektion des Sängers (Abweichung vom 150-ms-Mittel, ±120 c).
+  `set_notes` führt Stimmen bei Akkordwechseln zur nächsten Note (Stimmführung statt Neuanschlag).
+* **Notenzuordnung** (`Mapping`): `Absolute` singt genau die gespielte Note; `NearLead` (Standard)
+  legt die Tonklasse in die Oktave nächst der gesungenen Note (leicht darüber) — einmal beim
+  Anschlag, danach bleibt die Oktave, solange die Taste gehalten wird (ein Orgelpunkt bleibt eine
+  ruhige Stimme). Die Lead-Note muss dafür ~30 ms stabil sein. Zwei Tasten auf derselben Zieltonhöhe
+  ergeben eine stumme Doppelung, die übernimmt, wenn die andere losgelassen wird.
+* **Echtzeit**: keine Allokation, kein Lock, kein Systemaufruf in `process`/`note_*`/`set_notes`/
+  `set_settings` (Test `processing_does_not_allocate` mit dem zählenden Allokator wie in
+  `rt_tests`). Alle Schleifen sind durch Konstanten der Samplerate begrenzt.
+
+### CLI
+
+```text
+looper-engine harmonize <in.wav> --out <dir> [--start S] [--seconds D]
+    (--midi chords.mid [--mapping near-lead|absolute] [--midi-offset-s X]
+     | --chords "Am F C G" --bpm 96 [--beats-per-chord 4] [--offset-s X]
+     | --accompaniment a.wav b.wav ... --bpm 96 [--beats-per-chord 4] [--offset-s X]
+     | --auto [--key "D major"])
+    [--voices N] [--mix --no-lead --glide-ms --detune-cents --drift-cents --timing-ms
+     --expression --spread --unvoiced-gain --voice-gain --velocity-curve]
+```
+
+Schreibt `before.wav` (Eingang, auf den RMS von after pegelangeglichen), `after.wav`,
+`harmonies-only.wav` (24 Bit Stereo, Latenz kompensiert) und `report.txt`. Akkorde aus Namen,
+Begleit-Stems (Chroma aus 8192er-FFT, eigener Radix-2-Code, Dreiklang-/Septakkord-Schablonen plus
+Bass-Bonus, Takthälften wenn klar verschieden) oder MIDI. Bei Akkordnamen/Begleitung werden die
+Akkordtöne um die gesungene Note gesetzt (−8…+12 Halbtöne, keine Sekunde zum Lead, wenig Bewegung
+gegenüber der vorigen Lage; eine Lage bleibt, solange sie passt). `--auto`: Tonart aus der Stimme
+(Krumhansl-Kessler minus Anteil außerhalb der Tonleiter), dann diatonisch Terz/Quinte (Sexte statt
+verminderter Quinte) pro gesungener Note. Keine neuen Abhängigkeiten.
+
+### Messungen (im Report und in den Tests; gehört wurde nichts)
+
+* Tonhöhe jeder Stimme gegen ihr eigenes Ziel (YIN auf der Einzelstimme): synthetisch Median
+  < 1 c, an echten Takes Median 1,1–1,5 c, p90 3,6–4,9 c.
+* Formanten: liegen die Obertöne der verschobenen Stimme auf der LPC-Hüllkurve des Eingangs
+  (Formanten behalten) oder auf der mitverschobenen (naives Resampling)? Synthetisch 4,5–5,2 dB
+  gegen 7,7–9,3 dB; ein naiver Shift zeigt das Gegenteil.
+* Knackser: HF-Spitzen im Ausgang, die im Eingang zur selben Zeit fehlen; größter Sampleschritt.
+* CPU (`cli::bench`): ~0,2 µs pro Frame für Detektor + Marken, < 10 ns pro Stimme und Frame,
+  8 Stimmen ≈ 1,4 % eines 128-Frame-Callbacks (Release, Apple Silicon).
+
+### Für den Einbau als Insert (noch nicht gebaut)
+
+Ein eingebauter Insert in der Kette einer Audiospur (`engine/src/engine/insert.rs`): mono rein,
+Stereo raus, MIDI aus einer pro Insert gewählten Quelle als `(offset, status, d1, d2)` pro Block an
+`process_with_midi`; gemeldete Latenz `latency_frames()` in die bestehende Latenzkompensation; die
+Schleife nimmt das gedruckte Ergebnis auf. Offen dafür: das Routing der MIDI-Quelle zum Insert,
+Parameter-Nachrichten über den Ring statt Funktionsaufruf, und `NearLead` ohne Lead-Note beim
+allerersten Anschlag (fällt heute auf `Absolute` zurück).
+
 ## 13. Arbeitsweise
 
 - Henry bedient Hardware selbst; Audio-Tests laufen nur mit seiner Zustimmung.

@@ -17,6 +17,7 @@ pub mod click;
 pub mod duplex;
 pub mod engine;
 pub mod fifo;
+pub mod harmonizer;
 pub mod latency;
 pub mod load;
 pub mod meter;
