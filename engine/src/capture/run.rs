@@ -1,6 +1,7 @@
 //! One recording, seen from the control thread: create the folder, hand the capture to the engine,
-//! run the writer, collect section markers, and at the end either write `session.json` or throw
-//! the folder away because there was nothing worth keeping.
+//! run the writer, collect section markers, and at the end either write `session.json` or - for a
+//! run too short to be anything but a false start - move the folder to the Trash. Nothing is ever
+//! unlinked: a discarded run can always be fetched back from the Trash.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -13,7 +14,8 @@ use super::writer::{self, Written};
 use super::{CapturePort, CaptureSpec, Layout, Shared, capture_pair};
 use crate::engine::frame::Channels;
 
-/// Runs shorter than this are not kept.
+/// Runs shorter than this are not kept (moved to the Trash). Everything longer is kept, whether
+/// or not a take was recorded: playing through the monitor alone is a performance too.
 pub const MIN_SECONDS: f64 = 5.0;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -63,8 +65,12 @@ pub struct RunInfo {
     pub max_block: usize,
     pub score_yaml: Option<String>,
     pub score_path: Option<String>,
-    /// Runs shorter than this are thrown away.
+    /// Runs shorter than this are moved to the Trash.
     pub min_seconds: f64,
+    /// Where a discarded run goes: `~/.Trash` in the app, a scratch folder in tests. `None`, or
+    /// a trash that is not there or cannot take the folder (another volume), leaves the folder
+    /// where it is - a discarded run is never deleted.
+    pub trash: Option<PathBuf>,
     /// Seconds the queue to the writer holds; [`super::QUEUE_SECONDS`] in the app.
     pub queue_seconds: f64,
 }
@@ -78,8 +84,6 @@ pub const MAX_OVERRUN_MARKERS: usize = 1000;
 struct RunMeta {
     markers: Vec<Marker>,
     overruns: Vec<OverrunMarker>,
-    /// Whether any take was recorded during the run.
-    takes: bool,
     engine_dropouts: u64,
     notes: Vec<String>,
 }
@@ -90,10 +94,13 @@ pub struct Outcome {
     pub folder: PathBuf,
     /// Folder name without its parent.
     pub name: String,
-    /// False when the run was too short or recorded nothing and the folder was removed.
+    /// False when the run was too short to keep.
     pub kept: bool,
     /// Why it was not kept.
     pub reason: Option<String>,
+    /// Where a discarded run's folder went: its path in the Trash. `None` for a kept run, and
+    /// for a discarded one that could not be moved and is still at `folder`.
+    pub trashed: Option<PathBuf>,
     pub frames: u64,
     pub seconds: f64,
     pub bytes: u64,
@@ -170,7 +177,7 @@ impl Recording {
                     // throttle its writes behind a sampler streaming from the same disk, and the
                     // queue would overflow into gaps. It cannot preempt the audio thread either way.
                     let written = writer::write_all(reader, &folder, &specs);
-                    finalize(&info, &folder, &written, &meta, &shared, &specs)
+                    finalize(&info, &folder, &written, &meta, &shared)
                 })
                 .map_err(|e| format!("The recorder thread did not start: {e}"))?
         };
@@ -264,14 +271,6 @@ impl Recording {
         }
     }
 
-    /// A take was recorded during this run - the difference between a run worth keeping and a
-    /// count-in somebody stopped.
-    pub fn note_take(&self) {
-        if let Ok(mut meta) = self.meta.lock() {
-            meta.takes = true;
-        }
-    }
-
     /// Dropouts the engine counted (xruns, input FIFO trouble) since the run started.
     pub fn set_engine_dropouts(&self, count: u64) {
         if let Ok(mut meta) = self.meta.lock() {
@@ -296,6 +295,7 @@ impl Recording {
                 name: self.name.clone(),
                 kept: false,
                 reason: None,
+                trashed: None,
                 frames: 0,
                 seconds: 0.0,
                 bytes: 0,
@@ -315,14 +315,14 @@ impl Recording {
     }
 }
 
-/// The end of a run, on the writer thread: keep it (score copy, `session.json`) or remove it.
+/// The end of a run, on the writer thread: keep it (score copy, `session.json`) or, when it is
+/// shorter than `min_seconds`, move it to the Trash.
 fn finalize(
     info: &RunInfo,
     folder: &Path,
     written: &Written,
     meta: &Mutex<RunMeta>,
     shared: &Shared,
-    specs: &[writer::FileSpec],
 ) -> Outcome {
     let rate = info.sample_rate.max(1) as f64;
     let seconds = written.frames as f64 / rate;
@@ -342,23 +342,19 @@ fn finalize(
             "shorter than {} seconds",
             info.min_seconds.round() as u64
         ))
-    } else if !meta.takes {
-        Some("nothing was recorded".to_string())
     } else {
         None
     };
     if let Some(reason) = reason {
-        // Only what this run wrote, then the folder if that left it empty - never a blanket
-        // recursive delete of something that might have been there before.
-        for path in writer::paths(folder, specs) {
-            let _ = std::fs::remove_file(path);
-        }
-        let _ = std::fs::remove_dir(folder);
+        // The folder is this run's own (`unique` made it new at the start), so it moves as a
+        // whole. Moved, never unlinked: whatever the rule got wrong can be fetched back.
+        let trashed = info.trash.as_deref().and_then(|trash| move_to_trash(folder, trash).ok());
         return Outcome {
             folder: folder.to_path_buf(),
             name,
             kept: false,
             reason: Some(reason),
+            trashed,
             frames: written.frames,
             seconds,
             bytes: 0,
@@ -471,6 +467,7 @@ fn finalize(
         name,
         kept: true,
         reason: None,
+        trashed: None,
         frames: written.frames,
         seconds,
         bytes,
@@ -479,12 +476,43 @@ fn finalize(
     }
 }
 
+/// Move `folder` into the trash folder `trash` by renaming it: `<name>`, or `<name> 2`,
+/// `<name> 3` ... if the Trash holds that name already - nothing in the Trash is replaced. Fails,
+/// and leaves `folder` untouched, when `trash` is not a folder or the rename cannot be done (a
+/// recording folder on another volume than the Trash): a plain rename never copies and deletes.
+pub fn move_to_trash(folder: &Path, trash: &Path) -> Result<PathBuf, String> {
+    if !trash.is_dir() {
+        return Err(format!("no Trash at \"{}\"", trash.display()));
+    }
+    let name = folder
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .ok_or_else(|| format!("\"{}\" has no name", folder.display()))?;
+    let mut n = 1;
+    loop {
+        let target = if n == 1 {
+            trash.join(&name)
+        } else {
+            trash.join(format!("{name} {n}"))
+        };
+        // `symlink_metadata`: a dangling link in the Trash is still something not to replace.
+        if std::fs::symlink_metadata(&target).is_err() {
+            return std::fs::rename(folder, &target)
+                .map(|()| target)
+                .map_err(|e| format!("cannot move \"{}\" to the Trash: {e}", folder.display()));
+        }
+        n += 1;
+        if n > 10_000 {
+            return Err("the Trash holds too many folders of that name".to_string());
+        }
+    }
+}
+
 /// A copy of [`RunMeta`] taken under the lock, plus the counters of the capture itself.
 #[derive(Debug, Default)]
 struct RunMetaView {
     markers: Vec<Marker>,
     overruns: Vec<OverrunMarker>,
-    takes: bool,
     engine_dropouts: u64,
     notes: Vec<String>,
 }
@@ -494,7 +522,6 @@ impl From<&RunMeta> for RunMetaView {
         Self {
             markers: m.markers.clone(),
             overruns: m.overruns.clone(),
-            takes: m.takes,
             engine_dropouts: m.engine_dropouts,
             notes: m.notes.clone(),
         }

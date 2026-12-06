@@ -633,13 +633,13 @@ fn the_recording_folder_holds_the_printed_voice_and_the_keys() {
             score_yaml: None,
             score_path: None,
             min_seconds: MIN_SECONDS,
+            trash: None,
             queue_seconds: 60.0,
         },
         &mut port,
     )
     .unwrap();
     let start = rec.start_pos();
-    rec.note_take();
     keyed.listen();
     // Monitoring off: outside the take the dry stem is the loop alone, not the loop plus the voice.
     keyed.sim.send(Command::SetMonitor { track: 0, on: false });

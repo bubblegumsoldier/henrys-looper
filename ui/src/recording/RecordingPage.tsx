@@ -146,7 +146,7 @@ export function RecordingPage() {
             </div>
           </div>
           <p className="hint">
-            Runs shorter than 5 seconds, or without a single take, are not kept. Files are 24-bit WAV at the
+            Every run of 5 seconds or more is kept, with or without a take; shorter ones go to the Trash. Files are 24-bit WAV at the
             engine's sample rate; past 4 GB a file continues as RF64 (about four hours of stereo at 48 kHz).
           </p>
         </div>
