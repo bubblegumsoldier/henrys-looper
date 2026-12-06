@@ -3096,7 +3096,10 @@ latency_frames()                             fest 20 ms (960 Frames bei 48 kHz)
   unten verschoben fehlen der Stimme am neuen Grundton ~9 dB gegenüber demselben Vokal, dort
   gesungen (gemessen: D4→B2 −10,9 dB, D4→E2 −16,3 dB, D4→G3 −4,8 dB). Ein Peaking-Filter auf dem
   Grundton jeder Stimme, 8,6 dB pro Oktave Abwärtsverschiebung (max. 15 dB), holt das zurück
-  (danach −0,5 / −1,7 / −0,3 dB; Test `a_voice_shifted_down_keeps_its_fundamental`).
+  (danach −0,5 / −1,7 / −0,3 dB; Test `a_voice_shifted_down_keeps_its_fundamental`). Seit
+  2026-12 als trapezförmiger Zustandsvariablen-Filter (Simper-Bell, gleicher Frequenzgang wie RBJ),
+  dessen Parameter dem Ziel je Grain pro Sample mit 4 ms folgen; ohne Anhebung ist er exakt der
+  Eingang, gleich welcher Zustand (siehe „Knackser bei Tasten“).
 * **Stimmung** (`Tuning`, Runde 2): Ein unbegleiteter Sänger liegt nie auf A440 — Sketch 124:
   im Mittel +10,9 c, pro Ton Streuung Median 17,3 c, p90 37,2 c. Gleichstufige Stimmen dagegen
   schweben hörbar (Runde 1: Lead-zu-Stimme-Verstimmung Median 21,5 c, 64 % über 15 c — das war
@@ -3318,6 +3321,30 @@ Lead-Note (`keys_struck_in_a_rest_sing_when_the_voice_comes`: die 30-ms-Bestäti
 (`soft_velocities_stay_audible`). Nebenbefund: der Pegel einer PSOLA-Stimme an ihrem Grundton
 schwankt bei einfachen Verhältnissen (Quinte aufwärts) über die Zeit um bis zu ~13 dB; leiser,
 nicht weg.
+
+**Knackser bei Tasten (2026-12).** Bericht: der Insert knackt beim Drücken und Loslassen, lauter
+Gesang schlimmer (Aufnahme 2026-12-06 Free play, Correct lead, gedruckt). Ursache: der
+Low-body-Filter. Er war ein Biquad in transponierter Direktform, dessen Koeffizienten je Grain neu
+gesetzt wurden, und unter 0,1 dB Anhebung sprang er auf eine nackte Identität `[1,0,0,0,0]` — der
+gespeicherte Zustand des 15-dB-Filters landete dann in ein, zwei Samples im Ausgang. Das passiert,
+sobald eine Stimme von unter dem Gesang über ihn wechselt: Glide nach Umbelegen/Stehlen einer
+Stimme, neue Tasten, aber auch der Sänger, der über eine gehaltene Taste steigt. Belegt: mit
+`low_body` 0 null Knackser; Glide 0 (harter Sprung der Koeffizienten) verdreifacht sie.
+Behoben durch den SVF mit geglätteten Parametern (oben). Gemessen (`click_tests.rs`, Detektor:
+zweite Differenz > 40× bzw. 20× ihres Mittels über ±5 ms):
+
+| | vorher (40× / 20×) | nachher |
+|---|---|---|
+| synthetisch, 3 × 30 s lauter, rauer Gesang, Akkordwechsel, Einstellungen des Nutzers | 5 / 13 (4 / 12 nahe einer Taste) | 0 / 0 |
+| dasselbe mit Glide 0 | 12 / 36 | 0 / 0 |
+| dasselbe mit der Auswahl der Runde 2 (3 Stimmen) | 3 / 7 | 0 / 0 |
+| der gedruckte Take als Eingang mit seiner `.mid` (248 s), Knackser die nicht aus dem Eingang stammen | 38 / 65 | 0 / 0 |
+
+Die neue Tastenbehandlung (alle Tasten klingen) hätte ohne diese Korrektur mehr Knackser gemacht,
+weil mehr Stimmen gleichzeitig klingen; die Ursache ist dieselbe. Test `key_changes_do_not_click`
+(drücken, loslassen, sofort wieder drücken, legato umlegen, neun Tasten = Stehlen; Glide 45 und
+0): kein Knackser über dem Vergleich mit durchgehend gehaltenem Akkord, keiner in einer einzelnen
+Stimme. Hüllkurve (12/50 ms), Muting und Panorama (nur im Stillen gesetzt) waren schon gerampt.
 
 Offen: `NearLead` ohne Lead-Note beim allerersten Anschlag (fällt auf `Absolute` zurück).
 

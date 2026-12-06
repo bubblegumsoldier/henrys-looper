@@ -61,6 +61,8 @@ pub mod yin;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod click_tests;
 
 use crate::engine::fx::biquad::{Biquad, Coeffs, flush};
 use yin::Detector;
@@ -89,6 +91,10 @@ const LEAD: usize = usize::MAX;
 const BODY_DB_PER_OCTAVE: f64 = 8.6;
 const BODY_MAX_DB: f64 = 15.0;
 const BODY_Q: f64 = 1.2;
+/// Time constant with which the body filter's parameters follow their per-grain target.
+const BODY_SMOOTH_MS: f32 = 4.0;
+/// The body filter's "no boost" parameters at 100 Hz (any `g` with `m1 = 0` is the identity).
+const BODY_IDLE: [f32; 3] = [0.006_545, 1.0 / BODY_Q as f32, 0.0];
 /// Cost of sounding one voice less than `max_sounding` (see `rank_voices`, smart voicing only).
 const MISSING_VOICE_COST: f32 = 5.0;
 /// Softest level a held key gives, against full velocity: -12 dB. With the default square-root
@@ -289,27 +295,39 @@ const PAN: [f32; MAX_VOICES] = [
     -0.55, 0.55, -0.2, 0.2, -1.0, 1.0, -0.8, 0.8, -0.35, 0.35, -0.65, 0.65, -0.1, 0.1, -0.9, 0.9,
 ];
 
-/// Peaking filter (RBJ) on a voice's fundamental `f` for a downward shift by `ratio` (source
-/// f0 / target f0, i.e. synthesis period / source period). Measured on a synthetic vowel
-/// (D4 shifted to G3, B2, E2 against the vowel sung natively there) the fundamental is short by
-/// about 8.6 dB per octave of downward shift; the boost is that, up to 15 dB, times `amount`.
-fn body_coeffs(f: f64, ratio: f64, amount: f32, sr: f64) -> [f32; 5] {
+/// Peaking filter on a voice's fundamental `f` for a downward shift by `ratio` (source f0 /
+/// target f0, i.e. synthesis period / source period). Measured on a synthetic vowel (D4 shifted to
+/// G3, B2, E2 against the vowel sung natively there) the fundamental is short by about 8.6 dB per
+/// octave of downward shift; the boost is that, up to 15 dB, times `amount`.
+///
+/// Returned as the parameters `[g, k, m1]` of a trapezoidal state-variable bell (A. Simper,
+/// "SvfLinearTrapOptimised2"; the same response as the RBJ peaking filter): `g = tan(pi f / sr)`,
+/// `k = 1 / (Q A)`, `y = x + m1 * band`, `m1 = k (A^2 - 1)`. No boost is `m1 = 0`, exactly the
+/// input whatever the state. The parameters glide per sample (`BODY_SMOOTH_MS`), so a new target
+/// per grain - a glide, a retarget, a steal, the boost switching off when the key passes the
+/// sung note - never steps the output. (Round 2's direct-form biquad switched to a bare identity
+/// below 0.1 dB and dumped its state into one sample: the clicks at key changes.)
+fn body_coeffs(f: f64, ratio: f64, amount: f32, sr: f64) -> [f32; 3] {
     let gain_db = (BODY_DB_PER_OCTAVE * ratio.max(1.0).log2()).min(BODY_MAX_DB) * amount as f64;
-    if gain_db < 0.1 {
-        return [1.0, 0.0, 0.0, 0.0, 0.0];
-    }
-    let a = 10f64.powf(gain_db / 40.0);
-    let w0 = std::f64::consts::TAU * f.min(0.45 * sr) / sr;
-    let alpha = w0.sin() / (2.0 * BODY_Q);
-    let c = w0.cos();
-    let a0 = 1.0 + alpha / a;
-    [
-        ((1.0 + alpha * a) / a0) as f32,
-        (-2.0 * c / a0) as f32,
-        ((1.0 - alpha * a) / a0) as f32,
-        (-2.0 * c / a0) as f32,
-        ((1.0 - alpha / a) / a0) as f32,
-    ]
+    let a = 10f64.powf(gain_db.max(0.0) / 40.0);
+    let g = (std::f64::consts::PI * f.min(0.45 * sr) / sr).tan();
+    let k = 1.0 / (BODY_Q * a);
+    [g as f32, k as f32, (k * (a * a - 1.0)) as f32]
+}
+
+/// One sample of the body bell with parameters `p` = `[g, k, m1]` and state `ic`.
+#[inline]
+fn body_tick(x: f32, p: [f32; 3], ic: &mut [f32; 2]) -> f32 {
+    let [g, k, m1] = p;
+    let a1 = 1.0 / (1.0 + g * (g + k));
+    let a2 = g * a1;
+    let a3 = g * a2;
+    let v3 = x - ic[1];
+    let v1 = a1 * ic[0] + a2 * v3;
+    let v2 = ic[1] + a2 * ic[0] + a3 * v3;
+    ic[0] = flush(2.0 * v1 - ic[0]);
+    ic[1] = flush(2.0 * v2 - ic[1]);
+    x + m1 * v1
 }
 
 /// Constant-power pan by register: voices below D3 stay in the centre (a mono low end), higher
@@ -347,8 +365,10 @@ struct Voice {
     tune: f32,
     tune_fresh: bool,
     pan: (f32, f32),
-    /// Low-body peaking filter on the voice's fundamental: b0 b1 b2 a1 a2, and its state.
-    body: [f32; 5],
+    /// Low-body bell on the voice's fundamental (see `body_coeffs`): the target set per grain,
+    /// the parameters in use (gliding to it per sample), and the state.
+    body_tgt: [f32; 3],
+    body: [f32; 3],
     body_z: [f32; 2],
     /// Order of the last note-on, for stealing.
     age: u64,
@@ -444,7 +464,8 @@ impl Harmonizer {
                 tune: 0.0,
                 tune_fresh: true,
                 pan: (std::f32::consts::FRAC_1_SQRT_2, std::f32::consts::FRAC_1_SQRT_2),
-                body: [1.0, 0.0, 0.0, 0.0, 0.0],
+                body_tgt: BODY_IDLE,
+                body: BODY_IDLE,
                 body_z: [0.0; 2],
                 age: 0,
                 started: 0,
@@ -554,6 +575,8 @@ impl Harmonizer {
             v.note = 255;
             v.env = 0.0;
             v.body_z = [0.0; 2];
+            v.body = BODY_IDLE;
+            v.body_tgt = BODY_IDLE;
             v.acc.fill(0.0);
             v.tgt.fill(0.0);
             v.cur_target = 0.0;
@@ -965,6 +988,7 @@ impl Harmonizer {
         };
         let up = 1.0 - (-1.0 / (0.012 * self.sr as f32)).exp();
         let down = 1.0 - (-1.0 / (0.05 * self.sr as f32)).exp();
+        let body_glide = 1.0 - (-1.0 / (BODY_SMOOTH_MS * 0.001 * self.sr as f32)).exp();
         for k in 0..frames {
             let x = if input[k].is_finite() { input[k] } else { 0.0 };
             let i = self.n;
@@ -1015,11 +1039,11 @@ impl Harmonizer {
                 let target = if v.on && !v.muted { v.gain } else { 0.0 };
                 let c = if target > v.env { up } else { down };
                 v.env = flush(v.env + (target - v.env) * c);
-                // Low body (a transposed direct form II biquad).
-                let b = v.body;
-                let yb = b[0] * y + v.body_z[0];
-                v.body_z[0] = flush(b[1] * y - b[3] * yb + v.body_z[1]);
-                v.body_z[1] = flush(b[2] * y - b[4] * yb);
+                // Low body: the bell, its parameters gliding to their target.
+                for (c, t) in v.body.iter_mut().zip(v.body_tgt) {
+                    *c += (t - *c) * body_glide;
+                }
+                let yb = body_tick(y, v.body, &mut v.body_z);
                 let y = yb * v.env;
                 l += self.wet * y * v.pan.0;
                 r += self.wet * y * v.pan.1;
@@ -1318,7 +1342,7 @@ impl Harmonizer {
                     }
                     if vi != LEAD {
                         let body = body_coeffs(f, ps / pa, self.s.low_body, sr);
-                        self.vmut(vi).body = body;
+                        self.vmut(vi).body_tgt = body;
                     }
                     let v = self.vmut(vi);
                     v.tgt[(s.round() as u64) as usize & am] = f as f32;
