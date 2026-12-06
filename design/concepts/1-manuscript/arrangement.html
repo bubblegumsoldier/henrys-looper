@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — Manuscript — Arrangement</title>
+<style>
+/* Henrys Looper — Konzept 1 "Manuscript": gemeinsame Tokens und Bausteine der Mockups. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;700&display=block");
+
+:root {
+  /* Paper (Standard) */
+  --paper: #f2ecdf;
+  --paper-2: #ebe3d2;
+  --paper-3: #e1d7c2;
+  --paper-hi: #f8f4ea;
+  --ink: #1c1a17;
+  --ink-2: #4a443b;
+  --ink-3: #6f6658;
+  --ink-4: #a39886;
+  --rule: rgba(28, 26, 23, 0.16);
+  --rule-2: rgba(28, 26, 23, 0.32);
+  --rec: #c8322b;       /* Rotstift: Aufnahme */
+  --dub: #a8560c;       /* Kupfer: Overdub */
+  --play: #2b5c8f;      /* Blaue Tinte: Wiedergabe */
+  --pend: #8a6206;      /* Ocker: wartet auf den Taktstrich */
+  --pend-wash: rgba(196, 146, 24, 0.16);
+  --hear: #1f6f69;      /* Mithören */
+  --stop: #8a8174;
+  --fx: #5b4a8a;
+  --learn: #9b2f8f;
+
+  --f-serif: "Fraunces", Georgia, serif;
+  --f-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --f-hand: "Caveat", cursive;
+}
+.night {
+  --paper: #15130f;
+  --paper-2: #1d1a15;
+  --paper-3: #27231c;
+  --paper-hi: #211d17;
+  --ink: #ede6d6;
+  --ink-2: #c9c0ae;
+  --ink-3: #9c9384;
+  --ink-4: #6b6356;
+  --rule: rgba(237, 230, 214, 0.14);
+  --rule-2: rgba(237, 230, 214, 0.3);
+  --rec: #ff6a5c;
+  --dub: #f0a04b;
+  --play: #8db8f0;
+  --pend: #e9c25a;
+  --pend-wash: rgba(233, 194, 90, 0.13);
+  --hear: #6fd0c6;
+  --stop: #9c9384;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 13px/1.3 var(--f-sans);
+  -webkit-font-smoothing: antialiased;
+  /* Papierfaser: zwei sehr leise Verläufe, kein Bild */
+  background-image:
+    radial-gradient(1200px 700px at 20% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(120, 90, 40, 0.07), transparent 60%);
+}
+.serif { font-family: var(--f-serif); }
+.caps { font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.hand { font-family: var(--f-hand); }
+.onum { font-variant-numeric: oldstyle-nums proportional-nums; }
+
+/* --- Kopfleiste ------------------------------------------------------------------------------ */
+.top {
+  height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 24px 0 92px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.mark { display: flex; align-items: center; gap: 9px; font: italic 600 19px/1 var(--f-serif); letter-spacing: -0.01em; white-space: nowrap; }
+.mark svg { display: block; }
+.file { display: flex; flex-direction: column; gap: 2px; padding-left: 16px; border-left: 1px solid var(--rule-2); }
+.file b { font: 500 14px/1 var(--f-serif); }
+.file span { font: 11px/1 var(--f-sans); color: var(--ink-3); }
+.file span i { font-style: normal; color: var(--pend); }
+.modes { margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 2px; }
+.modes a { padding: 6px 16px; font: 600 11px/1 var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.modes a.on { background: var(--ink); color: var(--paper); }
+.tr { display: flex; align-items: center; gap: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: 2px; font: 500 11.5px/1 var(--f-mono); color: var(--ink-2); white-space: nowrap; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hear); }
+.load { display: inline-flex; align-items: center; gap: 6px; font: 500 11.5px/1 var(--f-mono); color: var(--ink-2); }
+.load i { width: 42px; height: 6px; border: 1px solid var(--ink-2); position: relative; }
+.load i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 23%; background: var(--ink-2); }
+
+/* --- Stempel-Knöpfe ---------------------------------------------------------------------------- */
+.stamp {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 30px; padding: 0 11px; border: 1.5px solid var(--ink); border-radius: 2px;
+  background: var(--paper-hi); color: var(--ink);
+  font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 1.5px 1.5px 0 var(--rule-2);
+}
+.stamp svg { flex: none; }
+.stamp.ghost { border-color: var(--rule-2); box-shadow: none; background: transparent; color: var(--ink-2); }
+
+svg .ink { stroke: var(--ink); }
+</style>
+<style>
+body { width: 1440px; height: 900px; overflow: hidden; }
+.tools { height: 46px; display: flex; align-items: center; gap: 10px; padding: 0 24px; border-bottom: 1px solid var(--rule-2); }
+.tools .sep { width: 1px; height: 22px; background: var(--rule-2); margin: 0 6px; }
+.seg { display: flex; border: 1.5px solid var(--ink); border-radius: 2px; }
+.seg a { padding: 7px 12px; font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-2); }
+.seg a.on { background: var(--ink); color: var(--paper); }
+.lockp { margin-left: auto; display: flex; align-items: center; gap: 8px; font: italic 500 14px/1 var(--f-serif); color: var(--ink-2); }
+.main { display: grid; grid-template-columns: 1fr 318px; height: calc(900px - 48px - 46px); }
+.page { position: relative; padding: 18px 26px 0 24px; }
+.title { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; height: 74px; }
+.title h1 { margin: 0; font: 600 38px/1 var(--f-serif); letter-spacing: -0.01em; text-align: center; }
+.title h1 small { display: block; font: italic 400 15px/1.6 var(--f-serif); color: var(--ink-3); letter-spacing: 0; }
+.title .l { display: flex; align-items: center; gap: 12px; font: 600 22px/1 var(--f-serif); }
+.title .l small { font: 13px/1.3 var(--f-sans); color: var(--ink-3); }
+.title .r { text-align: right; font: 13px/1.5 var(--f-sans); color: var(--ink-3); }
+.title .r b { color: var(--ink); font-weight: 600; }
+#score { display: block; margin-top: 6px; }
+.legend { position: absolute; left: 24px; right: 26px; bottom: 14px; display: flex; gap: 15px; align-items: center; font: 12px/1 var(--f-sans); color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 12px; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.legend em { font: italic 600 14px/1 var(--f-serif); }
+
+.insp { min-width: 0; overflow: hidden; border-left: 1.5px solid var(--ink); background: var(--paper-2); padding: 20px 22px; display: flex; flex-direction: column; gap: 16px; }
+.insp .hd { display: flex; align-items: center; gap: 12px; }
+.reh { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--ink); font: 700 20px/1 var(--f-serif); }
+.insp h2 { margin: 0; font: 600 24px/1 var(--f-serif); }
+.insp h2 small { display: block; font: 12px/1.5 var(--f-sans); color: var(--ink-3); }
+.fld { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 10px; font: 13px/1 var(--f-sans); }
+.fld label { color: var(--ink-3); }
+.fld .v { height: 30px; border-bottom: 1.5px solid var(--ink); display: flex; align-items: center; justify-content: space-between; font: italic 500 16px/1 var(--f-serif); }
+.fld .v small { font: 11px var(--f-mono); color: var(--ink-3); font-style: normal; }
+.insp .caps { margin-top: 4px; }
+.rows { display: flex; flex-direction: column; }
+.rows div { display: grid; grid-template-columns: 70px 1fr 18px; align-items: center; height: 38px; border-bottom: 1px solid var(--rule); font: 600 16px/1 var(--f-serif); }
+.rows div span { display: inline-flex; align-items: center; gap: 8px; font: italic 600 16px/1 var(--f-serif); }
+.rows div i { font-style: normal; color: var(--ink-4); font: 12px var(--f-sans); }
+.c-rec { color: var(--rec); } .c-dub { color: var(--dub); } .c-play { color: var(--play); } .c-stop { color: var(--stop); } .c-hear { color: var(--hear); }
+.note { font: 500 18px/1.25 var(--f-hand); color: var(--pend); }
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mark">
+    <svg width="14" height="24" viewBox="0 0 14 24"><rect x="0" y="0" width="4" height="24" fill="currentColor"/><rect x="6" y="0" width="1.5" height="24" fill="currentColor"/><circle cx="11.5" cy="8.5" r="2" fill="currentColor"/><circle cx="11.5" cy="15.5" r="2" fill="currentColor"/></svg>
+    Henrys Looper
+    <svg width="14" height="24" viewBox="0 0 14 24"><circle cx="2.5" cy="8.5" r="2" fill="currentColor"/><circle cx="2.5" cy="15.5" r="2" fill="currentColor"/><rect x="6.5" y="0" width="1.5" height="24" fill="currentColor"/><rect x="10" y="0" width="4" height="24" fill="currentColor"/></svg>
+  </div>
+  <div class="file"><b>Evening Song</b><span>saved · Running</span></div>
+  <div class="modes"><a class="on">Arrangement</a><a>Live</a></div>
+  <div class="tr">
+    <span class="stamp ghost">MIDI Learn</span>
+    <span class="pill"><span class="dot"></span>48 kHz · 128 · 0 dropouts</span>
+    <span class="load"><i></i>23 %</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+  </div>
+</div>
+<div class="tools">
+  <span class="stamp">File</span>
+  <span class="stamp" style="background:var(--ink);color:var(--paper)">Load</span>
+  <span class="sep"></span>
+  <div class="seg"><a class="on">Grid</a><a>Text</a><a>Sheet</a></div>
+  <span class="sep"></span>
+  <span class="stamp ghost">↶ Undo</span><span class="stamp ghost">↷ Redo</span>
+  <span class="stamp ghost">− Zoom +</span>
+  <span class="sep"></span>
+  <span class="stamp ghost">Mixer</span>
+  <span class="lockp"><svg width="13" height="15" viewBox="0 0 13 15" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="6.5" width="11" height="7.5"/><path d="M3.5 6.5V4a3 3 0 0 1 6 0v2.5"/></svg>Arrangement locked while the score runs · Section 3 / 6 · Pass 1</span>
+</div>
+<div class="main">
+  <div class="page">
+    <div class="title">
+      <div class="l">
+        <svg width="14" height="30" viewBox="0 0 16 34"><ellipse cx="7" cy="28" rx="6.4" ry="4.6" transform="rotate(-22 7 28)" fill="currentColor"/><rect x="12" y="1" width="1.8" height="27" fill="currentColor"/></svg>= 96
+        <small>4/4 · 33 bars<br>Count-in 1 bar</small>
+      </div>
+      <h1>Evening Song<small>a score for six tracks</small></h1>
+      <div class="r"><b>Bar 13</b> of 33 · Section C, bar 5 / 8<br>Running since 0:30</div>
+    </div>
+    <svg id="score" width="1066" height="620"></svg>
+    <div class="legend">
+      <span><em class="c-rec">● Record</em> a new loop</span>
+      <span><em class="c-dub">◉ Overdub</em> one more layer</span>
+      <span><em class="c-dub">≡ Stack</em> every pass</span>
+      <span><em class="c-play">▶ Play</em></span>
+      <span><em class="c-hear">Monitor</em> input heard</span>
+      <span><svg width="14" height="8"><rect y="1" width="14" height="6" fill="var(--stop)"/></svg><em class="c-stop">Stop</em> silent (a rest)</span>
+      <span><svg width="20" height="14" viewBox="0 0 20 14"><path d="M2 12a8 8 0 0 1 16 0" fill="none" stroke="var(--pend)" stroke-width="2"/><circle cx="10" cy="10" r="2" fill="var(--pend)"/></svg><em style="color:var(--pend)">Release</em> waits for you</span><span><svg width="16" height="20" viewBox="0 0 16 20"><rect x="0" width="3.5" height="20" fill="var(--ink)"/><circle cx="9" cy="6" r="2" fill="var(--ink)"/><circle cx="9" cy="14" r="2" fill="var(--ink)"/></svg>a loop is a repeat</span>
+    </div>
+  </div>
+  <aside class="insp">
+    <div class="hd"><span class="reh">D</span><h2>Chorus<small>Section 4 · up next · armed at section end</small></h2></div>
+    <div class="fld"><label>Bars</label><div class="v">4 <small>bars</small></div></div>
+    <div class="fld"><label>Moves on</label><div class="v">until Release <small>Space · N</small></div></div>
+    <div class="fld"><label>Quantize</label><div class="v">Start at loop</div></div>
+    <span class="caps">Tracks in this section</span>
+    <div class="rows" id="rows"></div>
+    <div class="note">Release at the end of the chorus — then Bridge starts at the next bar.</div>
+  </aside>
+</div>
+
+<script>
+const tracks = ['Guitar', 'Voice', 'Choir', 'Bass', 'Perc', 'Drums'];
+const secs = [
+  { m: 'A', n: 'Intro', b: 4, s: ['rec', 'hear', 'stop', 'stop', 'stop', 'play'] },
+  { m: 'B', n: 'Verse', b: 8, s: ['play', 'rec', 'stop', 'stop', 'rec', 'play'] },
+  { m: 'C', n: 'Verse 2', b: 8, s: ['play', 'dub', 'hear', 'rec', 'play', 'play'] },
+  { m: 'D', n: 'Chorus', b: 4, s: ['play', 'play', 'stack', 'play', 'play', 'play'], rel: true },
+  { m: 'E', n: 'Bridge', b: 8, s: ['stop', 'hear', 'play', 'play', 'stop', 'play'] },
+  { m: 'F', n: 'End', b: 1, s: ['stop', 'stop', 'stop', 'stop', 'stop', 'stop'] },
+];
+const WORD = { rec: 'Record', dub: 'Overdub', stack: 'Stack', play: 'Play', stop: 'Stop', hear: 'Monitor' };
+const COL = { rec: 'var(--rec)', dub: 'var(--dub)', stack: 'var(--dub)', play: 'var(--play)', stop: 'var(--stop)', hear: 'var(--hear)' };
+const X0 = 120, X1 = 1056, total = 33, BW = (X1 - X0) / total;
+const TOP = 92, ROW = 82;
+let s = '';
+let bar = 0;
+const xs = secs.map(sec => { const x = X0 + bar * BW; bar += sec.b; return x; });
+xs.push(X1);
+const cur = 2, curBar = 5; // Section C, Takt 5
+const PH = xs[cur] + (curBar - 1 + 0.4) * BW;
+
+// Laufende Sektion hinterlegt, nächste schraffiert
+s += `<rect x="${xs[cur]}" y="${TOP - 16}" width="${xs[cur + 1] - xs[cur]}" height="${ROW * 6 + 8}" fill="var(--ink)" opacity="0.045"/>`;
+s += `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="3" height="8" fill="var(--pend)" opacity="0.16"/></pattern>
+  <marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--pend)"/></marker></defs>`;
+s += `<rect x="${xs[3]}" y="${TOP - 16}" width="${xs[4] - xs[3]}" height="${ROW * 6 + 8}" fill="url(#hatch)"/>`;
+
+// Probenziffern
+secs.forEach((sec, i) => {
+  const x = xs[i];
+  const now = i === cur, next = i === 3;
+  s += `<rect x="${x + 4}" y="4" width="26" height="26" fill="${now ? 'var(--ink)' : 'var(--paper)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  s += `<text x="${x + 17}" y="24" text-anchor="middle" font-family="Fraunces" font-weight="700" font-size="18" fill="${now ? 'var(--paper)' : 'var(--ink)'}">${sec.m}</text>`;
+  if (xs[i + 1] - x > 60) s += `<text x="${x + 38}" y="17" font-family="Fraunces" font-style="italic" font-weight="600" font-size="16" fill="var(--ink)">${sec.n}</text>`;
+  if (xs[i + 1] - x > 60) s += `<text x="${x + 38}" y="31" font-family="IBM Plex Mono" font-size="10.5" fill="var(--ink-3)">${sec.b} ${sec.b === 1 ? 'bar' : 'bars'}</text>`;
+  else s += `<text x="${x + 4}" y="46" font-family="Fraunces" font-style="italic" font-weight="600" font-size="14" fill="var(--ink)">${sec.n}</text>`;
+  if (now || next) {
+    const w = now ? 40 : 66, c = now ? 'var(--ink)' : 'var(--pend)';
+    s += `<rect x="${x + 4}" y="44" width="${w}" height="17" fill="${c}"/><text x="${x + 4 + w / 2}" y="56.5" text-anchor="middle" font-family="IBM Plex Sans" font-weight="600" font-size="10" letter-spacing="1.2" fill="var(--paper)">${now ? 'NOW' : 'UP NEXT'}</text>`;
+  }
+});
+
+for (let t = 0; t < 6; t++) {
+  const y = TOP + t * ROW + 28; // Mitte des Systems
+  const top = y - 12, bot = y + 12;
+  s += `<text x="0" y="${y + 6}" font-family="Fraunces" font-weight="600" font-size="19" fill="var(--ink)">${tracks[t]}</text>`;
+  s += `<text x="0" y="${y + 22}" font-family="IBM Plex Sans" font-size="10.5" fill="var(--ink-3)">${t === 5 ? 'MIDI' : t === 0 || t >= 3 ? 'In 2' : 'In 1'}</text>`;
+  for (let l = 0; l < 3; l++) s += `<line x1="${X0}" x2="${X1}" y1="${top + l * 12}" y2="${top + l * 12}" stroke="var(--ink)" stroke-width="0.7" opacity="0.4"/>`;
+  // System-Klammer links
+  s += `<rect x="${X0 - 4}" y="${top - 2}" width="2" height="${bot - top + 4}" fill="var(--ink)"/>`;
+  for (let b = 1; b < total; b++) s += `<line x1="${X0 + b * BW}" x2="${X0 + b * BW}" y1="${top}" y2="${bot}" stroke="var(--ink)" stroke-width="0.6" opacity="0.18"/>`;
+  secs.forEach((sec, i) => {
+    const x = xs[i], x2 = xs[i + 1];
+    const st = sec.s[t], prev = i > 0 ? secs[i - 1].s[t] : null;
+    const c = COL[st];
+    // Abschnittsgrenze: Doppelstrich
+    if (i > 0) s += `<line x1="${x - 2}" x2="${x - 2}" y1="${top}" y2="${bot}" stroke="var(--ink)" stroke-width="0.9"/><line x1="${x + 1}" x2="${x + 1}" y1="${top}" y2="${bot}" stroke="var(--ink)" stroke-width="0.9"/>`;
+    if (sec.rel) {
+      // Wiederholungszeichen um die Sektion, die bis Release loopt
+      s += `<rect x="${x + 2}" y="${top}" width="3.5" height="${bot - top}" fill="var(--ink)"/><circle cx="${x + 10}" cy="${y - 5}" r="1.8" fill="var(--ink)"/><circle cx="${x + 10}" cy="${y + 5}" r="1.8" fill="var(--ink)"/>`;
+      s += `<rect x="${x2 - 5.5}" y="${top}" width="3.5" height="${bot - top}" fill="var(--ink)"/><circle cx="${x2 - 10}" cy="${y - 5}" r="1.8" fill="var(--ink)"/><circle cx="${x2 - 10}" cy="${y + 5}" r="2" fill="var(--ink)"/>`;
+    }
+    const pad = sec.rel ? 15 : 6;
+    if (st === 'stop') {
+      // Pause statt Linie: Ganztaktpause mitten im Abschnitt
+      const cx = (x + x2) / 2;
+      s += `<rect x="${cx - 6}" y="${top + 12}" width="12" height="5" fill="var(--stop)"/>`;
+      if (prev !== 'stop' && x2 - x > 50) s += `<text x="${x + pad}" y="${top - 5}" font-family="Fraunces" font-style="italic" font-weight="600" font-size="13.5" fill="var(--stop)">Stop</text>`;
+    } else {
+      const done = i < cur || (i === cur);
+      const xEnd = i === cur ? PH : x2 - pad;
+      const lineEnd = x2 - pad;
+      if (st === 'play') {
+        s += `<path d="M${x + pad} ${y} ${Array.from({ length: Math.floor((lineEnd - x - pad) / 6) }, (_, k) => `L${x + pad + k * 6 + 3} ${y + (k % 2 ? -3.5 : 3.5)}`).join(' ')}" fill="none" stroke="${c}" stroke-width="1.5"/>`;
+      } else if (st === 'rec') {
+        s += `<path d="M${x + pad} ${bot + 6} v-5 H${lineEnd} v5" fill="none" stroke="${c}" stroke-width="2"/>`;
+        s += `<line x1="${x + pad}" x2="${lineEnd}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`;
+      } else if (st === 'dub' || st === 'stack') {
+        for (let k = 0; k < (st === 'stack' ? 3 : 2); k++) s += `<line x1="${x + pad}" x2="${lineEnd}" y1="${y - 6 + k * 6}" y2="${y - 6 + k * 6}" stroke="${c}" stroke-width="2"/>`;
+      } else if (st === 'hear') {
+        s += `<line x1="${x + pad}" x2="${lineEnd}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2" stroke-dasharray="1 5" stroke-linecap="round"/>`;
+      }
+      const lbl = st === prev ? '' : WORD[st];
+      if (lbl) {
+        s += `<rect x="${x + pad - 2}" y="${top - 18}" width="${lbl.length * 7.6 + 6}" height="16" fill="var(--paper)" opacity="0.9"/>`;
+        s += `<text x="${x + pad}" y="${top - 5}" font-family="Fraunces" font-style="italic" font-weight="700" font-size="14" fill="${c}">${lbl}</text>`;
+      }
+    }
+    // vergangene Abschnitte leicht ausgeblichen
+  });
+}
+// vergangene Takte (A, B, Anfang C) mit Papierschleier
+s += `<rect x="${X0}" y="${TOP - 16}" width="${xs[cur] - X0}" height="${ROW * 6 + 8}" fill="var(--paper)" opacity="0.38"/>`;
+
+// Spielkopf
+s += `<line x1="${PH}" x2="${PH}" y1="${TOP - 22}" y2="${TOP + ROW * 6 - 2}" stroke="var(--ink)" stroke-width="2"/>`;
+s += `<path d="M${PH - 7} ${TOP - 28} h14 l-7 10 z" fill="var(--ink)"/>`;
+// Fermate + Release-Notiz am Ende von D
+const xr = xs[4];
+s += `<path d="M${xr - 14} ${TOP - 26} a14 12 0 0 1 28 0" fill="none" stroke="var(--pend)" stroke-width="2.4"/><circle cx="${xr}" cy="${TOP - 30}" r="2.6" fill="var(--pend)"/>`;
+s += `<line x1="${xr}" x2="${xr}" y1="${TOP - 18}" y2="${TOP + ROW * 6 - 6}" stroke="var(--pend)" stroke-width="2.4" stroke-dasharray="6 4"/>`;
+s += `<text x="${xr - 12}" y="${TOP + ROW * 6 + 26}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="22" fill="var(--pend)">Release here — loops until you press it</text>`;
+// Endstrich
+s += `<rect x="${X1 - 4}" y="${TOP + 14}" width="4" height="${ROW * 5 + 30}" fill="var(--ink)"/>`;
+document.getElementById('score').innerHTML = s;
+
+const ICO = { rec: '●', dub: '◉', stack: '<svg width="13" height="12"><rect y="0" width="13" height="2.4" fill="currentColor"/><rect y="4.8" width="13" height="2.4" fill="currentColor"/><rect y="9.6" width="13" height="2.4" fill="currentColor"/></svg>', play: '▶', stop: '■', hear: '♪' };
+document.getElementById('rows').innerHTML = tracks.map((t, i) => {
+  const st = secs[3].s[i];
+  return `<div>${t}<span class="c-${st === 'stack' ? 'dub' : st}">${ICO[st]} ${WORD[st]}</span><i>▾</i></div>`;
+}).join('');
+</script>
+</body>
+</html>

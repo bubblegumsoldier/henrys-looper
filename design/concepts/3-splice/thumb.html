@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Henrys Looper — Splice — Tile</title>
+<style>
+/* Henrys Looper — Konzept 3 "Splice". Gemeinsame Tokens und Bausteine der Mockups. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Martian+Mono:wdth,wght@75..112.5,300..800&display=block");
+
+:root, .studio {
+  color-scheme: dark;
+  --ground: #17120f;     /* Fenstergrund */
+  --deck: #1e1814;       /* Spurzeilen */
+  --deck-2: #261f1a;     /* erhabene Flächen, Knöpfe */
+  --deck-3: #31281f;     /* Hover / gedrückt */
+  --inset: #0f0b09;      /* Zählwerk-Fenster, Pegelschacht */
+  --line: rgba(240, 226, 204, 0.09);
+  --line-2: rgba(240, 226, 204, 0.16);
+  --tx-1: #f2e8d5;       /* Creme */
+  --tx-2: #c4b49a;
+  --tx-3: #8f7f69;
+  --tape: #3b2a1f;       /* Oxid-Band */
+  --tape-hi: #4a3526;
+  --tape-blank: #5a4636; /* unbespielt */
+  --wave: #ecdfc6;       /* Signal auf dem Band */
+  --head: #f6ecd9;       /* Kopf-Linie */
+  --rec: #ff4b3e;
+  --dub: #e35fd6;
+  --play: #93d69a;
+  --stop: #8f7f69;
+  --pend: #f4b63f;
+  --hear: #5fcbe2;
+  --on-dark: #160f0b;    /* Text auf hellen Zustandsflächen */
+}
+.daylight {
+  color-scheme: light;
+  --ground: #efe6d4;
+  --deck: #f7f0e2;
+  --deck-2: #e6dbc6;
+  --deck-3: #d9ccb4;
+  --inset: #2a211b;
+  --line: rgba(60, 40, 25, 0.12);
+  --line-2: rgba(60, 40, 25, 0.22);
+  --tx-1: #241a13;
+  --tx-2: #57463a;
+  --tx-3: #7f6c5b;
+  --tape: #3a2a20;
+  --tape-hi: #4b3628;
+  --tape-blank: #6e5948;
+  --wave: #f0e3ca;
+  --head: #1d140e;
+  --rec: #d92b20;
+  --dub: #b02fa6;
+  --play: #2f8a46;
+  --stop: #7f6c5b;
+  --pend: #b97a00;
+  --hear: #0f84a3;
+  --on-dark: #fffaf0;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 500 14px/1.25 "Bricolage Grotesque", system-ui, sans-serif;
+  color: var(--tx-1); background: var(--ground); overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+/* feine Körnung über allem */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+.mono { font-family: "Martian Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Prägeband: erhabene weiße Versalien auf farbigem Streifen, Enden schräg abgeschnitten */
+.emb {
+  display: inline-flex; align-items: center; height: var(--emb-h, 26px); padding: 0 12px 0 11px;
+  font: 800 13px/1 "Martian Mono", monospace; font-stretch: 87.5%; letter-spacing: .16em; text-transform: uppercase;
+  color: #fbf6ea; background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 40%, color-mix(in srgb, var(--c) 80%, #000));
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* Titelleiste */
+.bar { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 14px 0 84px; border-bottom: 1px solid var(--line); background: var(--ground); position: relative; }
+.lights { position: absolute; left: 16px; top: 17px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #4a3d33; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-weight: 700; font-size: 15px; }
+.brand small { color: var(--tx-3); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+.brand small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pend); }
+.modes { margin: 0 auto; display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line); }
+.modes span { padding: 6px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--tx-3); display: flex; gap: 7px; align-items: center; }
+.modes span.on { background: var(--deck-3); color: var(--tx-1); }
+.pill { height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line-2); color: var(--tx-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--play); }
+.load { display: inline-flex; align-items: center; gap: 6px; }
+.load i { width: 34px; height: 6px; border-radius: 3px; background: var(--inset); position: relative; overflow: hidden; }
+.load i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 23%; background: var(--play); }
+.gear { width: 32px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--tx-2); border: 1px solid var(--line-2); }
+
+</style>
+<style>
+body { width: 600px; height: 600px; position: relative; }
+.top { position: absolute; left: 30px; right: 30px; top: 28px; display: flex; align-items: center; gap: 12px; }
+.top .emb { --emb-h: 32px; font-size: 16px; --c: #5b4a3d; }
+.top .bpm { margin-left: auto; font: 700 15px/1 "Martian Mono"; color: var(--tx-2); }
+.ctr { position: absolute; left: 30px; top: 84px; display: flex; align-items: baseline; gap: 10px; font: 800 92px/1 "Martian Mono"; letter-spacing: -.05em; }
+.ctr span { color: var(--tx-3); font-size: 60px; }
+.ctr small { font: 600 13px/1.4 "Martian Mono"; letter-spacing: .08em; color: var(--tx-3); text-transform: uppercase; margin-left: 12px; }
+svg.tapes { position: absolute; left: 0; top: 214px; width: 600px; height: 360px; overflow: visible; }
+.cap { position: absolute; top: 196px; left: 220px; transform: translateX(-50%); height: 26px; padding: 0 12px; border-radius: 8px; background: var(--head); color: var(--on-dark); font: 800 13px/26px "Martian Mono"; z-index: 2; }
+</style></head>
+<body class="studio">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-dub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-armed" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></symbol>
+  <symbol id="i-hear" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -6)"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 5v14"/></symbol>
+  <symbol id="i-knob" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12 8 7"/></symbol>
+  <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.7-2.3L4 15.5a1.6 1.6 0 0 1 2.4-2L9 15"/></symbol>
+  <symbol id="i-click" viewBox="0 0 24 24"><path d="M8 21h8l-2.5-17h-3z"/><path d="m12 15 6-9"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M4 12h11m0 0-3-3m3 3-3 3"/></symbol>
+  <symbol id="i-splice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9 3.8 6 16.4"/></symbol>
+  <symbol id="i-midi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/><circle cx="14.5" cy="15" r="1" fill="currentColor"/></symbol>
+</svg>
+
+<div class="top"><svg class="i" style="width:30px;height:30px"><use href="#i-splice"/></svg><span class="emb">Henrys Looper</span><span class="bpm">96 BPM · 4/4</span></div>
+<div class="ctr">3<span>·</span>2<small>bar · beat<br>loop 4 bars</small></div>
+<div class="cap">NOW</div>
+<svg class="tapes" id="t" viewBox="0 0 600 360"></svg>
+<script>
+const HEAD = 220, LOOP0 = 40, BAR = 80, W = 600;
+function rnd(i, s) { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }
+function amp(style, x, seed) {
+  const p = (((x - LOOP0) % 320) + 320) % 320, beat = p % 20, half = p % 40;
+  const n = 0.55 + 0.45 * rnd(Math.floor(p / 2), seed);
+  if (style === "strum") return (0.28 + 0.72 * Math.exp(-beat / 8)) * n;
+  if (style === "bass") return (0.45 + 0.55 * Math.exp(-half / 24)) * (0.8 + 0.2 * n);
+  const ph = Math.sin(p / 320 * Math.PI * 6 + seed); return Math.max(0.08, 0.55 + 0.4 * ph) * (0.75 + 0.25 * n);
+}
+function wave(style, x0, x1, cy, h, seed) {
+  const a = [], b = [];
+  for (let x = x0; x <= x1; x += 2) { const v = amp(style, x, seed) * h / 2; a.push(`${x},${(cy - v).toFixed(1)}`); b.push(`${x},${(cy + v).toFixed(1)}`); }
+  return `M${a.join("L")}L${b.reverse().join("L")}Z`;
+}
+function splice(x, y, h) {
+  return `<rect x="${x - 15}" y="${y - 4}" width="30" height="${h + 8}" rx="2" fill="rgba(246,236,217,.18)" stroke="rgba(246,236,217,.5)"/>
+    <path d="M${x - 9} ${y} L${x + 9} ${y + h}" stroke="#0c0806" stroke-width="3"/>`;
+}
+const rows = [
+  { y: 20, style: "strum", col: "#93d69a", kind: "play", label: "GUITAR", c: "#a5742c" },
+  { y: 130, style: "voice", col: "#ff4b3e", kind: "rec", label: "VOICE", c: "#7258bd" },
+  { y: 240, style: "bass", col: "#93d69a", kind: "stop", label: "BASS", c: "#2c7a69" },
+];
+let s = `<defs><linearGradient id="tg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3627"/><stop offset=".12" stop-color="#3b2a1f"/><stop offset=".88" stop-color="#33241a"/><stop offset="1" stop-color="#241911"/></linearGradient>
+<pattern id="h" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="10" fill="rgba(244,182,63,.2)"/></pattern></defs>`;
+const H = 72;
+for (const r of rows) {
+  const cy = r.y + H / 2;
+  s += `<rect x="-10" y="${r.y}" width="${W + 20}" height="${H}" fill="url(#tg)"/>`;
+  if (r.kind === "rec") {
+    s += `<rect x="${HEAD}" y="${r.y}" width="${W - HEAD}" height="${H}" fill="#57422f"/><rect x="0" y="${r.y}" width="${LOOP0}" height="${H}" fill="#57422f"/>`;
+    s += `<path d="${wave("voice", LOOP0 + 14, HEAD, cy, H - 14, 2)}" fill="#ff4b3e"/>`;
+    s += `<path d="M${LOOP0 + 320 - 9} ${r.y} L${LOOP0 + 320 + 9} ${r.y + H}" stroke="#ff4b3e" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  } else if (r.kind === "stop") {
+    const X = HEAD + 60;
+    s += `<path d="${wave(r.style, 0, HEAD, cy, H - 16, 4)}" fill="#ecdfc6" opacity=".5"/><path d="${wave(r.style, HEAD, X, cy, H - 16, 4)}" fill="#ecdfc6"/>`;
+    s += `<rect x="${X}" y="${r.y}" width="${W - X}" height="${H}" fill="url(#h)"/>`;
+    s += `<line x1="${X}" x2="${X}" y1="${r.y - 22}" y2="${r.y + H + 4}" stroke="#f4b63f" stroke-width="3" stroke-dasharray="6 4"/>`;
+    s += `<g transform="translate(${X} ${r.y - 28})"><path d="M0 0h140a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H0z" fill="#f4b63f"/><rect x="10" y="7" width="10" height="10" rx="2" fill="#241600"/><text x="27" y="17" font-family="Martian Mono" font-size="12" font-weight="800" fill="#241600">STOP · 3 beats</text></g>`;
+  } else {
+    s += `<path d="${wave(r.style, 0, HEAD, cy, H - 14, 1)}" fill="#ecdfc6" opacity=".5"/><path d="${wave(r.style, HEAD, W, cy, H - 14, 1)}" fill="#ecdfc6"/>`;
+  }
+  for (let x = LOOP0; x < W; x += 320) if (!(r.kind === "rec" && x > HEAD)) s += splice(x, r.y, H);
+  s += `<rect x="0" y="${r.y}" width="${HEAD}" height="${H}" fill="rgba(14,10,8,.38)"/>`;
+  s += `<rect x="${HEAD - 6}" y="${r.y - 7}" width="12" height="${H + 14}" rx="3" fill="${r.col}"/>`;
+  s += `<rect x="${HEAD - 22}" y="${r.y - 7}" width="44" height="${H + 14}" rx="7" fill="${r.col}" opacity=".14"/>`;
+  s += `<g transform="translate(26 ${r.y - 25})"><path d="M4 0h${r.label.length * 11 + 18}l-4 20H0z" fill="${r.c}"/><text x="11" y="14.5" font-family="Martian Mono" font-size="12" font-weight="800" letter-spacing="2" fill="#fbf6ea">${r.label}</text></g>`;
+}
+s += `<line x1="${HEAD}" x2="${HEAD}" y1="-12" y2="350" stroke="#f6ecd9" stroke-width="2.5"/>`;
+document.getElementById("t").innerHTML = s;
+</script>
+</body></html>

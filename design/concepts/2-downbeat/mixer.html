@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — Downbeat — Mixer</title>
+<link rel="stylesheet" href="downbeat.css">
+<style>
+  .mhead { height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--rule); }
+  .mhead h1 { font: 900 30px/1 var(--f-hero); letter-spacing: .06em; text-transform: uppercase; }
+  .seg2 { display: flex; border: 1px solid var(--rule); }
+  .seg2 a { font: 600 13px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; padding: 8px 12px; color: var(--ink-2); }
+  .seg2 a.on { background: var(--ink); color: var(--ink-inv); }
+  .pos { margin-left: auto; display: flex; align-items: center; gap: 12px; font: 600 13px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .pos .sq4 { display: grid; grid-template-columns: repeat(4, 8px); gap: 2px; }
+  .pos .sq4 i { height: 8px; background: #3a3a40; }
+  .pos .sq4 i.p { background: var(--cell-past); }
+  .pos .sq4 i.n { background: #fff; box-shadow: 0 0 8px #fff; }
+  .pos b { font: 900 30px/1 var(--f-hero); color: var(--ink); letter-spacing: .02em; }
+  .pos .k { border: 1px solid var(--rule); padding: 8px 10px; color: var(--ink); }
+
+  .strips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)) 10px repeat(3, minmax(0, 1fr)); height: calc(900px - 44px - 52px); }
+  .gapcol { background: repeating-linear-gradient(-45deg, #1a1a1d 0 2px, transparent 2px 6px); border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+  .s { border-right: 1px solid var(--rule); padding: 10px 12px; display: grid; grid-template-rows: auto auto auto auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; position: relative; overflow: hidden; }
+  .s:last-child { border-right: 0; }
+  .s.sel { background: #141416; box-shadow: inset 0 0 0 2px var(--ink); }
+  .s.bus { background: #0d0d0f; }
+  .s.silent .fz, .s.silent .ch, .s.silent .pan { opacity: .4; }
+  .s.rec::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--rec); }
+  .s.dub::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--stripes); }
+  .s.pend::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--hatch); }
+
+  .hd { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .hd .key { width: 22px; height: 22px; flex: none; border: 1px solid var(--ink-3); display: flex; align-items: center; justify-content: center; font: 700 13px/1 var(--f-mono); color: var(--ink-2); }
+  .s.sel .hd .key { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .hd b { font: 700 24px/1 var(--f-hero); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hd .st { margin-left: auto; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .hd .st svg { width: 14px; height: 14px; }
+  .hd .st.rec { background: var(--rec); color: #fff; }
+  .hd .st.dub { background: var(--dub); color: #1b0d00; }
+  .hd .st.play { border: 2px solid var(--ink); }
+  .hd .st.pend { background: var(--pend); color: var(--ink-inv); }
+  .sub { font: 500 12px/1 var(--f-mono); color: var(--ink-3); margin-top: -6px; white-space: nowrap; }
+
+  .lbl { font: 600 11px/1 var(--f-ui); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .lbl em { font-style: normal; color: var(--ink-2); }
+  .ch .cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  .ch .cells i { height: 22px; border: 1px solid #333338; font: 700 11px/20px var(--f-mono); font-style: normal; text-align: center; color: var(--ink-3); }
+  .ch .cells i.on { background: rgba(50,214,240,.16); border-color: var(--hear); color: #c9f5fd; }
+
+  .sends { display: grid; grid-template-columns: 40px 1fr 1fr; gap: 3px; align-items: center; font: 600 11px/1 var(--f-ui); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .sends .h { text-align: center; }
+  .sends i { height: 22px; border: 1px solid #333338; }
+  .sends i.on { background: var(--ink-2); border-color: var(--ink-2); }
+  .mon { display: flex; align-items: center; gap: 4px; padding: 3px 6px; border: 1px solid #333338; color: var(--ink-3); }
+  .mon svg { width: 11px; height: 11px; }
+  .mon.on { border-color: var(--hear); color: var(--hear); }
+
+  .pan .row { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; }
+  .pan .row i { height: 14px; background: #1f1f23; }
+  .pan .row i.c { background: #34343a; }
+  .pan .row i.on { background: var(--ink); }
+  .ms { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .ms button { height: 34px; background: var(--g2); border: 1px solid var(--g3); color: var(--ink-2); font: 900 18px/1 var(--f-hero); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .ms button svg { width: 14px; height: 14px; }
+  .ms button.m.on { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .ms button.s.on { background: var(--hear); color: var(--ink-inv); border-color: var(--hear); }
+
+  /* Fader und Pegel aus Zellen */
+  .fz { display: grid; grid-template-columns: 24px 1fr 1fr; gap: 6px; min-height: 0; }
+  .scale { display: flex; flex-direction: column; justify-content: space-between; font: 500 10px/1 var(--f-mono); color: var(--ink-3); text-align: right; padding: 0 0 0; }
+  .col { display: grid; grid-template-rows: repeat(28, 1fr); gap: 2px; }
+  .fader { position: relative; }
+  .fader i { background: #1d1d21; }
+  .fader i.on { background: #4b4c53; }
+  .fader i.cap { background: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+  .meter { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+  .meter .col i { background: #18181b; }
+  .meter .col i.l { background: #8b8d93; }
+  .meter .col i.m { background: #d6d6d0; }
+  .meter .col i.h { background: var(--pend); }
+  .meter .col i.c { background: var(--rec); }
+
+  .foot { display: flex; align-items: baseline; justify-content: space-between; border-top: 1px solid var(--rule); padding-top: 8px; }
+  .foot b { font: 700 22px/1 var(--f-mono); letter-spacing: -.02em; }
+  .foot span { font: 500 12px/1 var(--f-mono); color: var(--ink-3); }
+  .foot span.clip { background: var(--rec); color: #fff; padding: 3px 5px; font-weight: 700; }
+  .bus .hd b { color: var(--ink); }
+  .bus .note { font: 500 12px/1.45 var(--f-mono); color: var(--ink-3); }
+  .bus .note b { color: var(--ink-2); font-weight: 500; }
+  .lim { display: flex; align-items: center; justify-content: space-between; border: 1px solid #333338; padding: 6px 8px; font: 600 12px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .lim i { width: 10px; height: 10px; background: var(--ok); }
+</style>
+</head>
+<body>
+<script src="icons.js"></script>
+
+<div class="bar">
+  <div class="brand">
+    <span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <b>Henrys Looper</b>
+    <span>Untitled · <em>unsaved</em></span>
+  </div>
+  <div class="modes"><a class="on">Arrangement</a><a>Live</a></div>
+  <div class="sys">
+    <span class="pill" id="p-learn"></span>
+    <span class="pill"><span class="dot"></span><span class="mono" style="font-size:12px;letter-spacing:0">48 kHz · 128 · 0 dropouts</span></span>
+    <span class="pill"><span class="load"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mono" style="font-size:12px;letter-spacing:0">23 %</span></span>
+    <span class="pill" id="p-gear"></span>
+  </div>
+</div>
+
+<div class="mhead">
+  <h1>Mixer</h1>
+  <div class="seg2"><a class="on">Strips</a><a>Buses only</a></div>
+  <div class="seg2"><a>Mixer as full view</a></div>
+  <div class="pos">
+    <span class="sq4" id="sq4"></span>
+    <span>Bar · Beat</span><b>3.2</b>
+    <span>96 BPM · 4/4</span>
+    <span class="k">Release every solo</span>
+  </div>
+</div>
+
+<section class="strips" id="strips"></section>
+
+<script>
+  document.getElementById("p-learn").innerHTML = ic("learn") + "MIDI Learn";
+  document.getElementById("p-gear").innerHTML = ic("gear");
+  document.getElementById("sq4").innerHTML = Array.from({ length: 16 }, (_, n) => `<i class="${n < 9 ? "p" : n === 9 ? "n" : ""}"></i>`).join("");
+
+  const ROWS = 28;
+  const DB = ["+6", "0", "−6", "−12", "−24", "−48", "−∞"];
+  function col(level, kind) { // level 0..ROWS
+    let s = "";
+    for (let r = ROWS - 1; r >= 0; r--) {
+      let c = "";
+      if (kind === "fader") c = r === level ? "cap" : r < level ? "on" : "";
+      else if (r < level) { const f = r / ROWS; c = f > .9 ? "c" : f > .78 ? "h" : f > .55 ? "m" : "l"; }
+      s += `<i class="${c}"></i>`;
+    }
+    return `<div class="col ${kind === "fader" ? "fader" : ""}">${s}</div>`;
+  }
+  const fz = (fader, l, r) => `<div class="fz"><div class="scale">${DB.map((d) => `<span>${d}</span>`).join("")}</div>${col(fader, "fader")}<div class="meter">${col(l)}${col(r)}</div></div>`;
+  const chain = (on) => `<div class="ch"><div class="lbl"><span>Chain</span><em>${on.preset}</em></div><div class="cells">${"OHECDR".split("").map((x) => `<i class="${on.fx.includes(x) ? "on" : ""}">${x}</i>`).join("")}</div></div>`;
+  const sends = (t) => `<div><div class="lbl"><span>Buses</span><span class="mon ${t.mon ? "on" : ""}">${ic("hear")}${t.mon ? "on" : "off"}</span></div>
+    <div class="sends"><span></span><span class="h">Main</span><span class="h">Monitor</span>
+    <span>Loop</span><i class="on"></i><i class="on"></i>
+    <span>Input</span><i class="${t.inMain ? "on" : ""}"></i><i class="${t.mon ? "on" : ""}"></i></div></div>`;
+  const pan = (p, txt) => `<div class="pan"><div class="lbl"><span>Pan</span><em>${txt}</em></div><div class="row">${Array.from({ length: 9 }, (_, n) => `<i class="${n === p ? "on" : n === 4 ? "c" : ""}"></i>`).join("")}</div></div>`;
+  const ms = (m, s) => `<div class="ms"><button class="m ${m ? "on" : ""}">M</button><button class="s ${s ? "on" : ""}">S</button></div>`;
+
+  const T = [
+    { k: 1, name: "Guitar", sub: "Input 2 · Track", st: "play", icon: "play", fx: "CR", preset: "Warm", mon: true, pan: 3, pantx: "L 20", fader: 19, l: 17, r: 16, db: "−1.5", pk: "−7.9" },
+    { k: 2, name: "Voice", sub: "Input 1 · Track", st: "rec", icon: "rec", cls: "rec", fx: "HECR", preset: "Vocal", mon: true, pan: 4, pantx: "C", fader: 20, l: 21, r: 21, db: "0.0", pk: "−3.4" },
+    { k: 3, name: "Choir", sub: "Input 1 · Track", st: "dub", icon: "dub", cls: "dub", fx: "DR", preset: "Wide", mon: true, pan: 6, pantx: "R 40", fader: 17, l: 19, r: 20, db: "−3.0", pk: "−5.1" },
+    { k: 4, name: "Bass", sub: "Input 2 · Track", st: "pend", icon: "armed", cls: "pend", fx: "OC", preset: "Bass", mon: false, pan: 4, pantx: "C", fader: 18, l: 15, r: 15, db: "−2.2", pk: "−9.0" },
+    { k: 5, name: "Perc", sub: "Input 2 · Track", st: "play", icon: "play", cls: "silent", fx: "", preset: "—", mon: false, pan: 2, pantx: "L 50", fader: 16, l: 0, r: 0, db: "−4.5", pk: "−∞", m: true },
+    { k: 6, name: "Drums", sub: "MIDI · Instrument", st: "play", icon: "play", cls: "sel", fx: "C", preset: "Kit", mon: true, inMain: true, pan: 4, pantx: "C", fader: 20, l: 22, r: 23, db: "0.0", pk: "−2.6" },
+  ];
+
+  let html = T.map((t) => `
+    <div class="s ${t.cls || ""}">
+      <div class="hd"><span class="key">${t.k}</span><b>${t.name}</b><span class="st ${t.st}">${ic(t.icon)}</span></div>
+      <div class="sub">${t.sub}</div>
+      ${chain(t)}
+      ${sends(t)}
+      ${pan(t.pan, t.pantx)}
+      ${fz(t.fader, t.l, t.r)}
+      <div>${ms(t.m, false)}<div class="foot" style="margin-top:8px"><b>${t.db}</b><span>peak ${t.pk}</span></div></div>
+    </div>`).join("");
+  html += `<div class="gapcol"></div>`;
+  const B = [
+    { name: "Click", sub: "Click level", note: "<b>Click on</b><br>Monitor only<br>Out 3–4", fader: 14, l: 12, r: 12, db: "−9.0", pk: "−14.2" },
+    { name: "Main", sub: "Out 1–2", note: "All tracks<br>Limiter −0.3 dBFS", fader: 20, l: 22, r: 22, db: "0.0", pk: "−1.8", lim: true },
+    { name: "Monitor", sub: "Out 3–4", note: "Loops, input<br>and the click", fader: 18, l: 21, r: 20, db: "−2.0", pk: "−3.0", lim: true },
+  ];
+  html += B.map((b) => `
+    <div class="s bus">
+      <div class="hd"><b>${b.name}</b></div>
+      <div class="sub">${b.sub}</div>
+      <div class="note">${b.note}</div>
+      ${b.lim ? `<div class="lim"><span>Limiter</span><i></i></div>` : `<div class="lim"><span>Click</span><span style="color:var(--ink)">On</span></div>`}
+      <div></div>
+      ${fz(b.fader, b.l, b.r)}
+      <div>${ms(false, false).replace('<button class="s ">S</button>', '<button class="s" style="visibility:hidden">S</button>')}<div class="foot" style="margin-top:8px"><b>${b.db}</b><span>peak ${b.pk}</span></div></div>
+    </div>`).join("");
+  document.getElementById("strips").innerHTML = html;
+</script>
+</body>
+</html>
