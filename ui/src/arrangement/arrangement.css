@@ -275,7 +275,7 @@
 }
 .hl-arr .sec .t { font: 600 14px/16px var(--f-sans); color: var(--ink-2); }
 .hl-arr .sec .t .no { font: 700 11px/1 var(--f-mono); color: var(--ink-3); }
-.hl-arr .sec .m { font: 500 10.5px/12px var(--f-mono); color: var(--ink-3); }
+.hl-arr .sec .m { font: 500 10.5px/12px var(--f-mono); color: var(--ink-3); overflow: hidden; }
 .hl-arr .sec .m .rel, .hl-arr .sec .m .rel .ic { color: var(--pend); }
 .hl-arr .sec:hover:not(.sel) { background: var(--wash); }
 .hl-arr .sec.sel { background: var(--card); box-shadow: inset 0 0 0 1px var(--ink-3); }
@@ -305,6 +305,7 @@
 .hl-arr .th .name b { flex: 0 1 auto; min-width: 48px; font: 700 17px/1.1 var(--f-sans); letter-spacing: -0.01em; color: var(--ink); }
 .hl-arr .th .name .idx { font: 600 11px/1 var(--f-mono); color: var(--ink-3); }
 .hl-arr .th .name .ch { font: 500 11px/1 var(--f-mono); color: var(--ink-3); }
+.hl-arr .th .name .st { flex: 0 1 auto; min-width: 0; max-width: 64px; overflow: hidden; text-overflow: ellipsis; }
 .hl-arr .th.sel { background: var(--wash); box-shadow: inset 3px 0 0 var(--ink); }
 .hl-arr .chip { background: var(--btn); border: 1px solid var(--rule-2); color: var(--ink-2); border-radius: var(--r-1); font: 500 11px/1 var(--f-sans); }
 .hl-arr .chip.hear.on { background: var(--hear); color: var(--on-state); border-color: var(--hear); }
@@ -364,4 +365,11 @@
   .hl-arr .toolbar .btn { padding: 0 8px; letter-spacing: .05em; }
   .hl-arr .toolbar .seg > * { padding: 0 10px; letter-spacing: .05em; }
   .hl-arr .toolbar .zoom { width: 48px; }
+}
+/* Below 1300 px the toolbar buttons keep their icon only (the word is in the tooltip/aria) and the
+   lock note its padlock, so Mixer and Inspector stay in the window. */
+@media (max-width: 1300px) {
+  .hl-arr .toolbar .btn:has(.ic) { font-size: 0; gap: 0; padding: 0 8px; }
+  .hl-arr .toolbar .seg > *:has(.ic) { font-size: 0; gap: 0; padding: 0 9px; }
+  .hl-arr .toolbar .lockpill { font-size: 0; gap: 0; flex: none; }
 }

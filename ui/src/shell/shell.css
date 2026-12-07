@@ -337,3 +337,10 @@ table.tt .tn2 input.name-in { height: 24px; }
 @media (max-width: 1500px) {
   .titlebar.with-transport .wordmark, .titlebar.with-transport .wm-sep { display: none; }
 }
+/* Below 1300 px with the transport: the time signature cell and the Click word give way (both are
+   in the tooltips and in Live), so the settings button stays in the window. */
+@media (max-width: 1300px) {
+  .titlebar.with-transport .lcd > div:last-child { display: none; }
+  .titlebar.with-transport .click-btn .lbl { display: none; }
+  .titlebar.with-transport .seg.mode > * { padding: 0 12px; letter-spacing: .06em; }
+}

@@ -46,13 +46,13 @@ interface Props {
 }
 
 /** Engine track state -> chip look and word. */
-const RUNTIME: Record<string, { cls: string; icon: string; word: string }> = {
-  empty: { cls: "empty", icon: "ic-empty", word: "empty" },
-  armed: { cls: "armed", icon: "ic-armed", word: "armed" },
-  recording: { cls: "rec", icon: "ic-rec", word: "recording" },
-  overdub: { cls: "dub", icon: "ic-dub", word: "overdub" },
-  ready: { cls: "ready", icon: "ic-play-o", word: "ready" },
-  playing: { cls: "play", icon: "ic-play", word: "playing" },
+const RUNTIME: Record<string, { cls: string; icon: string; word: string; short: string }> = {
+  empty: { cls: "empty", icon: "ic-empty", word: "empty", short: "empty" },
+  armed: { cls: "armed", icon: "ic-armed", word: "armed", short: "armed" },
+  recording: { cls: "rec", icon: "ic-rec", word: "recording", short: "rec" },
+  overdub: { cls: "dub", icon: "ic-dub", word: "overdub", short: "dub" },
+  ready: { cls: "ready", icon: "ic-play-o", word: "ready", short: "ready" },
+  playing: { cls: "play", icon: "ic-play", word: "playing", short: "play" },
 };
 
 export function inputLabel(t: DocTrack): string {
@@ -392,6 +392,9 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
           const span = spans[i];
           const auto = r.autorelease.value;
           const narrow = span.bars * zoom < 70;
+          // Room for "8 bars  Release  Bar" / "4 bars  auto" in the mono meta line; below it the
+          // secondary words give way instead of running into the next marker.
+          const roomy = span.bars * zoom >= 150;
           const cls = [
             "sec",
             narrow && "narrow",
@@ -430,7 +433,7 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
               <div className="m">
                 <span>{span.bars} {narrow ? "" : span.bars === 1 ? "bar" : "bars"}</span>
                 {auto ? (
-                  !narrow && (
+                  roomy && (
                     <span>
                       <i className="ic ic-auto" />
                       auto
@@ -442,7 +445,7 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
                       <i className="ic ic-hand" />
                       {narrow ? "" : "Release"}
                     </span>
-                    {!narrow && (
+                    {roomy && (
                       <span>
                         <i className={`ic ${r.quantize.value === "loop" ? "ic-loop" : "ic-bar"}`} />
                         {r.quantize.value === "loop" ? "Loop" : "Bar"}
@@ -563,6 +566,9 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
               if (opts.restart && st.state !== "record" && st.state !== "stop" && st.state !== "hear_through") lay = lay ? `${lay} · from top` : "from top";
               if (opts.monitor && st.state === "play") lay = lay ? `${lay} · + input` : "+ input";
               if (opts.skip_end && (st.state === "record" || st.state === "overdub")) lay = lay ? `${lay} · last ${opts.skip_end} out` : `last ${opts.skip_end} out`;
+              // A narrow clip keeps only a short note; the full one is in the tooltip.
+              const fullLay = lay;
+              if (px < 96 && lay.length > 7) lay = "";
               const cls = [
                 "clip",
                 look.cls,
@@ -577,6 +583,7 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
               const tip =
                 err ??
                 `${t.name} · ${s.id}: ${look.word}` +
+                  (fullLay && fullLay !== lay ? ` · ${fullLay}` : "") +
                   (inherited && st.from.kind === "repeat" ? ` (from ${st.from.section})` : overridden ? " (overrides the template)" : st.from.kind === "default" ? " (not stated: stopped)" : "");
               return (
                 <div
@@ -679,14 +686,19 @@ function TrackHead(p: HeadProps) {
             <b onDoubleClick={p.onStartRename}>{t.name}</b>
           )}
           {t.instrument && <i className="ic ic-keys" title="Instrument track: an instrument plugin played over MIDI" style={{ "--ic": "12px" } as React.CSSProperties} />}
-          <span className="ch">{t.instrument || t.input_right ? "stereo" : "mono"}</span>
+          {!rt && <span className="ch">{t.instrument || t.input_right ? "stereo" : "mono"}</span>}
           {p.error && <i className="ic ic-warn" style={{ "--ic": "12px", color: "var(--err)" } as React.CSSProperties} />}
           <div className="grow" />
           {rt && (
-            <span className={`st ${rt.cls}`} title="What the engine's track is doing now">
+            <span
+              className={`st ${rt.cls}`}
+              title={`What the engine's track is doing now: ${rt.word}` +
+                (p.runtime && p.runtime.layers > 1 ? `, ${p.runtime.layers} layers` : "") +
+                ` (${t.instrument || t.input_right ? "stereo" : "mono"})`}
+            >
               <i className={`ic ${rt.icon}`} />
-              {rt.word}
-              {p.runtime && p.runtime.layers > 1 ? ` · ${p.runtime.layers}` : ""}
+              {rt.short}
+              {p.runtime && p.runtime.layers > 1 ? ` ×${p.runtime.layers}` : ""}
             </span>
           )}
         </div>
