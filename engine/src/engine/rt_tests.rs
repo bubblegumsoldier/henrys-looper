@@ -274,6 +274,7 @@ impl Rig {
             score_yaml: None,
             score_path: None,
             min_seconds: 0.0,
+            trash: None,
             queue_seconds: crate::capture::QUEUE_SECONDS,
         };
         if record {
@@ -400,9 +401,6 @@ fn run_the_owners_score(plugins: bool) {
     let mut drum_notes = 0;
     for index in 0..sections - 1 {
         rig.run_to(rig.section(index + 1));
-        if let Some(r) = rig.recording.as_ref() {
-            r.note_take();
-        }
         let id = rig.runner.score().sections[index].id.clone();
         assert!(rig.sim.rt.is_zero(), "{}", verdict(&rig, &format!("through section {id}")));
         if id == "verse_2" {

@@ -627,12 +627,12 @@ fn a_recording_writes_the_tracks_midi_file() {
             score_yaml: None,
             score_path: None,
             min_seconds: 1.0,
+            trash: None,
             queue_seconds: 60.0,
         },
         &mut port,
     )
     .expect("Aufnahme startet");
-    rec.note_take();
     record_first_pass(&mut rig);
     play(&mut rig, 10_000, [0x90, 60, 100]);
     play(&mut rig, 20_000, [0x80, 60, 0]);

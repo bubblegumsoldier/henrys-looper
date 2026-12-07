@@ -16,7 +16,9 @@
 //! is not in the files) until "End of the score" or "Stop all", plus a tail until silence or at most
 //! six seconds. Free play is recorded from the moment the clock starts (that is bar 1) until it is
 //! stopped. Stopping the engine, loading a score or rebuilding the engine ends a recording on the
-//! spot. A run shorter than five seconds or one in which no take was recorded is thrown away.
+//! spot. Every run of five seconds or more is kept - takes or not: a performance played only through
+//! the monitor is recorded like any other. A shorter run (a false start) is moved to the Trash,
+//! never deleted; where there is no Trash to move it to, it stays in the recordings folder.
 //!
 //! **Where.** `~/Documents/Henrys Looper/Recordings/<YYYY-MM-DD HH.MM.SS> <title>/`, or the folder
 //! chosen in Setup. The settings live in the app's config folder as `recording.json` (honouring
@@ -129,6 +131,16 @@ fn default_root() -> PathBuf {
         .and_then(|p| p.documents.clone())
         .unwrap_or_else(std::env::temp_dir);
     docs.join(crate::files::DEFAULT_FOLDER).join(RECORDINGS_FOLDER)
+}
+
+/// The Trash a discarded run is moved to: `~/.Trash`, if it is there. Never created.
+fn trash() -> Option<PathBuf> {
+    trash_in(std::env::var_os("HOME").map(PathBuf::from).as_deref())
+}
+
+fn trash_in(home: Option<&Path>) -> Option<PathBuf> {
+    let trash = home?.join(".Trash");
+    trash.is_dir().then_some(trash)
 }
 
 /// The folder recordings go into right now.
@@ -288,10 +300,14 @@ fn finished_view(o: &Outcome) -> FinishedView {
         }
         text
     } else {
-        format!(
-            "Recording discarded ({}).",
-            o.reason.as_deref().unwrap_or("nothing to keep")
-        )
+        let reason = o.reason.as_deref().unwrap_or("nothing to keep");
+        match &o.trashed {
+            Some(_) => format!("Recording discarded ({reason}) - moved to the Trash."),
+            None => format!(
+                "Recording discarded ({reason}) - left in place: \"{}\".",
+                o.folder.display()
+            ),
+        }
     };
     let text = match &o.error {
         Some(e) => format!("{text} Disk error: {e}"),
@@ -433,6 +449,7 @@ impl Recorder {
             score_yaml,
             score_path: None,
             min_seconds: MIN_SECONDS,
+            trash: trash(),
             queue_seconds: looper_engine::capture::QUEUE_SECONDS,
         };
         match Recording::start(info, &mut self.port) {
@@ -517,9 +534,9 @@ impl Recorder {
         }
     }
 
-    /// One turn of the host thread: note takes, count dropouts, report progress, and drop
-    /// captures the engine is done with.
-    pub fn service(&mut self, recording_takes: bool, dropouts: u64, app: &AppHandle) {
+    /// One turn of the host thread: count dropouts, report progress, and drop captures the
+    /// engine is done with.
+    pub fn service(&mut self, dropouts: u64, app: &AppHandle) {
         self.port.collect();
         if std::mem::take(&mut self.announce_idle) && self.active.is_none() {
             let _ = app.emit(RECORDING_EVENT, RecordingEvent::default());
@@ -527,9 +544,6 @@ impl Recorder {
         let Some(rec) = &self.active else {
             return;
         };
-        if recording_takes {
-            rec.note_take();
-        }
         rec.set_engine_dropouts(dropouts.saturating_sub(self.dropout_base));
         if self.last_progress.elapsed() >= PROGRESS_INTERVAL {
             self.last_progress = Instant::now();
@@ -712,6 +726,47 @@ mod tests {
         assert_eq!(list_in(&base).len(), 1);
         let _ = std::fs::remove_dir_all(&base);
         let _ = std::fs::remove_dir_all(&elsewhere);
+    }
+
+    fn outcome(kept: bool, trashed: Option<PathBuf>) -> Outcome {
+        Outcome {
+            folder: PathBuf::from("/rec/2026-12-06 20.00.00 Free play"),
+            name: "2026-12-06 20.00.00 Free play".into(),
+            kept,
+            reason: (!kept).then(|| "shorter than 5 seconds".to_string()),
+            trashed,
+            frames: 48_000 * 600,
+            seconds: 600.0,
+            bytes: 100 * 1_048_576,
+            dropouts: Default::default(),
+            error: None,
+        }
+    }
+
+    #[test]
+    fn the_notice_says_where_a_discarded_run_went() {
+        let kept = finished_view(&outcome(true, None));
+        assert!(kept.kept);
+        assert_eq!(kept.text, "Recording saved: \"2026-12-06 20.00.00 Free play\" (10:00, 100 MB).");
+        let trashed = finished_view(&outcome(false, Some(PathBuf::from("/t/x"))));
+        assert_eq!(
+            trashed.text,
+            "Recording discarded (shorter than 5 seconds) - moved to the Trash."
+        );
+        let left = finished_view(&outcome(false, None));
+        assert!(left.text.contains("left in place"), "{}", left.text);
+        assert!(!left.text.contains("nothing was recorded"));
+    }
+
+    #[test]
+    fn the_trash_is_the_one_in_home_and_is_never_made_up() {
+        let home = scratch("home");
+        assert_eq!(trash_in(Some(&home)), None);
+        assert!(!home.join(".Trash").exists());
+        std::fs::create_dir_all(home.join(".Trash")).unwrap();
+        assert_eq!(trash_in(Some(&home)), Some(home.join(".Trash")));
+        assert_eq!(trash_in(None), None);
+        let _ = std::fs::remove_dir_all(&home);
     }
 
     #[test]

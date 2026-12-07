@@ -3023,13 +3023,8 @@ impl Session {
         self.pool.service(self.last.as_ref().map(|(s, _)| s));
         self.service_clips();
 
-        let takes = self.last.is_some_and(|(s, _)| {
-            s.tracks()
-                .iter()
-                .any(|t| matches!(t.state, TrackState::Recording | TrackState::Overdub))
-        });
         let dropouts = self.dropouts();
-        self.recorder.service(takes, dropouts, app);
+        self.recorder.service(dropouts, app);
         self.watch_load();
 
         if self.last_emit.elapsed() >= EMIT_INTERVAL

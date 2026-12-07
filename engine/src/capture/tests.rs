@@ -31,6 +31,9 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn info(dir: &Path, names: &[&str], channels: &[Channels], start: u64, timeline: &Timeline) -> RunInfo {
+    // A Trash of the test's own - never the musician's `~/.Trash`.
+    let trash = dir.join("Trash");
+    std::fs::create_dir_all(&trash).unwrap();
     RunInfo {
         title: "Test run".into(),
         mode: Mode::Free,
@@ -57,6 +60,7 @@ fn info(dir: &Path, names: &[&str], channels: &[Channels], start: u64, timeline:
         score_yaml: None,
         score_path: None,
         min_seconds: MIN_SECONDS,
+        trash: Some(trash),
         // The simulation runs many times faster than real time; the writer must not fall behind.
         queue_seconds: 60.0,
     }
@@ -131,7 +135,6 @@ fn the_stems_add_up_to_the_mix_and_every_file_has_the_same_length() {
         &mut port,
     )
     .unwrap();
-    rec.note_take();
     sim.run_to(bar(6));
     rec.stop(bar(6));
     let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
@@ -219,7 +222,6 @@ fn a_live_pass_and_its_loop_playback_sit_on_the_same_sample() {
     let mut rec =
         run::Recording::start(info(&dir, &["voice"], &[Channels::Mono], bar(1), &tl), &mut port)
             .unwrap();
-    rec.note_take();
     sim.run_to(bar(5));
     rec.stop(bar(5));
     let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
@@ -373,7 +375,6 @@ fn section_markers_land_on_the_bar_lines_of_the_score() {
         runner.tick(sim.pos());
         match watch.after(&runner, sim.pos()) {
             Some(SectionEvent::Section { at, at_bar, index, id }) => {
-                rec.note_take();
                 rec.marker(at, at_bar, &id, index);
                 events.push((index, at));
             }
@@ -430,8 +431,9 @@ fn section_markers_land_on_the_bar_lines_of_the_score() {
 }
 
 #[test]
-fn a_short_run_or_one_without_a_take_is_thrown_away() {
+fn a_short_run_goes_to_the_trash_and_a_long_one_is_kept_without_a_take() {
     let dir = scratch("short");
+    let trash = dir.join("Trash");
     let tl = timeline();
     let mut sim = Sim::new(spec(vec![TrackSpec::on(0)], 1), mono(sine(440.0, 0.3)));
     let (mut port, endpoint) = capture_channel();
@@ -439,15 +441,31 @@ fn a_short_run_or_one_without_a_take_is_thrown_away() {
     let mut rec =
         run::Recording::start(info(&dir, &["voice"], &[Channels::Mono], 0, &tl), &mut port)
             .unwrap();
-    rec.note_take();
     sim.run_to(RATE as u64 * 2);
     rec.stop(RATE as u64 * 2);
     let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
     assert!(!outcome.kept);
-    assert!(outcome.reason.unwrap().contains("shorter"));
-    assert!(!outcome.folder.exists(), "the folder is gone");
+    assert!(outcome.reason.as_deref().unwrap().contains("shorter"));
+    assert!(!outcome.folder.exists(), "moved away from the recordings");
+    // Moved, not deleted: the folder and its files are in the Trash.
+    let trashed = outcome.trashed.clone().expect("in the Trash");
+    assert_eq!(trashed, trash.join("run"));
+    assert!(trashed.join(stem_file(0, "voice")).is_file());
+    assert!(trashed.join(MIX_FILE).is_file());
 
-    // Long enough, but nothing recorded.
+    // A second short run of the same name does not replace the first one in the Trash.
+    let mut rec =
+        run::Recording::start(info(&dir, &["voice"], &[Channels::Mono], sim.pos(), &tl), &mut port)
+            .unwrap();
+    let stop = sim.pos() + RATE as u64;
+    sim.run_to(stop);
+    rec.stop(stop);
+    let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
+    assert!(!outcome.kept);
+    assert_eq!(outcome.trashed.as_deref(), Some(trash.join("run 2").as_path()));
+    assert!(trashed.join(MIX_FILE).is_file(), "the first one is still there");
+
+    // Long enough, and not a single take - only the monitor was played. Kept all the same.
     let mut rec =
         run::Recording::start(info(&dir, &["voice"], &[Channels::Mono], sim.pos(), &tl), &mut port)
             .unwrap();
@@ -455,9 +473,53 @@ fn a_short_run_or_one_without_a_take_is_thrown_away() {
     sim.run_to(stop);
     rec.stop(stop);
     let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
-    assert!(!outcome.kept);
-    assert_eq!(outcome.reason.as_deref(), Some("nothing was recorded"));
-    assert!(!outcome.folder.exists());
+    assert!(outcome.kept, "{outcome:?}");
+    assert_eq!(outcome.reason, None);
+    assert_eq!(outcome.trashed, None);
+    assert!(outcome.folder.join(SESSION_FILE).is_file());
+    assert!(outcome.folder.join(stem_file(0, "voice")).is_file());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_short_run_without_a_trash_stays_where_it_is() {
+    let dir = scratch("notrash");
+    let tl = timeline();
+    let mut sim = Sim::new(spec(vec![TrackSpec::on(0)], 1), mono(sine(440.0, 0.3)));
+    let (mut port, endpoint) = capture_channel();
+    sim.core.attach_capture(endpoint);
+    for trash in [None, Some(dir.join("no such Trash"))] {
+        let mut run_info = info(&dir, &["voice"], &[Channels::Mono], sim.pos(), &tl);
+        run_info.trash = trash;
+        let mut rec = run::Recording::start(run_info, &mut port).unwrap();
+        let stop = sim.pos() + RATE as u64;
+        sim.run_to(stop);
+        rec.stop(stop);
+        let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);
+        assert!(!outcome.kept);
+        assert_eq!(outcome.trashed, None);
+        assert!(outcome.folder.join(stem_file(0, "voice")).is_file(), "never deleted");
+    }
+    assert!(!dir.join("no such Trash").exists(), "a missing Trash is not made up");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn moving_to_the_trash_never_replaces_what_is_there() {
+    let dir = scratch("trashnames");
+    let trash = dir.join("Trash");
+    std::fs::create_dir_all(trash.join("take")).unwrap();
+    std::fs::write(trash.join("take").join("old.wav"), b"old").unwrap();
+    std::fs::write(trash.join("take 2"), b"a file of that name").unwrap();
+    let folder = dir.join("take");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("new.wav"), b"new").unwrap();
+    let moved = run::move_to_trash(&folder, &trash).unwrap();
+    assert_eq!(moved, trash.join("take 3"));
+    assert!(!folder.exists());
+    assert_eq!(std::fs::read(moved.join("new.wav")).unwrap(), b"new");
+    assert_eq!(std::fs::read(trash.join("take").join("old.wav")).unwrap(), b"old");
+    assert_eq!(std::fs::read(trash.join("take 2")).unwrap(), b"a file of that name");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -574,7 +636,6 @@ fn inserts_are_in_the_stem_and_bus_inserts_only_in_the_mix() {
         &mut port,
     )
     .unwrap();
-    rec.note_take();
     sim.run_to(bar(4));
     rec.stop(bar(4));
     let outcome = finish(&mut sim, &mut rec, 20 * RATE as u64);

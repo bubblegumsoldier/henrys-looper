@@ -6,7 +6,7 @@
 //! (full, unplugged) does not stop it either - it keeps draining the queue so the audio side never
 //! sees a full queue because of it, and reports the error at the end.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 use super::wav::WavWriter;
@@ -119,9 +119,4 @@ pub fn write_all(mut reader: CaptureReader, dir: &Path, specs: &[FileSpec]) -> W
     }
     written.error = error;
     written
-}
-
-/// Paths of every file in `specs` under `dir`.
-pub fn paths(dir: &Path, specs: &[FileSpec]) -> Vec<PathBuf> {
-    specs.iter().map(|s| dir.join(&s.name)).collect()
 }
