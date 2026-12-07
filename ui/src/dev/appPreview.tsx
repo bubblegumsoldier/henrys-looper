@@ -41,12 +41,21 @@ const scenario = q.get("scenario") ?? "song";
 
 // The development frame ("DEV TEST BUILD") is for `tauri dev`, not for design screenshots.
 (window as unknown as { __LOOPER_PREVIEW__: boolean }).__LOOPER_PREVIEW__ = true;
+// Headless Chrome takes the picture before a smooth scroll has moved: scroll at once here.
+{
+  const plain = Element.prototype.scrollTo as (this: Element, o?: ScrollToOptions | number, y?: number) => void;
+  Element.prototype.scrollTo = function (this: Element, o?: ScrollToOptions | number, y?: number) {
+    if (typeof o === "object" && o) plain.call(this, { ...o, behavior: "instant" as ScrollBehavior });
+    else plain.call(this, o as number, y as number);
+  } as typeof Element.prototype.scrollTo;
+}
 
 // --- what the app finds in localStorage when it starts ----------------------------------------
 localStorage.clear();
 localStorage.setItem("looper.mode", view === "arrangement" ? "arrangement" : "live");
 localStorage.setItem("looper.theme", theme === "night" ? "night" : "light");
 if (q.get("zoom")) localStorage.setItem("live.timelineZoom", q.get("zoom")!);
+if (q.get("arr")) localStorage.setItem("arr.view", JSON.stringify(q.get("arr")));
 localStorage.setItem("live.sheet", JSON.stringify({ open: q.get("sheet") === "1", width: 0.4, fontSize: 22 }));
 const withScore = scenario !== "free" && scenario !== "noscore" && scenario !== "empty";
 if (withScore) {
@@ -192,7 +201,7 @@ function answer(cmd: string, args: Record<string, unknown>): unknown {
     case "score_files_info":
       return { default_dir: "/Songs", recent: [{ path: "/Songs/Evening Song.yaml", name: "Evening Song.yaml", exists: true }, { path: "/Songs/Morning Loop.yaml", name: "Morning Loop.yaml", exists: true }] };
     case "score_file_peek":
-      return { path: "/Songs/Evening Song.yaml", name: "Evening Song.yaml", yaml: readFileSync(), recent: [] };
+      return readFileSync();
     case "mixer_state":
       return null;
     case "mixer_take":

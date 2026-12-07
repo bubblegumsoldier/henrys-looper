@@ -120,3 +120,57 @@
 .sheet-preview .sh-part, .sheet-preview .sh-dir, .sheet-preview .sh-ln { cursor: pointer; }
 .sheet-preview .sh-ln:hover { background: var(--bg-2); }
 .sheet-preview-empty { padding: 24px; color: var(--tx-3); font: var(--fs-13)/1.5 var(--font-ui); }
+
+/* =============================================================================================
+   Folio (manuscript-v3, lyrics.html): paper, ink, the sheet as a printed page. The lyric lines stay
+   in the mono face on purpose - the chords sit on their exact character column (left in ch), and
+   only a fixed-width face keeps them there; the current line grows as a whole so they stay put.
+   ============================================================================================= */
+.sheet-rail { background: var(--paper); border-left: 1px solid var(--rule-2); color: var(--ink-3); font: 600 11px/1 var(--f-sans); letter-spacing: .14em; }
+.sheet-rail:hover { color: var(--ink); background: var(--wash); }
+.sheet-rail kbd { color: var(--ink-3); border-color: var(--rule-2); }
+.sheet-side { background: var(--paper); border-left: 1px solid var(--rule-2); }
+.sheet-resize:hover, .sheet-resize:active { background: var(--rule-2); }
+.sheet-head { padding: 12px 16px 12px 22px; border-bottom: 1px solid var(--rule-2); color: var(--ink-3); font: 500 12px/1 var(--f-sans); }
+.sheet-head b { font: 700 15px/1 var(--f-sans); color: var(--ink); }
+.sheet-head > .ic { color: var(--ink-3); }
+.sheet-btn { height: 28px; background: var(--btn); border: 1px solid var(--rule-2); box-shadow: none; color: var(--ink); font: 600 12px/1 var(--f-sans); }
+.sheet-btn:hover { background: var(--btn); border-color: var(--ink-3); color: var(--ink); }
+
+.sheet-now { padding: 16px 22px; background: var(--paper); border-bottom: 1px solid var(--rule-2); font-family: var(--f-sans); }
+.sheet-now .k { width: 52px; font: 600 11px/1 var(--f-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-3); }
+.sheet-now .v { font: 700 19px/1.25 var(--f-sans); color: var(--ink); }
+.sheet-now .v.rec { color: var(--rec); }
+.sheet-now .next .v { font: 500 14px/1.3 var(--f-sans); color: var(--ink-2); }
+.sheet-now .next .v.rec { color: var(--rec); }
+.sheet-beats { gap: 4px; }
+.sheet-beats i { width: 14px; height: 7px; border-radius: 1px; background: var(--rule); }
+.sheet-beats i.on { background: var(--ink); }
+.sheet-beats i.on:first-child { background: var(--ink); }
+
+.sheet-scroll { padding: 4px 22px 50vh; }
+.sheet-scroll, .sheet-preview { color: var(--ink); font-family: var(--f-mono); }
+.sh-part { margin: 26px 0 10px; color: var(--ink); font: 600 15px/1.2 var(--f-sans); letter-spacing: 0; }
+.sh-part::after { border-top: 1px dotted var(--rule-2); }
+.sh-anchor { font: 500 11px/1 var(--f-mono); color: var(--ink-3); }
+.sh-dir {
+  margin: 10px 0 8px; padding: 8px 12px; border-radius: 0; border: 1px solid var(--pend-line); border-left: 4px solid var(--pend-line);
+  background: var(--pend-wash); color: var(--pend); font: 500 max(13px, calc(var(--sheet-fs, 18px) * 0.75))/1.35 var(--f-mono);
+}
+.sh-dir.rec { border-color: var(--rec); border-left-color: var(--rec); background: var(--rec-wash); color: var(--rec); }
+.sh-dir.active { box-shadow: none; border-width: 2px; border-left-width: 4px; }
+.sh-bars { color: var(--ink-3); }
+.sh-ln { border-left: 0; border-radius: 0; padding: 4px 10px 6px; }
+.sh-ln.cur { background: none; font-size: 1.3em; font-weight: 600; box-shadow: inset 3px 0 0 var(--ink); }
+.sh-dir.past, .sh-ln.past { opacity: .4; }
+.sh-chip b { padding: 0; background: none; box-shadow: none; color: var(--ink-3); font: 600 .72em/1.2 var(--f-mono); }
+.sh-chip.on b { background: none; box-shadow: none; color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.sh-prog { height: 3px; border-radius: 0; background: var(--ink); }
+.sh-ln.cur .sh-prog { box-shadow: 0 0 0 0 transparent; }
+
+.sheet-edit { background: var(--paper); }
+.sheet-edit .src { border-right: 1px solid var(--rule-2); }
+.sheet-edit .cap { border-bottom: 1px solid var(--rule-2); color: var(--ink-3); }
+.sheet-edit textarea { background: var(--card); color: var(--ink); font-family: var(--f-mono); }
+.sheet-edit .issues { border-top: 1px solid var(--rule-2); }
+.sheet-preview .sh-ln:hover { background: var(--wash); }

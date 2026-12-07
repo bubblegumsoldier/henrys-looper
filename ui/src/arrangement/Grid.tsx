@@ -13,6 +13,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject, type PointerEvent as ReactPointerEvent } from "react";
 import { gotoAddress } from "../midi/addresses";
+import { sectionLetter, sectionName } from "../live/timeline";
 import { Meter } from "../design/LevelMeter";
 import type { DocTrack, LooperStatus, ModelIssue, ScoreDoc } from "../types";
 import { STATE_LOOK, plural } from "./labels";
@@ -417,11 +418,11 @@ export function Grid({ doc, errors, editable, run, sel, setSel, zoom, setZoom, z
               onDoubleClick={() => editable && setRenaming({ kind: "section", index: i })}
             >
               <div className="t">
-                <span className="no">{i + 1}</span>
+                <span className="no">{sectionLetter(i)}</span>
                 {renaming?.kind === "section" && renaming.index === i ? (
                   <RenameInput value={s.id} onDone={commitRename} taken={doc.sections.map((x) => x.id).filter((x) => x !== s.id)} what="section" />
                 ) : (
-                  <span className="id">{s.id}</span>
+                  <span className="id">{sectionName(s.id)}</span>
                 )}
                 {s.repeat !== undefined && <i className="ic ic-link" style={{ "--ic": "11px", color: "var(--accent)" } as React.CSSProperties} />}
                 {errs.sections.has(i) && <i className="ic ic-warn" style={{ "--ic": "11px", color: "var(--err)" } as React.CSSProperties} />}
