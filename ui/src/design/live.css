@@ -254,6 +254,9 @@
 .card .head.ready { color: var(--play); }
 .card .head.muted { color: var(--stop); text-decoration: line-through; text-decoration-thickness: 3px; }
 .card .cd { margin-left: auto; text-align: right; color: var(--pend); flex: none; }
+/* A countdown beside the word: on a narrow card the word gives way in size, so "Stopping" and its
+   "3 beats" never run into each other (cqi = the card's own width). */
+.card .hl:has(.cd) .head, .card .hl:has(.cd) .cd b { font-size: min(var(--fs-live-xl), 13cqi); }
 .card .cd b { display: block; font: 700 var(--fs-live-xl)/1 var(--f-sans); letter-spacing: -0.03em; }
 .card .cd span { display: block; font: 600 11px/1 var(--f-sans); letter-spacing: .1em; text-transform: uppercase; }
 .card .sub { margin-top: 4px; font: 500 var(--fs-live-s)/1.2 var(--f-mono); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
