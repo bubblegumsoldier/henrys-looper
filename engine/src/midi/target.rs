@@ -506,6 +506,12 @@ pub enum Target {
     /// "All notes off" on every instrument (`global.panic`).
     Panic,
 
+    // ---- the view ----------------------------------------------------------------------------
+    /// The zoom of the song timeline in Live (`view.timeline_zoom`): the window as a share of the
+    /// song, 0..1. Nothing in the engine changes - the host hands it to the window. A knob sets
+    /// sweeps it (10 to 100 %); a pad steps through 10, 50 and 100 %.
+    TimelineZoom,
+
     // ---- per track -------------------------------------------------------------------------
     Record(TrackRef),
     Overdub(TrackRef),
@@ -596,6 +602,8 @@ impl Target {
 
             // Every plugin parameter travels normalised (`plugin::ParamInfo`).
             Target::InsertParam(..) => Control::Range(Range::linear(0.0, 1.0)),
+            // A share of the song; the window maps it onto 10..100 %.
+            Target::TimelineZoom => Control::Range(Range::linear(0.0, 1.0)),
 
             // The pan law: -1 hard left, 0 centre, +1 hard right (`engine::frame`).
             Target::Pan(_) => Control::Range(Range::linear(-1.0, 1.0)),
@@ -662,6 +670,7 @@ impl Target {
             | Target::ClickGain
             | Target::MonitorGain
             | Target::Panic
+            | Target::TimelineZoom
             | Target::Quantize(_) => None,
         }
     }
@@ -783,6 +792,7 @@ impl Target {
             Target::ClickGain => "Click volume".to_string(),
             Target::MonitorGain => "Monitoring volume".to_string(),
             Target::Panic => "All notes off".to_string(),
+            Target::TimelineZoom => "Timeline zoom".to_string(),
             Target::InstrumentPanic(t) => format!("{}: All notes off", track(t)),
             Target::Send(t, source, bus) => format!(
                 "{}: {} to {}",
@@ -846,6 +856,7 @@ impl Target {
             ["global", "click_gain"] => Ok(Target::ClickGain),
             ["global", "monitor_gain"] => Ok(Target::MonitorGain),
             ["global", "panic"] => Ok(Target::Panic),
+            ["view", "timeline_zoom"] => Ok(Target::TimelineZoom),
             ["global", "quantize", "bar"] => Ok(Target::Quantize(Quantize::Bar)),
             ["global", "quantize", "loop"] => Ok(Target::Quantize(Quantize::Loop)),
             ["global", "bus", name, "gain"] => match Bus::parse(name) {
@@ -1045,6 +1056,7 @@ impl fmt::Display for Target {
             Target::ClearAll => f.write_str("global.clear_all"),
             Target::Tempo => f.write_str("global.tempo"),
             Target::TapTempo => f.write_str("global.tap_tempo"),
+            Target::TimelineZoom => f.write_str("view.timeline_zoom"),
             Target::Quantize(Quantize::Bar) => f.write_str("global.quantize.bar"),
             Target::Quantize(Quantize::Loop) => f.write_str("global.quantize.loop"),
             Target::BusGain(bus) => write!(f, "global.bus.{}.gain", bus.name()),
@@ -1160,7 +1172,7 @@ pub fn catalogue(tracks: usize, layers: usize, sections: usize) -> Vec<Target> {
         Target::Quantize(Quantize::Loop),
     ]);
     out.extend(Bus::ALL.into_iter().map(Target::BusGain));
-    out.extend([Target::ClickGain, Target::MonitorGain, Target::Panic]);
+    out.extend([Target::ClickGain, Target::MonitorGain, Target::Panic, Target::TimelineZoom]);
     for track in 0..tracks {
         let t = || TrackRef::Index(track);
         out.extend([

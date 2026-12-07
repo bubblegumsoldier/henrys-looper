@@ -67,6 +67,10 @@ pub enum MidiAction {
     SetQuantize(Quantize),
     /// "All notes off": on one track's instrument, or on all of them.
     Panic { track: Option<usize> },
+    /// The zoom of the song timeline in the window: `Some(position)` from a knob (0..1, the
+    /// window maps it onto 10..100 %), `None` from a pad - one step on (10 → 50 → 100 → 10 %).
+    /// Not an engine command and not the transport: it works the same while a score plays.
+    TimelineZoom(Option<f32>),
 
     // ---- per track ---------------------------------------------------------------------------
     Record { track: usize },
@@ -619,6 +623,10 @@ impl Router {
                 binding.target
             ));
         }
+        // The timeline zoom on a pad: a press is one step, not a value out of the velocity.
+        if binding.target == Target::TimelineZoom && matches!(event, MidiEvent::NoteOn { .. }) {
+            return Resolution::Action(MidiAction::TimelineZoom(None));
+        }
         let range = binding.range().expect("Wertebereich eines Reglers");
         let incoming = f32::from(event.value7());
         let id = event.id();
@@ -669,6 +677,7 @@ impl Router {
                 gain: value,
             },
             Target::Tempo => MidiAction::Tempo(f64::from(value)),
+            Target::TimelineZoom => MidiAction::TimelineZoom(Some(value)),
             Target::LatencyTrim(_) => MidiAction::LatencyTrim {
                 track,
                 trim: value.round() as i32,

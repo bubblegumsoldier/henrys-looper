@@ -1258,6 +1258,12 @@ export interface TemplateTrack {
   instrument?: StartInstrument | null;
 }
 
+/** Pushed as `looper://view`: a MIDI control that changes only the window's view. */
+export interface ViewEvent {
+  /** `view.timeline_zoom`: a knob's position 0..1, or `null` from a pad - one step on. */
+  timeline_zoom: number | null;
+}
+
 /** Pushed as `looper://notice`: something the program says on its own - the runner at a section
  *  boundary and at the end of the score. `seq` increases per notice. */
 export interface NoticeEvent {

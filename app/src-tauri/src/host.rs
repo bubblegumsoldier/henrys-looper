@@ -109,6 +109,26 @@ pub const ENGINE_EVENT: &str = "looper://engine";
 /// Event carrying a [`NoticeEvent`]: something the program says on its own, e.g. the runner at a
 /// section boundary.
 pub const NOTICE_EVENT: &str = "looper://notice";
+/// Event carrying a [`ViewEvent`]: a MIDI control that changes only what the window shows.
+pub const VIEW_EVENT: &str = "looper://view";
+
+/// What a MIDI control asks of the window alone - nothing in the engine or the session changes.
+#[derive(Clone, Debug, PartialEq, serde::Serialize)]
+pub struct ViewEvent {
+    /// The zoom of the song timeline in Live: a knob position (0..1, the window maps it onto
+    /// 10..100 %), or `null` from a pad - one step on.
+    pub timeline_zoom: Option<f32>,
+}
+
+/// The [`ViewEvent`] a MIDI action is, if it is one.
+fn view_event(action: MidiAction) -> Option<ViewEvent> {
+    match action {
+        MidiAction::TimelineZoom(share) => Some(ViewEvent {
+            timeline_zoom: share,
+        }),
+        _ => None,
+    }
+}
 
 /// How far back the page-fault counters are kept for an overrun line: a little more than an
 /// overrun's coalescing time plus a host turn.
@@ -1211,6 +1231,8 @@ enum MidiIntent {
     Score(ScoreAction),
     /// A plugin slot: bypass or parameter. Handled by the plugin manager (`crate::plugins`).
     Plugin(MidiAction),
+    /// Only the window's view (the timeline zoom): sent to the window as a [`ViewEvent`].
+    View(ViewEvent),
 }
 
 /// A resolved MIDI action as the action a click produces.
@@ -1308,6 +1330,9 @@ fn intent_of(action: MidiAction, signature: TimeSignature, measured: Option<u32>
         MidiAction::InsertBypass { .. } | MidiAction::InsertParam { .. } => {
             MidiIntent::Plugin(action)
         }
+        MidiAction::TimelineZoom(share) => MidiIntent::View(ViewEvent {
+            timeline_zoom: share,
+        }),
     }
 }
 
@@ -1436,6 +1461,12 @@ fn pump_midi(
                 midi.report(link, &event, MidiOutcome::Refused, target.as_ref(), Some(reason));
             }
             Resolution::Action(action) => {
+                // The view needs no engine: the zoom works with the engine off just as well.
+                if let Some(view) = view_event(action) {
+                    let _ = app.emit(VIEW_EVENT, view);
+                    midi.report(link, &event, MidiOutcome::Action, target.as_ref(), None);
+                    continue;
+                }
                 let Some(active) = session.as_mut() else {
                     midi.report(
                         link,
@@ -1460,6 +1491,10 @@ fn pump_midi(
                     MidiIntent::Session(what) => active.apply(what).map(|()| None),
                     MidiIntent::Score(what) => active.score_act(what).map(Some),
                     MidiIntent::Plugin(what) => crate::plugins::apply_midi(&what).map(|()| None),
+                    MidiIntent::View(view) => {
+                        let _ = app.emit(VIEW_EVENT, view);
+                        Ok(None)
+                    }
                 };
                 match outcome {
                     Ok(message) => {
@@ -5275,8 +5310,36 @@ mod tests {
                 }
                 // Plugin slots are mix, never transport.
                 MidiIntent::Plugin(what) => assert!(!what.moves_transport()),
+                MidiIntent::View(_) => {
+                    panic!("keine dieser Absichten gehoert der Ansicht: {action:?}")
+                }
             }
         }
+    }
+
+    /// The timeline zoom goes to the window and nowhere else: a knob carries its share, a pad a
+    /// step, and neither is a session action - so it also works while the score runs.
+    #[test]
+    fn the_timeline_zoom_goes_to_the_window_as_a_view_event() {
+        let signature = TimeSignature::new(4, 4);
+        assert_eq!(
+            intent_of(MidiAction::TimelineZoom(Some(0.5)), signature, None),
+            MidiIntent::View(ViewEvent {
+                timeline_zoom: Some(0.5)
+            })
+        );
+        assert_eq!(
+            view_event(MidiAction::TimelineZoom(None)),
+            Some(ViewEvent {
+                timeline_zoom: None
+            })
+        );
+        assert_eq!(view_event(MidiAction::ScoreNext), None);
+        let json = serde_json::to_string(&ViewEvent {
+            timeline_zoom: None,
+        })
+        .expect("json");
+        assert_eq!(json, r#"{"timeline_zoom":null}"#);
     }
 
     /// The manual surcharge is the only half a knob may touch. A measurement that a turn of the

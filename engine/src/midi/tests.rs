@@ -1431,3 +1431,69 @@ fn the_strip_bindings_land_on_the_engine_commands() {
     let solo = router.resolve(&press(41), &ctx).action().expect("Aktion");
     assert_eq!(solo.command(), Some(Command::SetTrackSolo { track: 1, on: false }));
 }
+
+// ---------------------------------------------------------------------------------------------
+// The view: the zoom of the song timeline
+// ---------------------------------------------------------------------------------------------
+
+/// `view.timeline_zoom` is an address like any other: it parses, prints back, has an English name
+/// and is in the catalogue the learn list is built from.
+#[test]
+fn the_timeline_zoom_is_an_address() {
+    let target = Target::parse("view.timeline_zoom").expect("Adresse");
+    assert_eq!(target, Target::TimelineZoom);
+    assert_eq!(target.to_string(), "view.timeline_zoom");
+    assert_eq!(target.label(), "Timeline zoom");
+    assert!(target.track().is_none());
+    assert!(!target.moves_transport(), "der Zoom ist keine Transportsache");
+    assert!(catalogue(1, 1, 1).contains(&Target::TimelineZoom));
+}
+
+/// A pad steps the zoom (one press, one step - the velocity is no zoom value); a knob sets it from
+/// its position; neither does anything on release.
+#[test]
+fn a_pad_steps_the_timeline_zoom_and_a_knob_sets_it() {
+    let mut router = router_with(vec![
+        ("ch1.note40", Binding::new(Target::TimelineZoom)),
+        (
+            "ch1.cc20",
+            Binding::new(Target::TimelineZoom).with_takeover(Takeover::Jump),
+        ),
+    ]);
+    let layout = layout();
+    let ctx = Context::bare(&layout);
+
+    let step = Some(MidiAction::TimelineZoom(None));
+    assert_eq!(router.resolve(&press(40), &ctx).action(), step);
+    assert!(matches!(
+        router.resolve(&release(40), &ctx),
+        Resolution::Absorbed(_)
+    ));
+    assert_eq!(router.resolve(&press(40), &ctx).action(), step);
+
+    assert_eq!(
+        router.resolve(&cc(20, 0), &ctx).action(),
+        Some(MidiAction::TimelineZoom(Some(0.0)))
+    );
+    assert_eq!(
+        router.resolve(&cc(20, 127), &ctx).action(),
+        Some(MidiAction::TimelineZoom(Some(1.0)))
+    );
+}
+
+/// The zoom is the musician's view, not the runner's transport: it works while a score plays, and
+/// it is no engine command.
+#[test]
+fn the_timeline_zoom_works_while_the_score_runs() {
+    let mut router = router_with(vec![("ch1.note40", Binding::new(Target::TimelineZoom))]);
+    let layout = layout();
+    let running = Context {
+        layout: &layout,
+        state: &(),
+        score_is_playing: true,
+    };
+    let action = router.resolve(&press(40), &running).action();
+    assert_eq!(action, Some(MidiAction::TimelineZoom(None)));
+    assert_eq!(action.unwrap().command(), None);
+    assert!(!action.unwrap().moves_transport());
+}

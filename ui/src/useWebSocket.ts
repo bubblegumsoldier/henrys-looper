@@ -16,7 +16,8 @@ import { pushStatus } from "./status";
 import { pushMidiFeed } from "./midi/store";
 import { pushRecording, type RecordingEvent } from "./recording/store";
 import type { MidiFeed } from "./midi/types";
-import type { AppInfo, LooperStatus } from "./types";
+import type { AppInfo, LooperStatus, ViewEvent } from "./types";
+import { applyMidiZoom } from "./live/timelineZoom";
 
 /** Kept for the components written against the old WebSocket indicator. */
 export type WsStatus = "connecting" | "open" | "closed";
@@ -48,14 +49,19 @@ export function useLooperEvents(): Bridge {
         const offMidi = await listen<MidiFeed>("looper://midi", (e) => pushMidiFeed(e.payload));
         // Recording to disk: progress while a run is written, and once when it is finished.
         const offRecording = await listen<RecordingEvent>("looper://recording", (e) => pushRecording(e.payload));
+        // A MIDI control that changes only the view (the timeline zoom: `view.timeline_zoom`).
+        const offView = await listen<ViewEvent>("looper://view", (e) => {
+          if ("timeline_zoom" in e.payload) applyMidiZoom(e.payload.timeline_zoom);
+        });
         if (disposed) {
           offStatus();
           offReady();
           offMidi();
           offRecording();
+          offView();
           return;
         }
-        unlisten.push(offStatus, offReady, offMidi, offRecording);
+        unlisten.push(offStatus, offReady, offMidi, offRecording, offView);
         setStatus("open");
       } catch (e) {
         if (disposed) return;

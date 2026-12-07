@@ -2,7 +2,7 @@
 //! `−` keys in Live and by MIDI (`view.timeline_zoom`: a pad steps, a knob sweeps).
 
 import { useSyncExternalStore } from "react";
-import { clampZoom, cycleZoom, stepZoom, ZOOM_DEFAULT } from "./timeline";
+import { clampZoom, cycleZoom, stepZoom, ZOOM_DEFAULT, zoomFromKnob } from "./timeline";
 
 const KEY = "live.timelineZoom";
 
@@ -41,6 +41,12 @@ export function zoomStep(dir: 1 | -1): void {
 
 export function zoomCycle(): void {
   setTimelineZoom(cycleZoom(timelineZoom()));
+}
+
+/** What `looper://view` carries for the zoom: a knob's position 0..1, or `null` - a pad, one step. */
+export function applyMidiZoom(position: number | null): void {
+  if (position === null) zoomCycle();
+  else setTimelineZoom(zoomFromKnob(position));
 }
 
 export function useTimelineZoom(): number {

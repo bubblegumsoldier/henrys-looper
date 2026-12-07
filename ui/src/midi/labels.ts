@@ -121,6 +121,7 @@ const GLOBAL_PART: Record<string, string> = {
   "global.quantize.loop": T.quantizeLoop,
   "global.bus.main.gain": "Main volume",
   "global.bus.monitor.gain": "Headphone volume",
+  "view.timeline_zoom": "Timeline zoom",
 };
 
 const BUS: Record<string, string> = { main: T.main, monitor: T.monitorBus };
@@ -140,7 +141,7 @@ export function trackOf(address: string): number | null {
 
 export function areaOf(address: string, tracks: string[]): Area {
   if (address.startsWith("transport.")) return { key: "0transport", title: M.transport };
-  if (address.startsWith("global.")) return { key: "1global", title: M.global };
+  if (address.startsWith("global.") || address.startsWith("view.")) return { key: "1global", title: M.global };
   const track = trackOf(address);
   if (track !== null) {
     const name = tracks[track];
