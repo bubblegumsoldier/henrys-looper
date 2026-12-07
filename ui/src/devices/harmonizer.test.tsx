@@ -44,7 +44,7 @@ describe("the harmonizer panel", () => {
   it("starts on round 2's D3 full settings", () => {
     const v = valuesOf(null);
     expect(KNOBS.mix.format(v[HP.mix])).toBe("50 %");
-    expect(KNOBS.voices.format(v[HP.voices])).toBe("3");
+    expect(KNOBS.voices.format(v[HP.voices])).toBe("8");
     expect(KNOBS.glide.format(v[HP.glide])).toBe("45 ms");
     expect(KNOBS.expression.format(v[HP.expression])).toBe("100 %");
     expect(KNOBS.humanize.format(v[HP.humanize])).toBe("100 %");

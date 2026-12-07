@@ -61,6 +61,8 @@ pub mod yin;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod click_tests;
 
 use crate::engine::fx::biquad::{Biquad, Coeffs, flush};
 use yin::Detector;
@@ -89,8 +91,16 @@ const LEAD: usize = usize::MAX;
 const BODY_DB_PER_OCTAVE: f64 = 8.6;
 const BODY_MAX_DB: f64 = 15.0;
 const BODY_Q: f64 = 1.2;
-/// Cost of sounding one voice less than `max_sounding` (see `rank_voices`).
+/// Time constant with which the body filter's parameters follow their per-grain target.
+const BODY_SMOOTH_MS: f32 = 4.0;
+/// The body filter's "no boost" parameters at 100 Hz (any `g` with `m1 = 0` is the identity).
+const BODY_IDLE: [f32; 3] = [0.006_545, 1.0 / BODY_Q as f32, 0.0];
+/// Cost of sounding one voice less than `max_sounding` (see `rank_voices`, smart voicing only).
 const MISSING_VOICE_COST: f32 = 5.0;
+/// Softest level a held key gives, against full velocity: -12 dB. With the default square-root
+/// curve only velocities below 8 reach it; with a steep curve it keeps a softly played key
+/// audible (curve 2 would otherwise put velocity 10 at -44 dB).
+pub const MIN_VELOCITY_LEVEL: f32 = 0.25;
 /// Analyses (2.7 ms each) a sung note must hold before the note mapping uses it: ~30 ms.
 const LEAD_CONFIRM: u32 = 11;
 const HANN_TABLE: usize = 1024;
@@ -122,16 +132,24 @@ pub struct Settings {
     pub unvoiced_gain: f32,
     /// Level of one harmony voice at velocity 127.
     pub voice_gain: f32,
-    /// Velocity to gain: gain = voice_gain * (v/127)^curve. 0.5 (square root) by default: keys
-    /// played softly for a pad still give a voice that is clearly there; 0 ignores velocity.
+    /// Velocity to gain: gain = voice_gain * max((v/127)^curve, [`MIN_VELOCITY_LEVEL`]). 0.5
+    /// (square root) by default: keys played softly for a pad still give a voice that is clearly
+    /// there (velocity 25: -7 dB, velocity 10: -11 dB against full velocity); 0 ignores velocity.
     pub velocity_curve: f32,
     /// How a played note becomes the pitch a voice sings.
     pub mapping: Mapping,
     /// What the voices are tuned to.
     pub tuning: Tuning,
     /// Most voices sounding at once; further held notes are silent until one is released. Which
-    /// ones sound is chosen to avoid seconds against each other and the lead (see `rank_voices`).
+    /// ones sound: see [`Settings::smart_voicing`].
     pub max_sounding: usize,
+    /// Off (the default, and always for a player at a keyboard): every held key sounds, up to
+    /// `max_sounding`; with more keys than that, the lowest and the most recently pressed ones -
+    /// whatever the lead sings, clashes and doubles of the melody included, as a player who
+    /// chose them wants. On (and always under [`Mapping::NearLead`]): which ones sound is chosen
+    /// to avoid seconds against each other and the lead (see `rank_voices`) - for voicings the
+    /// harmonizer invents itself (the offline `--auto`, `--chords`, `--accompaniment`).
+    pub smart_voicing: bool,
     /// [`Tuning::CorrectLead`]: share of the lead's deviation from its semitone that is removed,
     /// 0..1, and how fast the correction follows (time constant, ms).
     pub correct_strength: f32,
@@ -188,7 +206,8 @@ impl Default for Settings {
             velocity_curve: 0.5,
             mapping: Mapping::Absolute,
             tuning: Tuning::FollowSinger,
-            max_sounding: 3,
+            max_sounding: 8,
+            smart_voicing: false,
             correct_strength: 0.6,
             retune_ms: 80.0,
             low_body: 1.0,
@@ -215,6 +234,7 @@ impl Settings {
             mapping: self.mapping,
             tuning: self.tuning,
             max_sounding: self.max_sounding.clamp(1, MAX_VOICES),
+            smart_voicing: self.smart_voicing,
             correct_strength: f(self.correct_strength, 0.0, 1.0, d.correct_strength),
             retune_ms: f(self.retune_ms, 0.0, 2000.0, d.retune_ms),
             low_body: f(self.low_body, 0.0, 1.5, d.low_body),
@@ -226,6 +246,12 @@ impl Settings {
         let dry = if self.lead { (2.0 * (1.0 - self.mix)).min(1.0) } else { 0.0 };
         (dry, (2.0 * self.mix).min(1.0))
     }
+}
+
+/// Level of a voice played at `velocity` (see [`Settings::velocity_curve`]).
+pub fn velocity_gain(s: &Settings, velocity: u8) -> f32 {
+    let v = (velocity.min(127) as f32 / 127.0).powf(s.velocity_curve);
+    s.voice_gain * v.max(MIN_VELOCITY_LEVEL)
 }
 
 /// Hz of a MIDI note (A4 = 69 = 440 Hz).
@@ -269,27 +295,39 @@ const PAN: [f32; MAX_VOICES] = [
     -0.55, 0.55, -0.2, 0.2, -1.0, 1.0, -0.8, 0.8, -0.35, 0.35, -0.65, 0.65, -0.1, 0.1, -0.9, 0.9,
 ];
 
-/// Peaking filter (RBJ) on a voice's fundamental `f` for a downward shift by `ratio` (source
-/// f0 / target f0, i.e. synthesis period / source period). Measured on a synthetic vowel
-/// (D4 shifted to G3, B2, E2 against the vowel sung natively there) the fundamental is short by
-/// about 8.6 dB per octave of downward shift; the boost is that, up to 15 dB, times `amount`.
-fn body_coeffs(f: f64, ratio: f64, amount: f32, sr: f64) -> [f32; 5] {
+/// Peaking filter on a voice's fundamental `f` for a downward shift by `ratio` (source f0 /
+/// target f0, i.e. synthesis period / source period). Measured on a synthetic vowel (D4 shifted to
+/// G3, B2, E2 against the vowel sung natively there) the fundamental is short by about 8.6 dB per
+/// octave of downward shift; the boost is that, up to 15 dB, times `amount`.
+///
+/// Returned as the parameters `[g, k, m1]` of a trapezoidal state-variable bell (A. Simper,
+/// "SvfLinearTrapOptimised2"; the same response as the RBJ peaking filter): `g = tan(pi f / sr)`,
+/// `k = 1 / (Q A)`, `y = x + m1 * band`, `m1 = k (A^2 - 1)`. No boost is `m1 = 0`, exactly the
+/// input whatever the state. The parameters glide per sample (`BODY_SMOOTH_MS`), so a new target
+/// per grain - a glide, a retarget, a steal, the boost switching off when the key passes the
+/// sung note - never steps the output. (Round 2's direct-form biquad switched to a bare identity
+/// below 0.1 dB and dumped its state into one sample: the clicks at key changes.)
+fn body_coeffs(f: f64, ratio: f64, amount: f32, sr: f64) -> [f32; 3] {
     let gain_db = (BODY_DB_PER_OCTAVE * ratio.max(1.0).log2()).min(BODY_MAX_DB) * amount as f64;
-    if gain_db < 0.1 {
-        return [1.0, 0.0, 0.0, 0.0, 0.0];
-    }
-    let a = 10f64.powf(gain_db / 40.0);
-    let w0 = std::f64::consts::TAU * f.min(0.45 * sr) / sr;
-    let alpha = w0.sin() / (2.0 * BODY_Q);
-    let c = w0.cos();
-    let a0 = 1.0 + alpha / a;
-    [
-        ((1.0 + alpha * a) / a0) as f32,
-        (-2.0 * c / a0) as f32,
-        ((1.0 - alpha * a) / a0) as f32,
-        (-2.0 * c / a0) as f32,
-        ((1.0 - alpha / a) / a0) as f32,
-    ]
+    let a = 10f64.powf(gain_db.max(0.0) / 40.0);
+    let g = (std::f64::consts::PI * f.min(0.45 * sr) / sr).tan();
+    let k = 1.0 / (BODY_Q * a);
+    [g as f32, k as f32, (k * (a * a - 1.0)) as f32]
+}
+
+/// One sample of the body bell with parameters `p` = `[g, k, m1]` and state `ic`.
+#[inline]
+fn body_tick(x: f32, p: [f32; 3], ic: &mut [f32; 2]) -> f32 {
+    let [g, k, m1] = p;
+    let a1 = 1.0 / (1.0 + g * (g + k));
+    let a2 = g * a1;
+    let a3 = g * a2;
+    let v3 = x - ic[1];
+    let v1 = a1 * ic[0] + a2 * v3;
+    let v2 = ic[1] + a2 * ic[0] + a3 * v3;
+    ic[0] = flush(2.0 * v1 - ic[0]);
+    ic[1] = flush(2.0 * v2 - ic[1]);
+    x + m1 * v1
 }
 
 /// Constant-power pan by register: voices below D3 stay in the centre (a mono low end), higher
@@ -327,8 +365,10 @@ struct Voice {
     tune: f32,
     tune_fresh: bool,
     pan: (f32, f32),
-    /// Low-body peaking filter on the voice's fundamental: b0 b1 b2 a1 a2, and its state.
-    body: [f32; 5],
+    /// Low-body bell on the voice's fundamental (see `body_coeffs`): the target set per grain,
+    /// the parameters in use (gliding to it per sample), and the state.
+    body_tgt: [f32; 3],
+    body: [f32; 3],
     body_z: [f32; 2],
     /// Order of the last note-on, for stealing.
     age: u64,
@@ -424,7 +464,8 @@ impl Harmonizer {
                 tune: 0.0,
                 tune_fresh: true,
                 pan: (std::f32::consts::FRAC_1_SQRT_2, std::f32::consts::FRAC_1_SQRT_2),
-                body: [1.0, 0.0, 0.0, 0.0, 0.0],
+                body_tgt: BODY_IDLE,
+                body: BODY_IDLE,
                 body_z: [0.0; 2],
                 age: 0,
                 started: 0,
@@ -497,12 +538,17 @@ impl Harmonizer {
             v.delay = DELAY[v.slot] as f64 * s.timing_ms as f64 * 0.001 * sr;
             v.detune = DETUNE[v.slot] * s.detune_cents;
             v.pan = pan_of(v.slot, v.pitch, s.spread);
-            v.gain = s.voice_gain * (v.velocity as f32 / 127.0).powf(s.velocity_curve);
+            v.gain = velocity_gain(&s, v.velocity);
         }
     }
 
     fn velocity_gain_of(&self, velocity: u8) -> f32 {
-        self.s.voice_gain * (velocity.min(127) as f32 / 127.0).powf(self.s.velocity_curve)
+        velocity_gain(&self.s, velocity)
+    }
+
+    /// Whether `rank_voices` chooses by cost (see [`Settings::smart_voicing`]).
+    fn smart(&self) -> bool {
+        self.s.smart_voicing || self.s.mapping == Mapping::NearLead
     }
 
     /// The detector's current pitch of the input (Hz), if it hears a voiced sound.
@@ -529,6 +575,8 @@ impl Harmonizer {
             v.note = 255;
             v.env = 0.0;
             v.body_z = [0.0; 2];
+            v.body = BODY_IDLE;
+            v.body_tgt = BODY_IDLE;
             v.acc.fill(0.0);
             v.tgt.fill(0.0);
             v.cur_target = 0.0;
@@ -559,9 +607,16 @@ impl Harmonizer {
                     .map(|(i, _)| i)
             })
             .unwrap_or_else(|| {
-                let mut oldest = 0;
+                // Every voice holds a key: the oldest one goes - except, for a player's keys,
+                // the lowest (the bass of the chord stays while the hand above moves).
+                let lowest = if self.smart() || self.voices.len() < 2 {
+                    usize::MAX
+                } else {
+                    self.lowest_held().unwrap_or(usize::MAX)
+                };
+                let mut oldest = usize::MAX;
                 for (i, v) in self.voices.iter().enumerate() {
-                    if v.age < self.voices[oldest].age {
+                    if i != lowest && (oldest == usize::MAX || v.age < self.voices[oldest].age) {
                         oldest = i;
                     }
                 }
@@ -601,13 +656,65 @@ impl Harmonizer {
         best as u8
     }
 
-    /// Decide which held voices sound: at most `max_sounding`, chosen by a cost over every
+    /// The held voice with the lowest key (the newer one of equal keys).
+    fn lowest_held(&self) -> Option<usize> {
+        let mut low: Option<usize> = None;
+        for (i, v) in self.voices.iter().enumerate() {
+            if v.on && low.is_none_or(|l| (v.note, v.age) < (self.voices[l].note, self.voices[l].age)) {
+                low = Some(i);
+            }
+        }
+        low
+    }
+
+    /// Without smart voicing: every held key sounds, up to `max_sounding`; beyond that the lowest
+    /// (from two voices on) and the most recently pressed. Nothing here looks at the lead, so the
+    /// same keys always give the same voices.
+    fn rank_keys(&mut self) {
+        let k = self.s.max_sounding;
+        let held = self.voices.iter().filter(|v| v.on).count();
+        if held <= k {
+            for v in &mut self.voices {
+                v.muted = false;
+            }
+            return;
+        }
+        let lowest = if k >= 2 { self.lowest_held() } else { None };
+        let mut keep = [false; MAX_VOICES];
+        let mut left = k;
+        if let Some(l) = lowest {
+            keep[l] = true;
+            left -= 1;
+        }
+        for _ in 0..left {
+            let mut newest: Option<usize> = None;
+            for (i, v) in self.voices.iter().enumerate() {
+                if v.on && !keep[i] && newest.is_none_or(|b| v.age > self.voices[b].age) {
+                    newest = Some(i);
+                }
+            }
+            match newest {
+                Some(i) => keep[i] = true,
+                None => break,
+            }
+        }
+        for (i, v) in self.voices.iter_mut().enumerate() {
+            v.muted = !keep[i];
+        }
+    }
+
+    /// Decide which held voices sound. Without smart voicing see `rank_keys`. With it: at most
+    /// `max_sounding`, chosen by a cost over every
     /// subset: a second (1-2 semitones, or a minor ninth) against another chosen voice or the
     /// lead, the same pitch twice, doubling the melody's pitch class, and distance from just
     /// above the lead all cost; notes held for over a second (pedal tones) and voices already
     /// sounding are preferred so the choice does not flicker. With two or more voices, one above
     /// and one below the lead is preferred.
     fn rank_voices(&mut self) {
+        if !self.smart() {
+            self.rank_keys();
+            return;
+        }
         let mut idx = [0usize; MAX_VOICES];
         let mut n = 0;
         for (i, v) in self.voices.iter().enumerate() {
@@ -881,6 +988,7 @@ impl Harmonizer {
         };
         let up = 1.0 - (-1.0 / (0.012 * self.sr as f32)).exp();
         let down = 1.0 - (-1.0 / (0.05 * self.sr as f32)).exp();
+        let body_glide = 1.0 - (-1.0 / (BODY_SMOOTH_MS * 0.001 * self.sr as f32)).exp();
         for k in 0..frames {
             let x = if input[k].is_finite() { input[k] } else { 0.0 };
             let i = self.n;
@@ -931,11 +1039,11 @@ impl Harmonizer {
                 let target = if v.on && !v.muted { v.gain } else { 0.0 };
                 let c = if target > v.env { up } else { down };
                 v.env = flush(v.env + (target - v.env) * c);
-                // Low body (a transposed direct form II biquad).
-                let b = v.body;
-                let yb = b[0] * y + v.body_z[0];
-                v.body_z[0] = flush(b[1] * y - b[3] * yb + v.body_z[1]);
-                v.body_z[1] = flush(b[2] * y - b[4] * yb);
+                // Low body: the bell, its parameters gliding to their target.
+                for (c, t) in v.body.iter_mut().zip(v.body_tgt) {
+                    *c += (t - *c) * body_glide;
+                }
+                let yb = body_tick(y, v.body, &mut v.body_z);
                 let y = yb * v.env;
                 l += self.wet * y * v.pan.0;
                 r += self.wet * y * v.pan.1;
@@ -1234,7 +1342,7 @@ impl Harmonizer {
                     }
                     if vi != LEAD {
                         let body = body_coeffs(f, ps / pa, self.s.low_body, sr);
-                        self.vmut(vi).body = body;
+                        self.vmut(vi).body_tgt = body;
                     }
                     let v = self.vmut(vi);
                     v.tgt[(s.round() as u64) as usize & am] = f as f32;

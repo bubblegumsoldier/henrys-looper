@@ -74,8 +74,10 @@ use crate::plugin::{Format, Kind, MidiInput, ParamInfo, PluginInfo, PluginInstan
 pub const PLUGIN_ID: &str = "builtin:harmonizer";
 /// Shown in the picker and on the row.
 pub const NAME: &str = "Harmonizer";
-/// Voices one insert is built for: more keys than `Voices` can be held; the extra ones are silent
-/// until one is released (the core's selection).
+/// Voices one insert is built for, and the default of `Voices`: every held key sounds. With
+/// `Voices` turned down, more keys than that can be held; then the lowest and the most recently
+/// pressed sound, the others are silent until one is released. The insert never chooses by
+/// clashes with the lead (the core's smart voicing is off): the player chose the voicing.
 pub const VOICES: usize = 8;
 /// Largest glide the knob reaches, ms.
 const GLIDE_MAX_MS: f32 = 300.0;
@@ -110,7 +112,7 @@ pub struct InsertSettings {
     pub mix: f32,
     /// Whether the singer's own voice is in the output.
     pub lead: bool,
-    /// Most voices sounding at once (1..=8).
+    /// Most voices sounding at once (1..=8; 8 by default, so every held key sounds).
     pub voices: u32,
     pub tuning: TuningName,
     /// [`TuningName::CorrectLead`]: share of the lead's deviation removed, 0..1.
@@ -187,13 +189,14 @@ impl TuningName {
 }
 
 impl Default for InsertSettings {
-    /// Round 2's "D3 full": the core's defaults, three voices, absolute mapping.
+    /// Round 2's "D3 full" (the core's defaults, absolute mapping), with all eight voices: every
+    /// held key sounds.
     fn default() -> Self {
         let d = Settings::default();
         Self {
             mix: d.mix,
             lead: d.lead,
-            voices: d.max_sounding as u32,
+            voices: VOICES as u32,
             tuning: TuningName::FollowSinger,
             correct_strength: d.correct_strength,
             expression: d.expression,
@@ -228,6 +231,7 @@ impl InsertSettings {
             mapping: Mapping::Absolute,
             tuning: self.tuning.core(),
             max_sounding: self.voices.clamp(1, VOICES as u32) as usize,
+            smart_voicing: false,
             correct_strength: self.correct_strength,
             retune_ms: d.retune_ms,
             low_body: self.low_body,

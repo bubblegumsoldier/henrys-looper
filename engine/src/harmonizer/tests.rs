@@ -371,7 +371,7 @@ fn voices_follow_the_singers_tuning() {
 fn sounding_voices_form_no_seconds_and_no_doubles() {
     let input = synth::held_vowel(SR, 164.81, 0.6, VOWEL_A, 0.0); // E3 = 52
     let mut h = Harmonizer::new(SR, 8);
-    h.set_settings(Settings { max_sounding: 3, ..quiet() });
+    h.set_settings(Settings { max_sounding: 3, smart_voicing: true, ..quiet() });
     run(&mut h, &input.signal, 128);
     // E4 and D#4 clash; G4 sits a minor third over E4; B3 comes twice.
     h.set_notes(&[(64, 100), (63, 100), (59, 100), (67, 100), (59, 90)]);
@@ -445,4 +445,87 @@ fn a_voice_shifted_down_keeps_its_fundamental() {
     println!("H1 re. loudest: native {want:.1} dB, low body off {off:.1} dB, on {on:.1} dB");
     assert!(want - off > 6.0);
     assert!((want - on).abs() < 3.0);
+}
+
+/// How much of a real take's sung time the detector's level gate throws away. Not a check: a
+/// measurement on a recording named by `HARMONIZER_MEASURE_WAV` (only read), printed.
+/// `HARMONIZER_MEASURE_WAV=… cargo test --release -- --ignored --nocapture measure_the_level_gate`
+#[test]
+#[ignore]
+fn measure_the_level_gate() {
+    let Ok(path) = std::env::var("HARMONIZER_MEASURE_WAV") else {
+        println!("HARMONIZER_MEASURE_WAV not set");
+        return;
+    };
+    let audio = wav::read(std::path::Path::new(&path)).unwrap();
+    let sr = audio.sample_rate;
+    let x = audio.mono();
+    let db = |v: f32| 20.0 * v.max(1e-9).log10();
+    // Every analysis without a gate (level, aperiodicity), and the real detector's decision.
+    let mut free = yin::Detector::new(sr);
+    free.gate_on = 0.0;
+    free.gate_off = 0.0;
+    let mut real = yin::Detector::new(sr);
+    let mut frames: Vec<(f32, f32, bool)> = Vec::new();
+    for &s in &x {
+        let a = free.push(s);
+        real.push(s);
+        if a {
+            frames.push((db(free.level), free.aperiodicity, real.voiced));
+        }
+    }
+    // Sung: clearly periodic (d' < ON) for at least 30 ms in a row (11 analyses).
+    let periodic: Vec<bool> = frames.iter().map(|f| f.1 < yin::ON_APERIODICITY).collect();
+    let mut sung = vec![false; frames.len()];
+    let mut i = 0;
+    while i < frames.len() {
+        let mut j = i;
+        while j < frames.len() && periodic[j] {
+            j += 1;
+        }
+        if j - i >= 11 {
+            sung[i..j].iter_mut().for_each(|s| *s = true);
+        }
+        i = j + 1;
+    }
+    let hop_s = x.len() as f64 / f64::from(sr) / frames.len() as f64;
+    let n_sung = sung.iter().filter(|&&s| s).count().max(1);
+    println!(
+        "{path}: {:.1} s, mean {:.1} dBFS, sung (periodic >= 30 ms) {:.1} s",
+        x.len() as f64 / f64::from(sr),
+        db(analysis::rms(&x)),
+        n_sung as f64 * hop_s
+    );
+    let pct = |n: usize| n as f64 / n_sung as f64 * 100.0;
+    for t in [-40.0, -46.0, -52.0, -58.0, -64.0, -70.0] {
+        let n = frames.iter().zip(&sung).filter(|(f, s)| **s && f.0 < t).count();
+        println!("  sung analyses below {t} dBFS: {:.1} %", pct(n));
+    }
+    let lost = frames.iter().zip(&sung).filter(|(f, s)| **s && !f.2).count();
+    println!("  sung analyses the detector (current gates) calls unvoiced: {:.1} %", pct(lost));
+    for lo in (-96..-6).step_by(6) {
+        let lo = lo as f32;
+        let bin = |f: &(f32, f32, bool)| f.0 >= lo && f.0 < lo + 6.0;
+        let a = frames.iter().zip(&sung).filter(|(f, s)| **s && bin(f)).count();
+        let b = frames.iter().zip(&sung).filter(|(f, s)| !**s && bin(f)).count();
+        let p = frames.iter().zip(&sung).filter(|(f, s)| !**s && bin(f) && f.1 < yin::ON_APERIODICITY).count();
+        if a + b > 0 {
+            println!(
+                "  {lo:>4} .. {:>4} dBFS: sung {:>7.1} s, other {:>7.1} s (periodic blips < 30 ms {:>5.1} s)",
+                lo + 6.0,
+                a as f64 * hop_s,
+                b as f64 * hop_s,
+                p as f64 * hop_s
+            );
+        }
+    }
+    // Quiet or breathy singing: d' of the analyses that a gate-free detector holds voiced (d'
+    // under OFF after an onset under ON), by level.
+    for (lo, hi) in [(-96.0, -58.0), (-58.0, -46.0), (-46.0, 0.0)] {
+        let mut d: Vec<f32> = frames.iter().zip(&sung).filter(|(f, s)| **s && f.0 >= lo && f.0 < hi).map(|(f, _)| f.1).collect();
+        d.sort_by(|a, b| a.partial_cmp(b).unwrap());
+        if !d.is_empty() {
+            println!("  d' of sung analyses {lo}..{hi} dBFS: median {:.3}, p90 {:.3}", d[d.len() / 2], d[d.len() * 9 / 10]);
+        }
+    }
 }

@@ -134,11 +134,17 @@ pub const MIN_HZ: f32 = 70.0;
 pub const MAX_HZ: f32 = 1100.0;
 
 /// Voicing hysteresis: `d'` below this turns voicing on, above [`OFF_APERIODICITY`] off.
-const ON_APERIODICITY: f32 = 0.25;
-const OFF_APERIODICITY: f32 = 0.4;
-/// Window RMS gates (of the low-passed signal), on and off. -46 and -52 dBFS.
-const GATE_ON: f32 = 0.005;
-const GATE_OFF: f32 = 0.0025;
+pub const ON_APERIODICITY: f32 = 0.25;
+pub const OFF_APERIODICITY: f32 = 0.4;
+/// Window RMS gates (of the low-passed signal), on and off: -68 and -74 dBFS. Only a floor under
+/// which nothing is analysed (room noise, a closed mic); whether a sound is sung is decided by its
+/// periodicity. Round 2 had -46/-52 dBFS, and quiet singers fell under it: on two of the user's
+/// dry vocal takes (mean -46 and -40 dBFS) 20 % and 35 % of the clearly periodic, sung time was
+/// called unvoiced - the voices then passed the unshifted input at the unvoiced level, and a held
+/// key seemed not taken. Below -68 dBFS lie 1-4 % of the sung time; the takes' noise floor sits at
+/// -90..-72 dBFS, and what is periodic down there (hum, bleed) lasts a few ms at most.
+pub const GATE_ON: f32 = 0.000_398;
+pub const GATE_OFF: f32 = 0.000_2;
 /// A voiced estimate this many semitones away from the running one has to be as clearly periodic
 /// as a fresh onset: at the end of a note, vocal fry and decaying breath give short, wrong but
 /// "periodic enough" estimates.
@@ -166,6 +172,11 @@ pub struct Detector {
     pub voiced: bool,
     /// `d'` of the last analysis (0 = perfectly periodic).
     pub aperiodicity: f32,
+    /// Window RMS of the low-passed signal at the last analysis.
+    pub level: f32,
+    /// The level gates, on and off ([`GATE_ON`], [`GATE_OFF`]); settable for measuring.
+    pub gate_on: f32,
+    pub gate_off: f32,
 }
 
 impl Detector {
@@ -197,6 +208,9 @@ impl Detector {
             period: 0.0,
             voiced: false,
             aperiodicity: 1.0,
+            level: 0.0,
+            gate_on: GATE_ON,
+            gate_off: GATE_OFF,
         }
     }
 
@@ -253,7 +267,8 @@ impl Detector {
             }
         }
         let rms = (sum / self.w as f32).sqrt();
-        let gate = if self.voiced { GATE_OFF } else { GATE_ON };
+        self.level = rms;
+        let gate = if self.voiced { self.gate_off } else { self.gate_on };
         let result = if rms < gate {
             None
         } else {

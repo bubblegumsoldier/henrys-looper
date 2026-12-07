@@ -107,7 +107,8 @@ pub struct HarmonizeOpts {
     pub retune_ms: f32,
 
     /// Harmony voices sounding at once: voicing size for --chords/--accompaniment (default 3)
-    /// and --auto (default 2); most held MIDI notes sounding for --midi (default 3)
+    /// and --auto (default 2), chosen to avoid seconds against the lead; most held MIDI notes
+    /// sounding for --midi (default 8: every held key; beyond that the lowest and the newest)
     #[arg(long)]
     pub voices: Option<usize>,
 
@@ -349,7 +350,13 @@ pub fn cmd_harmonize(o: &HarmonizeOpts) -> Result<(), String> {
     settings.tuning = tuning;
     settings.correct_strength = o.correct_strength;
     settings.retune_ms = o.retune_ms;
-    settings.max_sounding = o.voices.unwrap_or(if o.auto { 2 } else { 3 }).clamp(1, MAX_VOICES);
+    // A MIDI file is a player's keys: every held key sounds (up to 8, absolute mapping). The
+    // other sources invent the voicing, and there the selection avoids clashes with the lead.
+    settings.max_sounding = o
+        .voices
+        .unwrap_or(if o.auto { 2 } else if o.midi.is_some() { 8 } else { 3 })
+        .clamp(1, MAX_VOICES);
+    settings.smart_voicing = o.midi.is_none();
     let mut h = Harmonizer::new(sr, MAX_VOICES.min(8));
     h.set_settings(Settings { lead: false, mix: 1.0, ..settings });
     let lat = h.latency_frames() as usize;
