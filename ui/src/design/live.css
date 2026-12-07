@@ -431,6 +431,20 @@
   .card .r1 .b, .card .tsplit .sp-now { height: 52px; }
   .card .r2 .b { height: 34px; }
 }
+/* Very little height (a 700 px window): the next-section line and the meters give way, every
+   button stays. */
+@container live (max-height: 640px) {
+  .lv-body { padding-top: 10px; padding-bottom: 10px; }
+  .lv-pages { gap: 10px; }
+  .lv-pages > .card { padding-top: 9px; padding-bottom: 9px; }
+  .card { --fs-live-xl: 32px; }
+  .card .hl { margin-top: 4px; }
+  .card .next, .card .tm { display: none; }
+  .card .loop { margin-top: 6px; height: 18px; }
+  .card .r1 { margin-top: auto; }
+  .card .r1 .b, .card .tsplit .sp-now { height: 44px; }
+  .card .r2 .b { height: 30px; }
+}
 @container (max-width: 230px) {
   .card .head { --fs-live-xl: 36px; }
   .card .tin, .card .fxs { display: none; }

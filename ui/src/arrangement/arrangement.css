@@ -358,3 +358,10 @@
 .hl-arr .menu { background: var(--card); border: 1px solid var(--rule-2); box-shadow: var(--shadow-pop); }
 .hl-arr .menu > button:hover:not(:disabled) { background: var(--wash); }
 .hl-arr .code-host { background: var(--paper); }
+/* Caps take room: below 1500 px the toolbar closes up so every button stays in the window. */
+@media (max-width: 1500px) {
+  .hl-arr .toolbar { padding: 8px 14px; gap: 6px; }
+  .hl-arr .toolbar .btn { padding: 0 8px; letter-spacing: .05em; }
+  .hl-arr .toolbar .seg > * { padding: 0 10px; letter-spacing: .05em; }
+  .hl-arr .toolbar .zoom { width: 48px; }
+}

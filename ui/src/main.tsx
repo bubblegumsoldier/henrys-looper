@@ -11,6 +11,8 @@ import "./design/icons.css";
 import "./design/app.css";
 import "./design/live.css";
 import "./shell/shell.css";
+// Last: the shared Folio forms over every component stylesheet (see the file).
+import "./design/folio.css";
 
 // Development only: lets a shell script drive the app for screenshots (see dev/autopilot.ts).
 if (import.meta.env.DEV) void import("./dev/autopilot");

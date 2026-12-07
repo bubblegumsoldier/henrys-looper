@@ -19,7 +19,7 @@ PROFILE="$(mktemp -d)"
 "${CHROME}" --headless=new --disable-gpu --hide-scrollbars --user-data-dir="${PROFILE}" \
   --window-size="${W},${H}" --virtual-time-budget=4000 --screenshot="${OUT}/${NAME}.png" "${URL}" >/dev/null 2>&1
 "${CHROME}" --headless=new --disable-gpu --user-data-dir="${PROFILE}" --window-size="${W},${H}" \
-  --virtual-time-budget=4000 --dump-dom "${URL}" 2>/dev/null | sed -n 's/.*<pre id="preview-errors"[^>]*>\([^<]*\)<.*/\1/p'
+  --virtual-time-budget=4000 --dump-dom "${URL}" 2>/dev/null | tr '\n' ' ' | sed -n 's/.*<pre id="preview-errors"[^>]*>\([^<]*\)<.*/\1/p'
 sips -s format jpeg -s formatOptions 72 "${OUT}/${NAME}.png" --out "${OUT}/${NAME}.jpg" >/dev/null 2>&1
 rm -rf "${PROFILE}"
 echo "${OUT}/${NAME}.jpg"

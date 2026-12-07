@@ -1,0 +1,163 @@
+/* =============================================================================================
+   FOLIO - die gemeinsame Formsprache fuer alles ohne eigenes Mockup (manuscript-v3): Papier,
+   Tintenlinien, fast keine Ecken, keine Schatten und Mulden; Versalien-Kicker in der Grotesk,
+   Zahlen in der Mono. Liegt bewusst zuletzt: es formt die Grundelemente (Knopf, Umschalter, Feld,
+   Karte, Tabelle, Mixer, MIDI-Seite, Einrichtung) um, ohne ihr Markup anzufassen.
+   ============================================================================================= */
+.window { background: var(--paper); }
+.caps { font: 600 11px/1.2 var(--f-sans); letter-spacing: .12em; color: var(--ink-3); }
+
+/* Knopf, Umschalter, Feld, Schalter, Pille, Chip */
+.btn { background: var(--btn); border: 1px solid var(--rule-2); border-radius: var(--r-2); box-shadow: none; color: var(--ink); font: 600 12px/1 var(--f-sans); }
+.btn:not(:disabled):not(.on):not(.accent):hover { background: var(--btn); border-color: var(--ink-3); color: var(--ink); }
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:not(:disabled):hover { background: var(--wash); }
+.btn.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.on.ghost { background: var(--wash); color: var(--ink); border-color: transparent; }
+.btn.accent { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.btn.danger { color: var(--rec); }
+.btn.danger:not(:disabled):hover { color: var(--rec); border-color: var(--rec); }
+.seg { padding: 0; gap: 0; background: none; box-shadow: none; border: 1px solid var(--rule-2); border-radius: var(--r-2); overflow: hidden; }
+.seg > * { border-radius: 0; color: var(--ink-2); font: 500 12px/1 var(--f-sans); }
+.seg > * + * { border-left: 1px solid var(--rule); }
+.seg > .on { background: var(--ink); color: var(--paper); box-shadow: none; font-weight: 600; }
+.seg > button:not(.on):not(:disabled):hover { background: var(--wash); color: var(--ink); }
+.seg.off > .on { background: var(--ink-3); }
+.field { background: var(--card); box-shadow: none; border: 1px solid var(--rule-2); border-radius: var(--r-2); color: var(--ink); }
+.field:focus-within { border-color: var(--ink); }
+.toggle { background: var(--rule-2); box-shadow: none; }
+.toggle::after { background: var(--paper); }
+.toggle.on { background: var(--ink); }
+.toggle.on::after { background: var(--paper); }
+.pill { background: none; border: 1px solid var(--rule-2); border-radius: var(--r-2); color: var(--ink-2); font: 500 11px/1 var(--f-sans); }
+.chip { background: var(--btn); border: 1px solid var(--rule-2); border-radius: var(--r-1); color: var(--ink-2); }
+.chip:not(.on):hover { color: var(--ink); border-color: var(--ink-3); }
+.st { border-radius: var(--r-1); font: 600 11px/1 var(--f-sans); }
+.st.play, .st.rec, .st.dub, .st.hear, .st.stop { background: none; }
+kbd { background: none; border: 1px solid var(--rule-2); box-shadow: none; color: var(--ink-3); font-family: var(--f-mono); }
+
+/* Transport und Positionsanzeige der Arrangement-Titelleiste */
+.tp { background: var(--btn); border: 1px solid var(--rule-2); box-shadow: none; color: var(--ink-2); }
+.tp.start.on { background: var(--btn); color: var(--play); border: 2px solid var(--play); }
+.tp.release { color: var(--ink); font: 600 12px/1 var(--f-sans); }
+.tp.release.armed { color: var(--pend); border: 2px dotted var(--pend-line); background: var(--pend-wash); }
+.lcd { background: none; box-shadow: none; border: 1px solid var(--rule-2); border-radius: var(--r-2); }
+.lcd > div + div::before { background: var(--rule); }
+.lcd label { font: 600 9px/1 var(--f-sans); letter-spacing: .12em; color: var(--ink-3); }
+.lcd b { font: 700 17px/1 var(--f-sans); color: var(--ink); }
+.lcd .lcd-sec b { font: 600 14px/1 var(--f-sans); }
+
+/* Der Click-Schalter in der Titelleiste: eine Tintenzeile, kein Blau */
+.click-sw .click-btn.on { color: var(--ink); background: var(--btn); border: 1.5px solid var(--ink); }
+.click-sw .click-btn.on .ic { color: var(--ink); }
+.click-sw .click-btn.on.waiting { border-style: dashed; background: var(--btn); color: var(--ink-2); }
+.click-sw.bar .click-btn { height: 30px; font: 600 13px/1 var(--f-sans); }
+.click-sw.bar .click-btn .ic { --ic: 15px; }
+.click-sw.bar .click-more { height: 30px; background: var(--btn); border: 1px solid var(--rule-2); border-left: 0; }
+.click-vol { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); box-shadow: var(--shadow-pop); }
+
+/* Meldungen */
+.ticker { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); color: var(--ink-2); font: 500 12px/1 var(--f-sans); }
+.ticker.error { background: var(--rec-wash); border-color: var(--rec); color: var(--rec); }
+.ebanner { background: var(--pend-wash); color: var(--ink); }
+.ebanner.err { background: var(--rec-wash); border-bottom-color: var(--rec); }
+.popover { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); box-shadow: var(--shadow-pop); }
+.popover::before { content: ""; display: block; height: 3px; background: var(--ink); }
+.pop-h, .pop-s, .pop-f { border-bottom: 1px solid var(--rule); }
+
+/* Pegel und Knopf: flach */
+.vm, .hm { background: var(--rule); box-shadow: none; }
+.hm.meter i::after { background: repeating-linear-gradient(to right, transparent 0 3px, var(--rule) 3px 4px); }
+.vm.meter i::after { background: repeating-linear-gradient(to top, transparent 0 2px, var(--rule) 2px 3px); }
+.knob { background: var(--btn); box-shadow: inset 0 0 0 1px var(--rule-2), 0 0 0 3px var(--rule); }
+
+/* Inspektor, Seitenleisten */
+.insp { background: var(--paper); border-left: 1px solid var(--rule-2); }
+.insp-h { border-bottom: 1px solid var(--rule-2); }
+.insp-h h2 { font: 700 22px/1.15 var(--f-sans); letter-spacing: -0.02em; }
+.insp-s { border-bottom: 1px solid var(--rule); }
+.frow > label { color: var(--ink-3); font: 500 12px/1.2 var(--f-sans); }
+.hint { color: var(--ink-3); }
+.stpick .opts { background: none; box-shadow: inset 0 0 0 1px var(--rule-2); border-radius: var(--r-2); }
+.stpick.sel { background: var(--wash); box-shadow: inset 0 0 0 1px var(--ink); border-radius: var(--r-2); }
+
+/* Mixer */
+.mixer { background: var(--paper); border-top: 1px solid var(--rule-2); box-shadow: none; }
+.mixer-h { background: var(--paper); border-bottom: 1px solid var(--rule-2); }
+.strip { background: var(--card); border-right: 1px solid var(--rule-2); }
+.strip.bus { background: var(--card); }
+.strip.sel { box-shadow: inset 0 3px 0 var(--ink), inset 0 0 0 1px var(--ink); }
+.strip .zone { border-bottom: 1px solid var(--rule); }
+.strip .zone .caps { font: 600 9px/1 var(--f-sans); letter-spacing: .12em; }
+.ins { background: var(--btn); border: 1px solid var(--rule-2); border-radius: var(--r-1); }
+.ins.on .led { box-shadow: none; }
+.preset { background: var(--paper-2); border-radius: var(--r-1); }
+.sends .sw { background: var(--btn); border: 1px solid var(--rule-2); border-radius: var(--r-1); }
+.sends .sw.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.sends .sw.on.h { background: var(--hear); color: var(--on-state); border-color: var(--hear); }
+.fader::before { background: var(--rule-2); box-shadow: none; }
+.fader .cap { background: var(--btn); border: 1px solid var(--ink-3); box-shadow: none; border-radius: var(--r-1); }
+.stripfoot { background: var(--paper); border-top: 1px solid var(--rule-2); }
+.stripfoot .nm { background: none; box-shadow: inset 3px 0 0 var(--c); font: 700 13px/1 var(--f-sans); border-radius: 0; }
+.stripfoot .vol { font-family: var(--f-mono); }
+.chain span { background: var(--btn); border: 1px solid var(--rule-2); border-radius: var(--r-1); }
+.eqgraph { background: var(--paper-2); box-shadow: inset 0 0 0 1px var(--rule-2); border-radius: var(--r-2); }
+
+/* MIDI-Seite und Learn */
+.side { background: var(--paper); border-left: 1px solid var(--rule-2); }
+.side-h { border-bottom: 1px solid var(--rule-2); }
+.side-h h3 { font: 700 16px/1.2 var(--f-sans); }
+.dev { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); }
+.dev.missing { background: var(--pend-wash); border: 1px dotted var(--pend-line); }
+.waitcard { background: var(--learn-wash); border: 2px solid var(--learn); border-radius: var(--r-2); box-shadow: none; }
+.waitcard .wait { background: var(--card); }
+.learnbar { background: var(--learn-wash); border-bottom: 1px solid var(--learn); }
+.btn.learn-btn.on { box-shadow: none; }
+.brow.cur { background: var(--learn-wash); }
+.mon { background: var(--paper-2); border-top: 1px solid var(--rule-2); }
+.mb { border-radius: var(--r-1); font: 600 10px/1 var(--f-mono); }
+
+/* Einrichtung */
+.setup { background: var(--paper); }
+.snav { background: var(--paper); border-right: 1px solid var(--rule-2); padding: 18px 12px; }
+.snav a { border-radius: 0; height: 34px; color: var(--ink-2); font: 500 14px/1 var(--f-sans); }
+.snav a .ic { color: var(--ink-3); }
+.snav a:hover { background: var(--wash); }
+.snav a.on { background: var(--wash); color: var(--ink); font-weight: 700; box-shadow: inset 3px 0 0 var(--ink); }
+.snav a.on .ic { color: var(--ink); }
+.snav a .badge { font: 500 10.5px/1 var(--f-mono); color: var(--ink-3); }
+.spage { padding: 26px 36px; }
+/* The page scrolls; its cards keep their height instead of being squeezed into the window. */
+.spage > * { flex: none; }
+.spage h1 { font: 700 34px/1.05 var(--f-sans); letter-spacing: -0.03em; }
+.spage .lead { color: var(--ink-3); font: 400 14px/1.4 var(--f-sans); }
+.card { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); }
+.card-h { border-bottom: 1px solid var(--rule); padding: 12px 18px; }
+.card-h h3 { font: 700 15px/1.2 var(--f-sans); color: var(--ink); }
+.card-b { padding: 14px 18px; }
+.srow > label { color: var(--ink-3); font: 500 13px/1.25 var(--f-sans); }
+.lat { color: var(--ink-3); font-family: var(--f-mono); font-size: 12px; }
+table.tt th { font: 600 10.5px/1 var(--f-sans); letter-spacing: .12em; color: var(--ink-3); border-bottom: 1px solid var(--rule-2); }
+table.tt td { border-bottom: 1px solid var(--rule); }
+.tn2 { font: 700 14px/1 var(--f-sans); }
+.tn2 > i:not(.ic) { width: 3px; border-radius: 0; }
+
+/* Textansicht und Blockvorschau */
+.code { background: var(--paper); }
+.code .gut { background: var(--paper); border-right: 1px solid var(--rule-2); }
+.pv-c { border-radius: var(--r-1); background: color-mix(in srgb, var(--k) 14%, transparent); box-shadow: inset 0 0 0 1px var(--k); }
+.errpop { background: var(--card); border: 1px solid var(--rec); border-radius: var(--r-2); }
+
+/* Spur-Details in Live (Schublade) */
+.layer .no { background: none; border: 1px solid var(--rule-2); border-radius: var(--r-1); font-family: var(--f-mono); }
+.fxl span { background: none; border-radius: var(--r-1); }
+.fxl span.on { background: none; box-shadow: inset 0 0 0 1px var(--fx); }
+
+/* Plugins page and slots in Folio: a card is padded paper, the list a ruled table. */
+.spage > section.card:not(:has(> .card-h)) { padding: 14px 18px; }
+.spage .plg-param { font: 500 13px/1.3 var(--f-sans); padding: 6px 0; border-top: 1px solid var(--rule); }
+.spage .plg-pname { color: var(--ink); }
+.plg-fmt, .plg-tag { border: 1px solid var(--rule-2); border-radius: var(--r-1); color: var(--ink-3); font: 600 9.5px/1.4 var(--f-mono); }
+.plg-slot { border: 1px solid var(--rule-2); border-radius: var(--r-2); background: var(--card); }
+.plg-dot.on { box-shadow: none; }
+.plg-add select, .plg-filter { background: var(--card); border: 1px solid var(--rule-2); border-radius: var(--r-2); color: var(--ink); }

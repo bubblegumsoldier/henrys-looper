@@ -14,6 +14,7 @@ import { EVENING_PARSE, freeStatus, songStatus, baseStatus } from "./previewStat
 import type { LooperStatus } from "../types";
 
 const q = new URLSearchParams(location.search);
+const MIXER_KEY = "looper.mixer";
 
 // Errors end up in the DOM, where `chrome --dump-dom` can read them (shoot.sh check).
 const errors: string[] = [];
@@ -41,6 +42,13 @@ const scenario = q.get("scenario") ?? "song";
 
 // The development frame ("DEV TEST BUILD") is for `tauri dev`, not for design screenshots.
 (window as unknown as { __LOOPER_PREVIEW__: boolean }).__LOOPER_PREVIEW__ = true;
+// Headless Chrome may take the picture in the middle of an entry animation (a drawer fading in):
+// for still pictures, entry animations end at once. `animate=1` keeps them.
+if (q.get("animate") !== "1") {
+  const still = document.createElement("style");
+  still.textContent = ".drawer, .popover, .ticker, .chord { animation: none !important; }";
+  document.head.appendChild(still);
+}
 // Headless Chrome takes the picture before a smooth scroll has moved: scroll at once here.
 {
   const plain = Element.prototype.scrollTo as (this: Element, o?: ScrollToOptions | number, y?: number) => void;
@@ -55,7 +63,9 @@ localStorage.clear();
 localStorage.setItem("looper.mode", view === "arrangement" ? "arrangement" : "live");
 localStorage.setItem("looper.theme", theme === "night" ? "night" : "light");
 if (q.get("zoom")) localStorage.setItem("live.timelineZoom", q.get("zoom")!);
-if (q.get("arr")) localStorage.setItem("arr.view", JSON.stringify(q.get("arr")));
+const tab = q.get("tab");
+if (tab === "mixer") localStorage.setItem(MIXER_KEY, JSON.stringify({ open: true, full: false }));
+else if (tab) localStorage.setItem("arr.view", JSON.stringify(tab));
 localStorage.setItem("live.sheet", JSON.stringify({ open: q.get("sheet") === "1", width: 0.4, fontSize: 22 }));
 const withScore = scenario !== "free" && scenario !== "noscore" && scenario !== "empty";
 if (withScore) {
@@ -221,8 +231,21 @@ function answer(cmd: string, args: Record<string, unknown>): unknown {
       return catalog;
     case "plugin_params":
       return [];
-    case "recording_state":
+    case "instrument_rack":
+    case "instrument_set":
+    case "instrument_copy":
+    case "instrument_editor":
+      return { supported: true, engine_running: true, instruments: [{ track: "drums", index: 5, plugin_id: "vst3:Little Organ", name: "Little Organ", vendor: "Example Instruments", format: "vst3", latency: 0, has_editor: true, editor_open: false, active: true, blocks: 0, peak: 0.4, cpu_us: 120, error: null }] };
+    case "recording_settings":
+    case "recording_set":
+      return { enabled: true, dry: false, folder: "/Recordings", default_folder: true, free_bytes: 182e9, low_space: false };
     case "recording_list":
+    case "recording_delete":
+      return [
+        { name: "2026-12-05 Evening Song.wav", path: "/Recordings/2026-12-05 Evening Song.wav", title: "Evening Song", started_at: "2026-12-05T20:14:00", seconds: 262, bytes: 98e6 },
+        { name: "2026-12-04 Free loop.wav", path: "/Recordings/2026-12-04 Free loop.wav", title: "Free loop", started_at: "2026-12-04T19:02:00", seconds: 131, bytes: 49e6 },
+      ];
+    case "recording_state":
       return null;
     default:
       if (cmd.startsWith("plugin_")) return rack;

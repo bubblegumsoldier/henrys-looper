@@ -332,3 +332,8 @@ table.tt .tn2 input.name-in { height: 24px; }
 @media (max-width: 1280px) {
   .titlebar .wordmark, .titlebar .wm-sep { display: none; }
 }
+/* With the transport (Arrangement) the bar is full: below 1500 px the wordmark gives way, so the
+   settings button never leaves the window. */
+@media (max-width: 1500px) {
+  .titlebar.with-transport .wordmark, .titlebar.with-transport .wm-sep { display: none; }
+}
