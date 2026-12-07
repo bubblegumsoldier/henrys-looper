@@ -821,6 +821,24 @@ export interface CompiledSheet {
   spans: SheetSpan[];
 }
 
+/** What of a section the sheet's position needs (`sheet/position.ts`). */
+export type SheetSection = Pick<CompiledSection, "bars" | "autorelease">;
+
+/** The sheet as the main window hands it to the sheet window (through the host, `sheet_publish`). */
+export interface SheetWindowData {
+  /** The song's title; null without a score. */
+  title: string | null;
+  sheet: CompiledSheet | null;
+  /** The sections the sheet is laid over; null without a score. */
+  sections: SheetSection[] | null;
+}
+
+/** `sheet_current` and `looper://sheet`: the newest [`SheetWindowData`], numbered by the host. */
+export interface PublishedSheet {
+  seq: number;
+  data: SheetWindowData;
+}
+
 /**
  * One complaint of the compiler.
  *

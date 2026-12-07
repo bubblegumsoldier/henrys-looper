@@ -81,6 +81,12 @@ export const FREE_TRANSPORT = "transport.toggle";
  */
 export const TIMELINE_ZOOM = "view.timeline_zoom";
 
+/**
+ * The sheet in a window of its own (a second screen on stage): a pad opens it, the next press puts
+ * it back. The host opens and closes the window itself (`Target::SheetWindow`).
+ */
+export const SHEET_WINDOW = "view.sheet_window";
+
 /** Jump to a section. `section` is the 0-based index the block preview uses. */
 export function gotoAddress(section: number): string {
   return `transport.goto.${section + 1}`;

@@ -1,0 +1,81 @@
+/* =============================================================================================
+   Henrys Looper — das Blatt im eigenen Fenster (Bühnenbildschirm). Alles skaliert mit
+   --sheet-fs (aus Fenstergröße und A−/A+, stageLayout.ts) und --stage-pad. Nur Folio-Tokens.
+   ============================================================================================= */
+
+html.sheet-window, html.sheet-window body, html.sheet-window #root { height: 100%; margin: 0; overflow: hidden; background: var(--paper); }
+
+.stage {
+  position: fixed; inset: 0; display: flex; flex-direction: column; min-height: 0;
+  background: var(--paper); color: var(--ink);
+}
+.stage.idle, .stage.idle * { cursor: none; }
+
+/* NOW / NEXT: fest oben, groß */
+.stage .sheet-now {
+  flex: none; padding: calc(var(--sheet-fs) * 0.32) var(--stage-pad) calc(var(--sheet-fs) * 0.36);
+  border-bottom: 2px solid var(--rule-2); background: var(--paper);
+}
+.stage .sheet-now .row { gap: calc(var(--sheet-fs) * 0.35); }
+.stage .sheet-now .row + .row { margin-top: calc(var(--sheet-fs) * 0.12); }
+.stage .sheet-now .k {
+  width: calc(var(--sheet-fs) * 1.7); min-width: 44px;
+  font: 600 max(12px, calc(var(--sheet-fs) * 0.3))/1 var(--f-sans); letter-spacing: .14em; color: var(--ink-3);
+}
+.stage .sheet-now .v { font: 700 calc(var(--sheet-fs) * 0.8)/1.15 var(--f-sans); color: var(--ink); }
+.stage .sheet-now .next .v { font: 500 calc(var(--sheet-fs) * 0.52)/1.2 var(--f-sans); color: var(--ink-2); }
+.stage .sheet-now .v.rec, .stage .sheet-now .next .v.rec { color: var(--rec); }
+.stage .sheet-beats { gap: calc(var(--sheet-fs) * 0.1); }
+.stage .sheet-beats i { width: calc(var(--sheet-fs) * 0.42); height: calc(var(--sheet-fs) * 0.2); border-radius: 2px; }
+
+/* Das Blatt: Zeilen in Mono (Akkorde auf ihren Spalten), die aktuelle Zeile hervorgehoben */
+.stage .sheet-scroll {
+  flex: 1; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: none;
+  padding: calc(var(--sheet-fs) * 0.2) var(--stage-pad) 70vh; line-height: 1.32;
+}
+.stage .sheet-scroll::-webkit-scrollbar { display: none; }
+.stage .sh-part { margin: 1.1em 0 .45em; font: 600 max(14px, calc(var(--sheet-fs) * 0.42))/1.2 var(--f-sans); color: var(--ink-2); }
+.stage .sh-anchor { font-size: .7em; }
+.stage .sh-dir {
+  margin: .35em 0 .3em; padding: .3em .55em; border-left-width: 6px;
+  font: 600 calc(var(--sheet-fs) * 0.62)/1.3 var(--f-sans);
+}
+.stage .sh-dir.active { border-width: 3px; border-left-width: 8px; }
+.stage .sh-ln { padding: .04em 10px .12em; }
+.stage .sh-ln.cur { font-size: 1.1em; font-weight: 700; background: var(--wash); box-shadow: inset 6px 0 0 var(--ink); }
+.stage .sh-ch { height: 1.2em; }
+.stage .sh-chip b { font: 700 .72em/1.2 var(--f-mono); color: var(--ink-3); }
+.stage .sh-ln.cur .sh-chip b { color: var(--ink-2); }
+.stage .sh-chip.on b { color: var(--ink); text-decoration-thickness: max(2px, .08em); text-underline-offset: .15em; }
+.stage .sh-dir.past, .stage .sh-ln.past { opacity: .32; }
+.stage .sh-prog { height: max(3px, calc(var(--sheet-fs) * 0.06)); margin-top: .1em; }
+
+/* Ohne Blatt */
+.stage-empty {
+  margin: auto; max-width: 70vw; text-align: center; color: var(--ink-2);
+  font: 500 clamp(16px, 2.2vw, 30px)/1.4 var(--f-sans);
+}
+.stage-empty .ic { --ic: clamp(40px, 6vw, 96px); color: var(--ink-3); }
+.stage-empty b { display: block; margin: .6em 0 .3em; color: var(--ink); font: 700 clamp(24px, 4vw, 64px)/1.15 var(--f-sans); }
+.stage-empty p { margin: 0; color: var(--ink-3); }
+
+/* Bedienung: unten rechts, blendet ohne Maus aus */
+.stage-ctl {
+  position: absolute; right: 20px; bottom: 20px; z-index: 2; display: flex; gap: 8px; align-items: center;
+  padding: 8px; background: var(--card); border: 1px solid var(--rule-2); border-radius: 12px; box-shadow: var(--shadow-pop);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.stage.idle .stage-ctl { opacity: 0; transform: translateY(8px); pointer-events: none; }
+.stage-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; min-width: 48px; padding: 0 12px;
+  border: 1px solid var(--rule-2); border-radius: 8px; background: var(--btn); color: var(--ink);
+  font: 600 16px/1 var(--f-sans); cursor: pointer;
+}
+.stage-btn:hover { border-color: var(--ink-3); }
+.stage-btn:disabled { opacity: .4; cursor: default; }
+.stage-btn .ic { --ic: 20px; }
+.stage-btn.wide { padding: 0 16px; }
+@media (max-width: 640px) {
+  .stage-btn.wide { font-size: 0; gap: 0; }
+  .stage-btn.wide .ic { --ic: 20px; }
+}

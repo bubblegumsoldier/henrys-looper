@@ -11,6 +11,8 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { CompiledScore, ModelIssue, ScoreDoc } from "../types";
 import { SheetView } from "./SheetView";
 import { useSheetLayout } from "./layout";
+import { useSheetWindowOpen } from "./sheetWindow";
+import { PopOutButton, SheetAwayBar } from "./SheetWindowControls";
 import "./sheet.css";
 
 /** Pause in typing before the text goes into the score. */
@@ -48,6 +50,7 @@ export function SheetEditor({ doc, text, score, errors, notes, editable, edit }:
   const timer = useRef<number | undefined>(undefined);
   const area = useRef<HTMLTextAreaElement | null>(null);
   const layout = useSheetLayout();
+  const away = useSheetWindowOpen();
 
   // Follow the document (undo, the text view) unless typing here is still on its way.
   useEffect(() => {
@@ -136,16 +139,27 @@ export function SheetEditor({ doc, text, score, errors, notes, editable, edit }:
           </div>
         )}
       </section>
-      <div className="sheet-preview" style={{ "--sheet-fs": `${layout.fontSize}px` } as CSSProperties}>
-        {sheet && sheet.items.length > 0 ? (
-          <SheetView sheet={sheet} onLine={goLine} />
+      <div className="sheet-preview-col">
+        {away ? (
+          <SheetAwayBar />
         ) : (
-          <div className="sheet-preview-empty">
-            {local.trim() === ""
-              ? "No sheet yet. Write or paste the lyrics with their chords on the left; the Live view shows them beside the stage (key L)."
-              : "The preview follows once the score is valid."}
+          <div className="sheet-preview-head">
+            <span>Preview</span>
+            <span className="grow" />
+            <PopOutButton />
           </div>
         )}
+        <div className="sheet-preview" style={{ "--sheet-fs": `${layout.fontSize}px` } as CSSProperties}>
+          {sheet && sheet.items.length > 0 ? (
+            <SheetView sheet={sheet} onLine={goLine} />
+          ) : (
+            <div className="sheet-preview-empty">
+              {local.trim() === ""
+                ? "No sheet yet. Write or paste the lyrics with their chords on the left; the Live view shows them beside the stage (key L)."
+                : "The preview follows once the score is valid."}
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

@@ -33,6 +33,8 @@ import type {
   ScoreLoaded,
   StartConfig,
   EngineStateView,
+  PublishedSheet,
+  SheetWindowData,
   TrackSourceId,
 } from "./types";
 import type { MidiBindingOptions, MidiPortView, MidiProfileAction, MidiSaved, MidiView } from "./midi/types";
@@ -363,4 +365,24 @@ export const filesApi = {
   forget: (path: string) => call<RecentFile[]>("score_file_forget", { path }),
   /** Text for "New": the given tracks (normally the engine's) or a default pair. */
   template: (tracks?: TemplateTrack[]) => call<string>("score_template", { tracks: tracks ?? null }),
+};
+
+// ---------------------------------------------------------------------------------------------
+// The sheet in a window of its own (`app/src-tauri/src/sheetwin.rs`)
+// ---------------------------------------------------------------------------------------------
+
+export const sheetWindowApi = {
+  /** Open it where it was last time, or bring it to the front. */
+  open: () => call<void>("sheet_window_open"),
+  /** Close it; the sheet goes back into the main window. */
+  close: () => call<void>("sheet_window_close"),
+  toggle: () => call<void>("sheet_window_toggle"),
+  isOpen: () => call<boolean>("sheet_window_is_open"),
+  /** Full screen on, off, or without `on` the other way round; answers the new state. */
+  fullscreen: (on?: boolean) => call<boolean>("sheet_window_fullscreen", { on: on ?? null }),
+  focusMain: () => call<void>("sheet_window_focus_main"),
+  /** The sheet the stage shows, handed to the host for the sheet window. */
+  publish: (sheet: SheetWindowData) => call<void>("sheet_publish", { sheet }),
+  /** The newest sheet the host holds, with its number. */
+  current: () => call<PublishedSheet | null>("sheet_current"),
 };

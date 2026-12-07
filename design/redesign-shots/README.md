@@ -20,10 +20,18 @@ Template: `design/concepts/manuscript-v3/` (Folio).
 | `live-narrow-light` | 1024 × 700: the margin as a header row, compact cards |
 | `arrangement-*` | Arrangement grid (1a): sections as columns, NOW / UP NEXT, inspector |
 | `arrangement-text-*` | Score as YAML with block preview |
-| `arrangement-sheet-*` | Sheet editor and preview |
+| `arrangement-sheet-*` | Sheet editor and preview (with the pop-out button in the preview's head) |
+| `sheet-window-*` | The sheet in its own window (stage screen), 1920 × 1080: NOW / NEXT, current line held at 40 %, controls bottom right (they fade after 3 s without mouse) |
+| `sheet-window-portrait-*` | The same at 1080 × 1920 (portrait screen): the longest line sets the font, A+ is off |
+| `live-sheet-away-*` | Live while the sheet is in its own window: the sidebar only says so (Show window · Bring back) |
+| `arrangement-sheet-away-*` | Sheet editor while the sheet is in its own window: one line over the preview |
 | `arrangement-mixer-*` | Arrangement with the mixer open |
 | `arrangement-noscore-*` | Arrangement without a score |
 | `setup-{audio,tracks,tempo,midi,plugins,recording,general}-*` | Every Setup page |
+
+The sheet window shots are scaled so the longer side is 1200 px. Preview parameters for them:
+`window=sheet` (the stage window), `popped=1` (the main window while it is open), `scale=`,
+`idle=1` (controls faded out), `full=1` (full-screen icon state).
 
 ## Deliberate deviations from the mockups
 

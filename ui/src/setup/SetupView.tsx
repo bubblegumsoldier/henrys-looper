@@ -1463,6 +1463,7 @@ function GeneralPage({ info }: { info: AppInfo | null }) {
     ["R · O · A · P · S · M", "arrangement: set the selected clips (A = Stack)"],
     ["T", "tap tempo (free looping, while every track is empty)"],
     ["L", "the sheet beside the stage (Live)"],
+    ["Shift+L", "the sheet in its own window (a second screen) - open / back into the main window"],
     ["Shift+Backspace", "clear all (asks first)"],
     ["F", "effect chain in/out"],
     ["X n · V n · D n", "toggle effect n · load preset n · delay note n"],

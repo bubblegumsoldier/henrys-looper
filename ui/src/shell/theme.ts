@@ -1,12 +1,17 @@
 //! Light (paper) or Night (stage). One class on `<html>` switches every token in
 //! `design/tokens.css`; the choice is remembered. Without a stored choice the system's
 //! appearance decides, so a Mac in dark mode opens the app in Night.
+//!
+//! The sheet in a window of its own (`?window=sheet`) keeps a choice of its own and starts in
+//! Night: on a stage screen in a dark room, light paper glares. Both windows share one
+//! `localStorage`, hence the separate key.
 
 import { useSyncExternalStore } from "react";
+import { IS_SHEET_WINDOW } from "../windowKind";
 
 export type Theme = "light" | "night";
 
-const KEY = "looper.theme";
+const KEY = IS_SHEET_WINDOW ? "sheetWindow.theme" : "looper.theme";
 
 function systemTheme(): Theme {
   try {
@@ -25,7 +30,7 @@ function stored(): Theme | null {
   }
 }
 
-let current: Theme = typeof window === "undefined" ? "light" : (stored() ?? systemTheme());
+let current: Theme = typeof window === "undefined" ? "light" : (stored() ?? (IS_SHEET_WINDOW ? "night" : systemTheme()));
 const listeners = new Set<() => void>();
 
 function apply(): void {

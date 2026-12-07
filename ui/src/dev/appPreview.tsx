@@ -8,6 +8,9 @@
 //!   zoom=0.1|0.5|1                sheet=1 (sheet beside the stage)   detail=<track> (track drawer)
 //!   tab=grid|text|sheet|mixer     learn=1 (MIDI learn)               engine=1 (engine panel)
 //!   animate=1                     (the clock runs: for checking redraw cost, not for screenshots)
+//!   window=sheet                  the sheet in a window of its own (the stage screen); with it:
+//!                                 scale=<factor> (A−/A+), idle=1 (controls fade out as without mouse)
+//!   popped=1                      the main window while the sheet is in its own window
 
 import { readFileSync } from "./previewText";
 import { EVENING_PARSE, freeStatus, songStatus, baseStatus } from "./previewState";
@@ -67,6 +70,13 @@ const tab = q.get("tab");
 if (tab === "mixer") localStorage.setItem(MIXER_KEY, JSON.stringify({ open: true, full: false }));
 else if (tab) localStorage.setItem("arr.view", JSON.stringify(tab));
 localStorage.setItem("live.sheet", JSON.stringify({ open: q.get("sheet") === "1", width: 0.4, fontSize: 22 }));
+// The sheet window keeps its own theme (Night unless it says otherwise) and its own text size.
+if (q.get("theme")) localStorage.setItem("sheetWindow.theme", theme === "night" ? "night" : "light");
+if (q.get("scale")) localStorage.setItem("sheetWindow.scale", q.get("scale")!);
+// Still pictures with the controls on show, unless the fade-out is what is looked at.
+(window as unknown as { __STAGE_IDLE_MS__: number }).__STAGE_IDLE_MS__ = q.get("idle") === "1" ? 300 : 1e9;
+(window as unknown as { __STAGE_FULLSCREEN__: boolean }).__STAGE_FULLSCREEN__ = q.get("full") === "1";
+const sheetWindow = q.get("window") === "sheet";
 const withScore = scenario !== "free" && scenario !== "noscore" && scenario !== "empty";
 if (withScore) {
   const text = readFileSync();
@@ -247,6 +257,28 @@ function answer(cmd: string, args: Record<string, unknown>): unknown {
       ];
     case "recording_state":
       return null;
+    case "sheet_window_is_open":
+      return q.get("popped") === "1" || sheetWindow;
+    case "sheet_current": {
+      const score = parse.score;
+      if (!score || !withScore) return null;
+      return {
+        seq: 1,
+        data: {
+          title: score.title,
+          sheet: score.sheet ?? null,
+          sections: score.sections.map((s: { bars: number; autorelease: boolean }) => ({ bars: s.bars, autorelease: s.autorelease })),
+        },
+      };
+    }
+    case "sheet_publish":
+    case "sheet_window_open":
+    case "sheet_window_close":
+    case "sheet_window_toggle":
+    case "sheet_window_focus_main":
+      return null;
+    case "sheet_window_fullscreen":
+      return false;
     default:
       if (cmd.startsWith("plugin_")) return rack;
       unknown.add(cmd);
@@ -275,7 +307,9 @@ window.__previewUnknown = unknown;
     calls.push({ cmd, args });
     return answer(cmd, args);
   },
-  metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
+  metadata: sheetWindow
+    ? { currentWindow: { label: "sheet" }, currentWebview: { label: "sheet", windowLabel: "sheet" } }
+    : { currentWindow: { label: "main" }, currentWebview: { label: "main", windowLabel: "main" } },
 };
 (window as unknown as { __TAURI_EVENT_PLUGIN_INTERNALS__: unknown }).__TAURI_EVENT_PLUGIN_INTERNALS__ = { unregisterListener: () => undefined };
 

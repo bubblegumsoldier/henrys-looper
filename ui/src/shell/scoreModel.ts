@@ -21,6 +21,19 @@ export function setLoadedScore(score: CompiledScore | null): void {
   for (const l of listeners) l();
 }
 
+/** The loaded score right now, outside React. */
+export function loadedScore(): CompiledScore | null {
+  return loaded;
+}
+
+/** Called after every change of the loaded score. Returns the unsubscribe function. */
+export function subscribeLoadedScore(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
 export function useLoadedScore(): CompiledScore | null {
   return useSyncExternalStore(
     (l) => {

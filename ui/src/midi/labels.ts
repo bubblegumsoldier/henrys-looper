@@ -122,6 +122,7 @@ const GLOBAL_PART: Record<string, string> = {
   "global.bus.main.gain": "Main volume",
   "global.bus.monitor.gain": "Headphone volume",
   "view.timeline_zoom": "Timeline zoom",
+  "view.sheet_window": "Sheet window",
 };
 
 const BUS: Record<string, string> = { main: T.main, monitor: T.monitorBus };

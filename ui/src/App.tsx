@@ -38,6 +38,7 @@ import { useScoreModelSync } from "./shell/scoreModel";
 import { useWindowTitle } from "./shell/windowTitle";
 import { IS_MAC } from "./platform";
 import { startScoreMix } from "./mixer/scoreMix";
+import { startSheetPublisher, useSheetWindowKey, watchSheetWindow } from "./sheet/sheetWindow";
 
 const MODE_KEY = "looper.mode";
 
@@ -74,6 +75,10 @@ export default function App() {
   // K toggles the click in every view; its state is kept for the next start.
   useClickKey();
   useRememberClick();
+  // The sheet in a window of its own: whether it is open, the sheet it shows, Shift+L.
+  useEffect(() => watchSheetWindow(), []);
+  useEffect(() => startSheetPublisher(), []);
+  useSheetWindowKey();
 
   useEffect(() => {
     if (error) fail(error);

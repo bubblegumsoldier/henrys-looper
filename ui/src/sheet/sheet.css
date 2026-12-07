@@ -174,3 +174,18 @@
 .sheet-edit textarea { background: var(--card); color: var(--ink); font-family: var(--f-mono); }
 .sheet-edit .issues { border-top: 1px solid var(--rule-2); }
 .sheet-preview .sh-ln:hover { background: var(--wash); }
+
+/* --- Das Blatt im eigenen Fenster: was das Hauptfenster dann zeigt ---------------------------- */
+.sheet-side-away { width: 210px; min-width: 0; max-width: none; }
+.sheet-away { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 18px 18px 18px 20px; color: var(--ink-3); font: 500 13px/1.4 var(--f-sans); }
+.sheet-away > .ic { --ic: 22px; color: var(--ink-3); }
+.sheet-away b { color: var(--ink); font: 700 15px/1.3 var(--f-sans); }
+.sheet-away-btns { display: flex; flex-direction: column; align-items: stretch; gap: 6px; align-self: stretch; margin-top: 4px; }
+.sheet-away .sheet-btn, .sheet-away-bar .sheet-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+
+.sheet-preview-col { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.sheet-preview-col > .sheet-preview { flex: 1; }
+.sheet-preview-head { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 22px; border-bottom: 1px solid var(--rule-2); color: var(--ink-3); font: 600 11px/1 var(--f-sans); letter-spacing: .14em; text-transform: uppercase; }
+.sheet-preview-head .grow, .sheet-away-bar .grow { flex: 1; }
+.sheet-away-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 22px; border-bottom: 1px solid var(--rule-2); background: var(--wash); color: var(--ink); font: 600 13px/1.2 var(--f-sans); }
+.sheet-away-bar > .ic { --ic: 16px; color: var(--ink-3); }
