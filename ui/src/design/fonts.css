@@ -1,0 +1,47 @@
+/* Schriften, lokal mitgeliefert (keine Webfonts zur Laufzeit). Beide SIL Open Font License 1.1,
+   Lizenztexte in ./fonts/OFL-*.txt.
+   - Familjen Grotesk (variabel 400-700): Text und Bedienung - github.com/Familjen-Sthlm/Familjen-Grotesk
+   - IBM Plex Mono 400/500/600/700: Daten - github.com/IBM/plex */
+
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("./fonts/FamiljenGrotesk-Variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "Familjen Grotesk";
+  src: url("./fonts/FamiljenGrotesk-Italic-Variable.ttf") format("truetype");
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/IBMPlexMono-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/IBMPlexMono-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+  font-display: block;
+}
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("./fonts/IBMPlexMono-Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: block;
+}

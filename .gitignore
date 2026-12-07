@@ -19,5 +19,6 @@ ui/autopilot.local.json
 
 # Rust: seit dem Cargo-Workspace liegen alle Artefakte im Wurzel-target/
 target/
+target-*/
 # Von tauri-build erzeugt (Berechtigungs-Schemas), gehoert nicht ins Repo
 app/src-tauri/gen/

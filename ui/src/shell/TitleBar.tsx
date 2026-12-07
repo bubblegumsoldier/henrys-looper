@@ -35,6 +35,7 @@ import {
   type ScoreView,
 } from "./scoreTransport";
 import { PHASE, T, num } from "./terms";
+import { toggleTheme, useTheme } from "./theme";
 import type { LooperStatus } from "../types";
 
 export type Mode = "arrangement" | "live";
@@ -111,6 +112,7 @@ export function TitleBar({ mode, setupOpen, onMode, onSetup, enginePanelOpen, on
   const score = useScore();
   const learn = useLearnMode();
   const midi = useMidiView();
+  const look = useTheme();
 
   const toggleLearn = () => {
     const next = !learn;
@@ -128,6 +130,10 @@ export function TitleBar({ mode, setupOpen, onMode, onSetup, enginePanelOpen, on
 
   return (
     <header className={`titlebar${IS_MAC ? " mac" : ""}${showTransport ? " with-transport" : ""}`} data-tauri-drag-region>
+      <span className="wordmark" data-tauri-drag-region>
+        Henrys Looper
+      </span>
+      <span className="sep wm-sep" />
       <Doc score={score} />
       {showTransport && (
         <>
@@ -183,6 +189,14 @@ export function TitleBar({ mode, setupOpen, onMode, onSetup, enginePanelOpen, on
       <OutputClip onOpen={() => !enginePanelOpen && onEnginePanel()} />
       <LoadMeter onToggle={onEnginePanel} />
       <StatusPill facts={facts} open={enginePanelOpen} onClick={onEnginePanel} />
+      <button
+        className="btn sq ghost theme-btn"
+        onClick={toggleTheme}
+        title={look === "night" ? "Light: paper colours for daylight and rehearsal" : "Night: dark colours for the stage"}
+        aria-label={look === "night" ? "Switch to light" : "Switch to night"}
+      >
+        <Icon name={look === "night" ? "sun" : "moon"} />
+      </button>
       <button
         className={`btn sq ghost${setupOpen ? " on" : ""}`}
         onClick={onSetup}

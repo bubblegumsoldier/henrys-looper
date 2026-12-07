@@ -129,7 +129,7 @@ export default function App() {
 
   return (
     <div className={`window${learn ? " learn-on" : ""}${IS_MAC ? " mac" : ""}`}>
-      {import.meta.env.DEV && (
+      {import.meta.env.DEV && !("__LOOPER_PREVIEW__" in window) && (
         // A development build (`tauri dev`) must never be mistaken for the owner's own app: the
         // title bar hides the window title, so the whole window carries a frame and a label.
         <div

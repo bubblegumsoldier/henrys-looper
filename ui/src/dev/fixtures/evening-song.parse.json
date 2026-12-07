@@ -1,0 +1,2832 @@
+{
+  "ok": true,
+  "doc": {
+    "title": "Evening Song",
+    "bpm": 96.0,
+    "time_signature": "4/4",
+    "count_in": 1,
+    "tracks": [
+      {
+        "name": "guitar",
+        "input": 2,
+        "pan": -0.2,
+        "line": 9
+      },
+      {
+        "name": "voice",
+        "input": 1,
+        "pan": 0.1,
+        "line": 10
+      },
+      {
+        "name": "choir",
+        "input": 1,
+        "pan": 0.3,
+        "line": 11
+      },
+      {
+        "name": "bass",
+        "input": 2,
+        "line": 12
+      },
+      {
+        "name": "perc",
+        "input": 2,
+        "pan": -0.3,
+        "line": 13
+      },
+      {
+        "name": "drums",
+        "input": 2,
+        "line": 14
+      }
+    ],
+    "midi": [],
+    "sections": [
+      {
+        "id": "Intro",
+        "bars": 4,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "record",
+            "line": 20
+          },
+          {
+            "track": "voice",
+            "state": "stop",
+            "line": 20
+          },
+          {
+            "track": "choir",
+            "state": "stop",
+            "line": 20
+          },
+          {
+            "track": "bass",
+            "state": "stop",
+            "line": 20
+          },
+          {
+            "track": "perc",
+            "state": "stop",
+            "line": 20
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 20
+          }
+        ],
+        "line": 17,
+        "resolved": {
+          "bars": {
+            "value": 4,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Verse_1",
+        "bars": 8,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 24
+          },
+          {
+            "track": "voice",
+            "state": "hear_through",
+            "line": 24
+          },
+          {
+            "track": "choir",
+            "state": "stop",
+            "line": 24
+          },
+          {
+            "track": "bass",
+            "state": "record",
+            "line": 24
+          },
+          {
+            "track": "perc",
+            "state": "stop",
+            "line": 24
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 24
+          }
+        ],
+        "line": 21,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "hear_through",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Chorus",
+        "bars": 8,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 28
+          },
+          {
+            "track": "voice",
+            "state": "record",
+            "line": 28
+          },
+          {
+            "track": "choir",
+            "state": "record",
+            "line": 28
+          },
+          {
+            "track": "bass",
+            "state": "play",
+            "line": 28
+          },
+          {
+            "track": "perc",
+            "state": "record",
+            "line": 28
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 28
+          }
+        ],
+        "line": 25,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Verse_2",
+        "bars": 8,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 32
+          },
+          {
+            "track": "voice",
+            "state": "hear_through",
+            "line": 32
+          },
+          {
+            "track": "choir",
+            "state": "play",
+            "line": 32
+          },
+          {
+            "track": "bass",
+            "state": "play",
+            "line": 32
+          },
+          {
+            "track": "perc",
+            "state": "play",
+            "line": 32
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 32
+          }
+        ],
+        "line": 29,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "hear_through",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Chorus_2",
+        "bars": 8,
+        "autorelease": false,
+        "quantize": "bar",
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 37
+          },
+          {
+            "track": "voice",
+            "state": "record",
+            "line": 37
+          },
+          {
+            "track": "choir",
+            "state": "overdub",
+            "line": 37
+          },
+          {
+            "track": "bass",
+            "state": "play",
+            "line": 37
+          },
+          {
+            "track": "perc",
+            "state": "play",
+            "line": 37
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 37
+          }
+        ],
+        "line": 33,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": false,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "bar",
+            "from": {
+              "kind": "own"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "record",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "overdub",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Bridge",
+        "bars": 8,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 41
+          },
+          {
+            "track": "voice",
+            "state": "play",
+            "line": 41
+          },
+          {
+            "track": "choir",
+            "state": "stack",
+            "line": 41
+          },
+          {
+            "track": "bass",
+            "state": "play",
+            "line": 41
+          },
+          {
+            "track": "perc",
+            "state": "play",
+            "line": 41
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 41
+          }
+        ],
+        "line": 38,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "stack",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Chorus_3",
+        "bars": 8,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "play",
+            "line": 45
+          },
+          {
+            "track": "voice",
+            "state": "play",
+            "line": 45
+          },
+          {
+            "track": "choir",
+            "state": "play",
+            "line": 45
+          },
+          {
+            "track": "bass",
+            "state": "play",
+            "line": 45
+          },
+          {
+            "track": "perc",
+            "state": "play",
+            "line": 45
+          },
+          {
+            "track": "drums",
+            "state": "play",
+            "line": 45
+          }
+        ],
+        "line": 42,
+        "resolved": {
+          "bars": {
+            "value": 8,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "play",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      },
+      {
+        "id": "Outro",
+        "bars": 4,
+        "autorelease": true,
+        "tracks": [
+          {
+            "track": "guitar",
+            "state": "stop",
+            "line": 49
+          },
+          {
+            "track": "voice",
+            "state": "stop",
+            "line": 49
+          },
+          {
+            "track": "choir",
+            "state": "stop",
+            "line": 49
+          },
+          {
+            "track": "bass",
+            "state": "stop",
+            "line": 49
+          },
+          {
+            "track": "perc",
+            "state": "stop",
+            "line": 49
+          },
+          {
+            "track": "drums",
+            "state": "stop",
+            "line": 49
+          }
+        ],
+        "line": 46,
+        "resolved": {
+          "bars": {
+            "value": 4,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "autorelease": {
+            "value": true,
+            "from": {
+              "kind": "own"
+            }
+          },
+          "quantize": {
+            "value": "loop",
+            "from": {
+              "kind": "default"
+            }
+          },
+          "tracks": [
+            {
+              "track": "guitar",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "voice",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "choir",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "bass",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "perc",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            },
+            {
+              "track": "drums",
+              "state": "stop",
+              "from": {
+                "kind": "own"
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "sheet": "beats per chord: 2\n\n# Intro @Intro\n> REC guitar · 4 bars\nAm      F       C       G\nAm      F       C       G\n\n# Verse 1 @Verse_1\nAm                  F\nKitchen radio humming low |2\nC                   G\nsongs nobody seems to know |2\nAm                  F\nPaper lanterns on the stair |2\nC                   G\nnobody is waiting there |2\n\n# Chorus @Chorus\n> REC voice, choir, perc · 8 bars\n[C]Waiting on the [G]last train |2\n[Am]Count the carriages, [F]one by one |2\n[C]Waiting on the [G]last train |2\n[Am]sing until the [F]night is done |2\n\n# Verse 2 @Verse_2\nAm                  F\nHarbour lights on the water |2\nC                   G\nevery window keeps its own |2\nAm                  F\nSomebody whistles in the stairwell |2\nC                   G\nhalf a tune and then it's gone |2\n\n# Chorus 2 @Chorus_2\n> REC voice · 4 bars\nAm                  F\nKitchen radio humming low |2\nC                   G\nWaiting on the last train |2\nAm                  F\nCount the carriages, one by one |2\nC                   G\nsing until the night is done |2\n\n# Bridge @Bridge\n> STACK choir · a layer every pass\nF       G       Am      Am\nF                   G\nTickets in a paper cup |2\nAm\nhold on, hold on |2\nF                   G\none more for the road |2\n\n# Chorus 3 @Chorus_3\n[C]Waiting on the [G]last train |2\n[Am]Count the carriages, [F]one by one |2\n[C]Waiting on the [G]last train |2\n[Am]sing until the [F]night is done |2\n\n# Outro @Outro\n> Let it ring\n(silence) |4\n",
+    "header": [
+      "Preview fixture for the design previews (ui/dev/preview.html). Invented song, invented",
+      "placeholder text - not a real song and not a real score file."
+    ]
+  },
+  "score": {
+    "title": "Evening Song",
+    "bpm": 96.0,
+    "time_signature": "4/4",
+    "beats_per_bar": 4,
+    "beat_unit": 4,
+    "count_in": 1,
+    "tracks": [
+      {
+        "name": "guitar",
+        "index": 0,
+        "input": 2,
+        "input_channel": 1,
+        "channels": 1,
+        "pan": -0.2,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      },
+      {
+        "name": "voice",
+        "index": 1,
+        "input": 1,
+        "input_channel": 0,
+        "channels": 1,
+        "pan": 0.1,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      },
+      {
+        "name": "choir",
+        "index": 2,
+        "input": 1,
+        "input_channel": 0,
+        "channels": 1,
+        "pan": 0.3,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      },
+      {
+        "name": "bass",
+        "index": 3,
+        "input": 2,
+        "input_channel": 1,
+        "channels": 1,
+        "pan": 0.0,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      },
+      {
+        "name": "perc",
+        "index": 4,
+        "input": 2,
+        "input_channel": 1,
+        "channels": 1,
+        "pan": -0.3,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      },
+      {
+        "name": "drums",
+        "index": 5,
+        "input": 2,
+        "input_channel": 1,
+        "channels": 1,
+        "pan": 0.0,
+        "monitor": true,
+        "latency_trim": 0,
+        "bus": "main+monitor",
+        "monitor_bus": "monitor"
+      }
+    ],
+    "midi": {},
+    "sections": [
+      {
+        "id": "Intro",
+        "index": 0,
+        "bars": 4,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "record",
+          "voice": "stop",
+          "choir": "stop",
+          "bass": "stop",
+          "perc": "stop",
+          "drums": "play"
+        },
+        "source_line": 17
+      },
+      {
+        "id": "Verse_1",
+        "index": 1,
+        "bars": 8,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "play",
+          "voice": "hear_through",
+          "choir": "stop",
+          "bass": "record",
+          "perc": "stop",
+          "drums": "play"
+        },
+        "source_line": 21
+      },
+      {
+        "id": "Chorus",
+        "index": 2,
+        "bars": 8,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "play",
+          "voice": "record",
+          "choir": "record",
+          "bass": "play",
+          "perc": "record",
+          "drums": "play"
+        },
+        "source_line": 25
+      },
+      {
+        "id": "Verse_2",
+        "index": 3,
+        "bars": 8,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "play",
+          "voice": "hear_through",
+          "choir": "play",
+          "bass": "play",
+          "perc": "play",
+          "drums": "play"
+        },
+        "source_line": 29
+      },
+      {
+        "id": "Chorus_2",
+        "index": 4,
+        "bars": 8,
+        "autorelease": false,
+        "quantize": "bar",
+        "tracks": {
+          "guitar": "play",
+          "voice": "record",
+          "choir": "overdub",
+          "bass": "play",
+          "perc": "play",
+          "drums": "play"
+        },
+        "source_line": 33
+      },
+      {
+        "id": "Bridge",
+        "index": 5,
+        "bars": 8,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "play",
+          "voice": "play",
+          "choir": "stack",
+          "bass": "play",
+          "perc": "play",
+          "drums": "play"
+        },
+        "source_line": 38
+      },
+      {
+        "id": "Chorus_3",
+        "index": 6,
+        "bars": 8,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "play",
+          "voice": "play",
+          "choir": "play",
+          "bass": "play",
+          "perc": "play",
+          "drums": "play"
+        },
+        "source_line": 42
+      },
+      {
+        "id": "Outro",
+        "index": 7,
+        "bars": 4,
+        "autorelease": true,
+        "quantize": "loop",
+        "tracks": {
+          "guitar": "stop",
+          "voice": "stop",
+          "choir": "stop",
+          "bass": "stop",
+          "perc": "stop",
+          "drums": "stop"
+        },
+        "source_line": 46
+      }
+    ],
+    "sheet": {
+      "items": [
+        {
+          "kind": "part",
+          "name": "Intro",
+          "section": "Intro",
+          "at": 0.0,
+          "line": 3
+        },
+        {
+          "kind": "direction",
+          "text": "REC guitar · 4 bars",
+          "rec": true,
+          "bars": 0.0,
+          "start": 0.0,
+          "line": 4
+        },
+        {
+          "kind": "line",
+          "text": "",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 8
+            },
+            {
+              "name": "C",
+              "col": 16
+            },
+            {
+              "name": "G",
+              "col": 24
+            }
+          ],
+          "bars": 2.0,
+          "start": 0.0,
+          "line": 5
+        },
+        {
+          "kind": "line",
+          "text": "",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 8
+            },
+            {
+              "name": "C",
+              "col": 16
+            },
+            {
+              "name": "G",
+              "col": 24
+            }
+          ],
+          "bars": 2.0,
+          "start": 2.0,
+          "line": 6
+        },
+        {
+          "kind": "part",
+          "name": "Verse 1",
+          "section": "Verse_1",
+          "at": 4.0,
+          "line": 8
+        },
+        {
+          "kind": "line",
+          "text": "Kitchen radio humming low",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 4.0,
+          "line": 10
+        },
+        {
+          "kind": "line",
+          "text": "songs nobody seems to know",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 6.0,
+          "line": 12
+        },
+        {
+          "kind": "line",
+          "text": "Paper lanterns on the stair",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 8.0,
+          "line": 14
+        },
+        {
+          "kind": "line",
+          "text": "nobody is waiting there",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 10.0,
+          "line": 16
+        },
+        {
+          "kind": "part",
+          "name": "Chorus",
+          "section": "Chorus",
+          "at": 12.0,
+          "line": 18
+        },
+        {
+          "kind": "direction",
+          "text": "REC voice, choir, perc · 8 bars",
+          "rec": true,
+          "bars": 0.0,
+          "start": 12.0,
+          "line": 19
+        },
+        {
+          "kind": "line",
+          "text": "Waiting on the last train",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 12.0,
+          "line": 20
+        },
+        {
+          "kind": "line",
+          "text": "Count the carriages, one by one",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 21
+            }
+          ],
+          "bars": 2.0,
+          "start": 14.0,
+          "line": 21
+        },
+        {
+          "kind": "line",
+          "text": "Waiting on the last train",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 16.0,
+          "line": 22
+        },
+        {
+          "kind": "line",
+          "text": "sing until the night is done",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 18.0,
+          "line": 23
+        },
+        {
+          "kind": "part",
+          "name": "Verse 2",
+          "section": "Verse_2",
+          "at": 20.0,
+          "line": 25
+        },
+        {
+          "kind": "line",
+          "text": "Harbour lights on the water",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 20.0,
+          "line": 27
+        },
+        {
+          "kind": "line",
+          "text": "every window keeps its own",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 22.0,
+          "line": 29
+        },
+        {
+          "kind": "line",
+          "text": "Somebody whistles in the stairwell",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 24.0,
+          "line": 31
+        },
+        {
+          "kind": "line",
+          "text": "half a tune and then it's gone",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 26.0,
+          "line": 33
+        },
+        {
+          "kind": "part",
+          "name": "Chorus 2",
+          "section": "Chorus_2",
+          "at": 28.0,
+          "line": 35
+        },
+        {
+          "kind": "direction",
+          "text": "REC voice · 4 bars",
+          "rec": true,
+          "bars": 0.0,
+          "start": 28.0,
+          "line": 36
+        },
+        {
+          "kind": "line",
+          "text": "Kitchen radio humming low",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 28.0,
+          "line": 38
+        },
+        {
+          "kind": "line",
+          "text": "Waiting on the last train",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 30.0,
+          "line": 40
+        },
+        {
+          "kind": "line",
+          "text": "Count the carriages, one by one",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 32.0,
+          "line": 42
+        },
+        {
+          "kind": "line",
+          "text": "sing until the night is done",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 34.0,
+          "line": 44
+        },
+        {
+          "kind": "part",
+          "name": "Bridge",
+          "section": "Bridge",
+          "at": 36.0,
+          "line": 46
+        },
+        {
+          "kind": "direction",
+          "text": "STACK choir · a layer every pass",
+          "rec": false,
+          "bars": 0.0,
+          "start": 36.0,
+          "line": 47
+        },
+        {
+          "kind": "line",
+          "text": "",
+          "chords": [
+            {
+              "name": "F",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 8
+            },
+            {
+              "name": "Am",
+              "col": 16
+            },
+            {
+              "name": "Am",
+              "col": 24
+            }
+          ],
+          "bars": 2.0,
+          "start": 36.0,
+          "line": 48
+        },
+        {
+          "kind": "line",
+          "text": "Tickets in a paper cup",
+          "chords": [
+            {
+              "name": "F",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 38.0,
+          "line": 50
+        },
+        {
+          "kind": "line",
+          "text": "hold on, hold on",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            }
+          ],
+          "bars": 2.0,
+          "start": 40.0,
+          "line": 52
+        },
+        {
+          "kind": "line",
+          "text": "one more for the road",
+          "chords": [
+            {
+              "name": "F",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 20
+            }
+          ],
+          "bars": 2.0,
+          "start": 42.0,
+          "line": 54
+        },
+        {
+          "kind": "part",
+          "name": "Chorus 3",
+          "section": "Chorus_3",
+          "at": 44.0,
+          "line": 56
+        },
+        {
+          "kind": "line",
+          "text": "Waiting on the last train",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 44.0,
+          "line": 57
+        },
+        {
+          "kind": "line",
+          "text": "Count the carriages, one by one",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 21
+            }
+          ],
+          "bars": 2.0,
+          "start": 46.0,
+          "line": 58
+        },
+        {
+          "kind": "line",
+          "text": "Waiting on the last train",
+          "chords": [
+            {
+              "name": "C",
+              "col": 0
+            },
+            {
+              "name": "G",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 48.0,
+          "line": 59
+        },
+        {
+          "kind": "line",
+          "text": "sing until the night is done",
+          "chords": [
+            {
+              "name": "Am",
+              "col": 0
+            },
+            {
+              "name": "F",
+              "col": 15
+            }
+          ],
+          "bars": 2.0,
+          "start": 50.0,
+          "line": 60
+        },
+        {
+          "kind": "part",
+          "name": "Outro",
+          "section": "Outro",
+          "at": 52.0,
+          "line": 62
+        },
+        {
+          "kind": "direction",
+          "text": "Let it ring",
+          "rec": false,
+          "bars": 0.0,
+          "start": 52.0,
+          "line": 63
+        },
+        {
+          "kind": "line",
+          "text": "(silence)",
+          "chords": [],
+          "bars": 4.0,
+          "start": 52.0,
+          "line": 64
+        }
+      ],
+      "total": 56.0,
+      "spans": [
+        {
+          "start": 0.0,
+          "end": 4.0
+        },
+        {
+          "start": 4.0,
+          "end": 12.0
+        },
+        {
+          "start": 12.0,
+          "end": 20.0
+        },
+        {
+          "start": 20.0,
+          "end": 28.0
+        },
+        {
+          "start": 28.0,
+          "end": 36.0
+        },
+        {
+          "start": 36.0,
+          "end": 44.0
+        },
+        {
+          "start": 44.0,
+          "end": 52.0
+        },
+        {
+          "start": 52.0,
+          "end": 56.0
+        }
+      ]
+    }
+  },
+  "locations": [
+    {
+      "at": {
+        "kind": "score",
+        "field": "title"
+      },
+      "line": 3,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "bpm"
+      },
+      "line": 4,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "time_signature"
+      },
+      "line": 5,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "count_in"
+      },
+      "line": 6,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "tracks"
+      },
+      "line": 8,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 0,
+        "name": "guitar"
+      },
+      "line": 9,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 0,
+        "name": "guitar",
+        "field": "input"
+      },
+      "line": 9,
+      "column": 12
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 0,
+        "name": "guitar",
+        "field": "pan"
+      },
+      "line": 9,
+      "column": 22
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 1,
+        "name": "voice"
+      },
+      "line": 10,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 1,
+        "name": "voice",
+        "field": "input"
+      },
+      "line": 10,
+      "column": 11
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 1,
+        "name": "voice",
+        "field": "pan"
+      },
+      "line": 10,
+      "column": 21
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 2,
+        "name": "choir"
+      },
+      "line": 11,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 2,
+        "name": "choir",
+        "field": "input"
+      },
+      "line": 11,
+      "column": 11
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 2,
+        "name": "choir",
+        "field": "pan"
+      },
+      "line": 11,
+      "column": 21
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 3,
+        "name": "bass"
+      },
+      "line": 12,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 3,
+        "name": "bass",
+        "field": "input"
+      },
+      "line": 12,
+      "column": 10
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 4,
+        "name": "perc"
+      },
+      "line": 13,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 4,
+        "name": "perc",
+        "field": "input"
+      },
+      "line": 13,
+      "column": 10
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 4,
+        "name": "perc",
+        "field": "pan"
+      },
+      "line": 13,
+      "column": 20
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 5,
+        "name": "drums"
+      },
+      "line": 14,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "track",
+        "index": 5,
+        "name": "drums",
+        "field": "input"
+      },
+      "line": 14,
+      "column": 11
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "sections"
+      },
+      "line": 16,
+      "column": 1
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 0,
+        "id": "Intro"
+      },
+      "line": 17,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 0,
+        "id": "Intro",
+        "field": "id"
+      },
+      "line": 17,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 0,
+        "id": "Intro",
+        "field": "bars"
+      },
+      "line": 18,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 0,
+        "id": "Intro",
+        "field": "autorelease"
+      },
+      "line": 19,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 0,
+        "id": "Intro",
+        "field": "tracks"
+      },
+      "line": 20,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 20,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 20,
+      "column": 30
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 20,
+      "column": 43
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 20,
+      "column": 56
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 20,
+      "column": 68
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 0,
+        "section_id": "Intro",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 20,
+      "column": 80
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 1,
+        "id": "Verse_1"
+      },
+      "line": 21,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 1,
+        "id": "Verse_1",
+        "field": "id"
+      },
+      "line": 21,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 1,
+        "id": "Verse_1",
+        "field": "bars"
+      },
+      "line": 22,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 1,
+        "id": "Verse_1",
+        "field": "autorelease"
+      },
+      "line": 23,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 1,
+        "id": "Verse_1",
+        "field": "tracks"
+      },
+      "line": 24,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 24,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 24,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 24,
+      "column": 49
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 24,
+      "column": 62
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 24,
+      "column": 76
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 1,
+        "section_id": "Verse_1",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 24,
+      "column": 88
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 2,
+        "id": "Chorus"
+      },
+      "line": 25,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 2,
+        "id": "Chorus",
+        "field": "id"
+      },
+      "line": 25,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 2,
+        "id": "Chorus",
+        "field": "bars"
+      },
+      "line": 26,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 2,
+        "id": "Chorus",
+        "field": "autorelease"
+      },
+      "line": 27,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 2,
+        "id": "Chorus",
+        "field": "tracks"
+      },
+      "line": 28,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 28,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 28,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 28,
+      "column": 43
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 28,
+      "column": 58
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 28,
+      "column": 70
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 2,
+        "section_id": "Chorus",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 28,
+      "column": 84
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 3,
+        "id": "Verse_2"
+      },
+      "line": 29,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 3,
+        "id": "Verse_2",
+        "field": "id"
+      },
+      "line": 29,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 3,
+        "id": "Verse_2",
+        "field": "bars"
+      },
+      "line": 30,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 3,
+        "id": "Verse_2",
+        "field": "autorelease"
+      },
+      "line": 31,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 3,
+        "id": "Verse_2",
+        "field": "tracks"
+      },
+      "line": 32,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 32,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 32,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 32,
+      "column": 49
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 32,
+      "column": 62
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 32,
+      "column": 74
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 3,
+        "section_id": "Verse_2",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 32,
+      "column": 86
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2"
+      },
+      "line": 33,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2",
+        "field": "id"
+      },
+      "line": 33,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2",
+        "field": "bars"
+      },
+      "line": 34,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2",
+        "field": "autorelease"
+      },
+      "line": 35,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2",
+        "field": "quantize"
+      },
+      "line": 36,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 4,
+        "id": "Chorus_2",
+        "field": "tracks"
+      },
+      "line": 37,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 37,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 37,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 37,
+      "column": 43
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 37,
+      "column": 59
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 37,
+      "column": 71
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 4,
+        "section_id": "Chorus_2",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 37,
+      "column": 83
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 5,
+        "id": "Bridge"
+      },
+      "line": 38,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 5,
+        "id": "Bridge",
+        "field": "id"
+      },
+      "line": 38,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 5,
+        "id": "Bridge",
+        "field": "bars"
+      },
+      "line": 39,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 5,
+        "id": "Bridge",
+        "field": "autorelease"
+      },
+      "line": 40,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 5,
+        "id": "Bridge",
+        "field": "tracks"
+      },
+      "line": 41,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 41,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 41,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 41,
+      "column": 41
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 41,
+      "column": 55
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 41,
+      "column": 67
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 5,
+        "section_id": "Bridge",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 41,
+      "column": 79
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 6,
+        "id": "Chorus_3"
+      },
+      "line": 42,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 6,
+        "id": "Chorus_3",
+        "field": "id"
+      },
+      "line": 42,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 6,
+        "id": "Chorus_3",
+        "field": "bars"
+      },
+      "line": 43,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 6,
+        "id": "Chorus_3",
+        "field": "autorelease"
+      },
+      "line": 44,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 6,
+        "id": "Chorus_3",
+        "field": "tracks"
+      },
+      "line": 45,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 45,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 45,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 45,
+      "column": 41
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 45,
+      "column": 54
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 45,
+      "column": 66
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 6,
+        "section_id": "Chorus_3",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 45,
+      "column": 78
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 7,
+        "id": "Outro"
+      },
+      "line": 46,
+      "column": 3
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 7,
+        "id": "Outro",
+        "field": "id"
+      },
+      "line": 46,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 7,
+        "id": "Outro",
+        "field": "bars"
+      },
+      "line": 47,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 7,
+        "id": "Outro",
+        "field": "autorelease"
+      },
+      "line": 48,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section",
+        "index": 7,
+        "id": "Outro",
+        "field": "tracks"
+      },
+      "line": 49,
+      "column": 5
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 0,
+        "track": "guitar"
+      },
+      "line": 49,
+      "column": 14
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 1,
+        "track": "voice"
+      },
+      "line": 49,
+      "column": 28
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 2,
+        "track": "choir"
+      },
+      "line": 49,
+      "column": 41
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 3,
+        "track": "bass"
+      },
+      "line": 49,
+      "column": 54
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 4,
+        "track": "perc"
+      },
+      "line": 49,
+      "column": 66
+    },
+    {
+      "at": {
+        "kind": "section_track",
+        "section": 7,
+        "section_id": "Outro",
+        "index": 5,
+        "track": "drums"
+      },
+      "line": 49,
+      "column": 78
+    },
+    {
+      "at": {
+        "kind": "score",
+        "field": "sheet"
+      },
+      "line": 51,
+      "column": 1
+    }
+  ],
+  "errors": [],
+  "notes": []
+}

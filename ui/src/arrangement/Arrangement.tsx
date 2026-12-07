@@ -35,6 +35,7 @@ import { Ticker } from "../shell/Toasts";
 import { ChannelPanel, Mixer, MixerToggle, mixerEditorClass, selectChannelByName, useMixer, useStripPicks } from "../mixer";
 import { mixerState } from "../mixer/store";
 import { currentStatus, useStatusSlice } from "../status";
+import { onSectionFocus, takeSectionFocus } from "./focusRequest";
 
 type View = "grid" | "text" | "sheet";
 type TrackTab = "track" | "channel";
@@ -201,6 +202,18 @@ export function Arrangement({ onGoto, actions }: Props) {
   const [selRaw, setSel] = useState<Selection>(NONE);
   const [cursor, setCursor] = useState({ line: 1, column: 1 });
   const [jump, setJump] = useState<{ line: number; seq: number } | null>(null);
+
+  // A click on a section of the Live timeline opens it here: the grid, that section selected.
+  useEffect(() => {
+    const take = () => {
+      const index = takeSectionFocus();
+      if (index === null) return;
+      setViewRaw((v) => (v === "grid" ? v : "grid"));
+      setSel({ kind: "section", index });
+    };
+    take();
+    return onSectionFocus(take);
+  }, []);
 
   const setView = (v: View) => {
     setViewRaw(v);

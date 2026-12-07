@@ -3,7 +3,10 @@ import ReactDOM from "react-dom/client";
 import App from "./App";
 // The design system, verbatim from design/ (tokens, icons, components, live), then what the app
 // adds on top (interaction states, pulses, drawer, popovers).
+import "./design/fonts.css";
 import "./design/tokens.css";
+// Light or Night, before the first paint.
+import "./shell/theme";
 import "./design/icons.css";
 import "./design/app.css";
 import "./design/live.css";

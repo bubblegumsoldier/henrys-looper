@@ -1,5 +1,6 @@
-//! One track on stage: what it is doing (big), what comes next, its levels, its layers as dots, and
-//! the five buttons. Readable from a few metres; every button at least 48 px tall.
+//! One track on stage, as a Folio card (design/concepts/manuscript-v3/live.html): kicker (number,
+//! name, input, effects, layers), the headline word of what it does, the loop as a line, what comes
+//! next, its levels, and two rows of buttons. Readable from two metres; the big buttons 58 px tall.
 //!
 //! Re-renders only when the track's structure signature changes (see `status.ts`); the meters draw
 //! themselves.
@@ -75,6 +76,8 @@ interface Props {
   actions: TrackActions;
   /** What happens to this track next (the next section of the score), or null. */
   next: ScoreState | null;
+  /** The name of that next section, for "next — Bridge: Play". */
+  nextName: string | null;
   /** Bar inside the loop, for the recording/overdub sub line. */
   barInLoop: number;
   loopBars: number;
@@ -130,7 +133,7 @@ export function StopSplit({
   return (
     <div className={`tsplit${waits ? " waits" : ""}`} role="group" aria-label={T.stop}>
       <button
-        className={`tb stop sp-main${waits ? " pend" : ""}`}
+        className={`tb b stop sp-main${waits ? " pend" : ""}`}
         data-midi={trackAddress(i, "stop")}
         aria-label={waits ? `${T.stop}: armed, press to cancel` : `${T.stop} ${sub}`}
         onClick={(e) => {
@@ -146,7 +149,7 @@ export function StopSplit({
         </span>
       </button>
       <button
-        className="tb sp-now"
+        className="tb b sp-now"
         data-midi={trackAddress(i, "stop_now")}
         aria-label={T.stopNow}
         onClick={(e) => {
@@ -161,7 +164,62 @@ export function StopSplit({
   );
 }
 
-function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, barInLoop, loopBars, latchMode, clockRuns }: Props) {
+/** The headline word: what the track does now, as one word readable from two metres. */
+const HEAD_WORD: Record<StateKind, string> = {
+  rec: "Recording",
+  dub: "Overdub",
+  play: "Playing",
+  stop: "Stopped",
+  hear: "Monitor",
+  armed: "Armed",
+  empty: "Empty",
+  ready: "Ready",
+};
+
+/** What a pending action is called in the headline while it waits for its grid line. */
+const PENDING_HEAD: Record<string, string> = { rec: "Record", dub: "Overdub", play: "Play", stop: "Stopping" };
+
+/**
+ * The loop as a line: one tick per bar, what has been played, the playhead. `--lp` (0..1, where in
+ * the loop) and `--le` (end of the current bar) are written by the Live root on every status, not
+ * rendered - see `LiveView`.
+ */
+function LoopLine({ loopBars, kind, pendingStop, notes }: { loopBars: number; kind: StateKind; pendingStop: boolean; notes: number }) {
+  const n = Math.max(1, Math.min(loopBars || 1, 32));
+  const labels = n <= 8;
+  const ticks = n <= 16;
+  return (
+    <div className={`loop ${kind}`} aria-hidden>
+      <i className="base" />
+      {ticks &&
+        Array.from({ length: n + 1 }, (_, b) => (
+          <i key={b} className="tick" style={{ left: b === n ? "calc(100% - 1px)" : `${(b / n) * 100}%` }} />
+        ))}
+      {labels &&
+        Array.from({ length: n }, (_, b) => (
+          <span key={b} className="lbl" style={{ left: `${(b / n) * 100}%` }}>
+            {b + 1}
+          </span>
+        ))}
+      {notes > 0 && (
+        <span className="notes">
+          {Array.from({ length: Math.min(notes, 48) }, (_, k) => (
+            <i key={k} style={{ left: `${((k + 0.5) / Math.min(notes, 48)) * 100}%` }} />
+          ))}
+        </span>
+      )}
+      <i className={`prog${kind === "dub" ? " dbl" : ""}`} />
+      {kind === "rec" && <i className="todo" />}
+      {pendingStop && <i className="pend" />}
+      {pendingStop && <i className="stopmark" />}
+      <span className="phl">
+        <i className="ph" />
+      </span>
+    </div>
+  );
+}
+
+function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, nextName, barInLoop, loopBars, latchMode, clockRuns }: Props) {
   const i = track.index;
   const kind = trackKind(track);
   const pending = track.pending_kind ? PENDING[track.pending_kind] : null;
@@ -176,45 +234,114 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
   const dotCount = Math.max(3, layers.length + (writing && track.state === "recording" ? 1 : 0));
   const dots = Array.from({ length: Math.min(dotCount, 8) }, (_, n) => {
     const layer = layers[n];
-    if (writing && n === (track.state === "recording" ? 0 : layers.length - 1)) return "rec";
+    if (writing && n === (track.state === "recording" ? 0 : layers.length - 1)) return track.state === "recording" ? "wr" : "w";
     if (layer) return layer.muted ? "muted" : "on";
     return "";
   });
 
-  const tileClass =
-    kind === "rec" ? " rec" : kind === "dub" ? " dub" : pending || kind === "armed" ? " armed" : "";
-
-  // The countdown wins the "next" row: it is the more immediate future.
-  let soll: { kind: StateKind; word: string; armed: boolean } | null = null;
   // "Overdub next" wins over the record's own countdown: it is what happens at the loop end.
   const overdubNext = track.latched && (track.state === "recording" || track.state === "armed");
-  if (overdubNext) {
-    soll = { kind: "dub", word: T.overdubNext, armed: true };
-  } else if (pending && track.pending_kind) {
-    const value = countdown(track.pending_bars, track.pending_beats);
-    soll = { kind: pending, word: `${STATE_WORD[pending] === "Stopped" ? T.stop : STATE_WORD[pending]} in ${value}`, armed: true };
-  } else if (next) {
-    soll = { kind: SCORE_STATE_KIND[next], word: SCORE_STATE[next], armed: false };
+  const muted = track.muted && kind !== "rec" && kind !== "dub";
+  const waits = pending !== null || kind === "armed";
+
+  // The headline: the state, or the pending action with its countdown, or "Muted".
+  let headKind: string = kind;
+  let head = HEAD_WORD[kind];
+  let headIcon = STATE_ICON[kind];
+  let count: { n: number; unit: string } | null = null;
+  if (pending && track.pending_kind && !writing) {
+    headKind = "pend";
+    head = PENDING_HEAD[pending] ?? STATE_WORD[pending];
+    headIcon = "armed";
+  } else if (kind === "armed") {
+    headKind = "pend";
+    head = track.pending_kind === "overdub" ? "Overdub" : "Record";
+    headIcon = "armed";
+  } else if (muted) {
+    headKind = "muted";
+    head = T.muted;
+    headIcon = "mute";
+  }
+  if (pending && track.pending_kind) {
+    count =
+      track.pending_bars > 0
+        ? { n: track.pending_bars + (track.pending_beats > 0 ? 1 : 0), unit: track.pending_bars + (track.pending_beats > 0 ? 1 : 0) === 1 ? "bar" : "bars" }
+        : { n: Math.max(track.pending_beats, 0), unit: track.pending_beats === 1 ? "beat" : "beats" };
   }
 
+  const midiNotes = track.midi_loop ? track.layers.reduce((n, l) => n + (l.notes ?? 0), 0) : 0;
+  let sub = stateLine(track, kind, barInLoop, loopBars, latchMode);
+  if (track.midi_loop && !writing) sub = `${T.midiLoop} · ${midiNotes} ${T.notes}`;
+  else if (kind === "rec") sub += ` · ${T.layer.toLowerCase()} 1`;
+  else if (kind === "dub") sub = `${T.layer} ${Math.max(1, layers.length)} · ${sub}`;
+  else if (kind === "play" && layers.length > 0) sub += ` · ${layers.length} ${layers.length === 1 ? "layer" : "layers"}`;
+  if (headKind === "pend" && pending === "stop") sub = `${HEAD_WORD[kind]} · ${clockRuns ? "stops at bar end" : "stops at once"}`;
+  if (muted) sub = `${HEAD_WORD[kind]} · silent · ${layers.length} ${layers.length === 1 ? "layer" : "layers"}`;
+
+  // The line under the loop: the countdown, else what the score does with this track next.
+  let nextLine: React.ReactNode = null;
+  if (overdubNext) {
+    nextLine = (
+      <b className="pend">
+        <Icon name="armed" />
+        {T.overdubNext}
+      </b>
+    );
+  } else if (pending && track.pending_kind && count) {
+    nextLine = (
+      <>
+        <b className="pend">
+          <Icon name="armed" />
+          {pending === "stop" ? T.stop : STATE_WORD[pending]} in {countdown(track.pending_bars, track.pending_beats)}
+        </b>
+        <span>· press {pending === "stop" ? T.stop : STATE_WORD[pending]} again to cancel</span>
+      </>
+    );
+  } else if (next) {
+    const nk = SCORE_STATE_KIND[next];
+    nextLine = (
+      <>
+        <span>next{nextName ? ` — ${nextName}:` : ":"}</span>
+        <b className={nk}>{SCORE_STATE[next]}</b>
+      </>
+    );
+  } else if (track.monitor && track.instrument) {
+    nextLine = (
+      <>
+        <b className="hear">
+          <Icon name="hear" />
+          {T.monitor} on
+        </b>
+        <span>· you hear what you play</span>
+      </>
+    );
+  } else if (track.monitor) {
+    nextLine = (
+      <>
+        <b className="hear">
+          <Icon name="hear" />
+          {T.monitor} on
+        </b>
+        <span>· input heard</span>
+      </>
+    );
+  }
+
+  const cardClass =
+    `card track-card s-${kind}` +
+    (waits ? " s-pend" : "") +
+    (muted ? " s-muted" : "") +
+    (selected ? " sel" : "");
+
   return (
-    <article
-      className={`tile${tileClass}${selected ? " sel" : ""}`}
-      style={{ "--c": trackColor(i) } as CSSProperties}
-      onClick={() => onSelect(i)}
-    >
-      <div className="tn">
-        <span className="key" title="This digit selects the track">
+    <article className={cardClass} data-track={i} style={{ "--c": trackColor(i) } as CSSProperties} onClick={() => onSelect(i)}>
+      {selected && <span className="seltag">Selected</span>}
+      <div className="ck">
+        <span className="num" title="This digit selects the track">
           {i + 1}
         </span>
-        <b>{track.name}</b>
-        <span>
-          {track.midi_loop
-            ? `${T.midiLoop} · ${track.layers.reduce((n, l) => n + (l.notes ?? 0), 0)} ${T.notes}`
-            : track.instrument
-              ? T.midiIn
-              : `${T.input} ${track.input_channels.join("–")}`}
-        </span>
+        <b className="tname">{track.name}</b>
+        <span className="tin">{track.midi_loop || track.instrument ? T.midiIn : `${T.input} ${track.input_channels.join("–")}`}</span>
         <FxLetters track={track} />
         <span className="lay" title={`${layers.length} ${layers.length === 1 ? "layer" : "layers"}`}>
           {dots.map((d, n) => (
@@ -222,7 +349,7 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           ))}
         </span>
         <button
-          className="more"
+          className="ico"
           data-midi={trackAddress(i, "clear")}
           disabled={empty && !writing}
           onClick={(e) => {
@@ -235,38 +362,34 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           <Icon name="trash" />
         </button>
         <button
-          className="more"
+          className="ico"
           onClick={(e) => {
             e.stopPropagation();
             onDetail(i);
           }}
           title="Pan, sends, latency, effects, layers · key I"
+          aria-label="Track details"
         >
           <Icon name="more" />
         </button>
       </div>
 
-      <div className={`is ${kind}`}>
-        <Icon name={STATE_ICON[kind]} />
-        <div className="w">
-          <b>{kind === "dub" ? `${STATE_WORD[kind]} · ${T.layer.toLowerCase()} ${Math.max(1, layers.length)}` : STATE_WORD[kind]}</b>
-          <span>{stateLine(track, kind, barInLoop, loopBars, latchMode)}</span>
-        </div>
-      </div>
-
-      <div className={`soll${soll ? "" : " none"}`}>
-        {soll ? (
-          <>
-            <span className="lbl">{T.next}</span>
-            <Icon name="arr-r" />
-            <span className={`st ${soll.armed ? "armed" : soll.kind}`}>
-              <Icon name={soll.armed ? "armed" : STATE_ICON[soll.kind]} />
-              {soll.word}
+      <div className="fade">
+        <div className="hl">
+          <span className={`head ${headKind}`}>
+            <Icon name={headIcon} />
+            {kind === "dub" && !muted && headKind === "dub" ? <u>{head}</u> : head}
+          </span>
+          {count && (
+            <span className="cd">
+              <b>{count.n}</b>
+              <span>{count.unit}</span>
             </span>
-          </>
-        ) : (
-          <span className="lbl dim2">&nbsp;</span>
-        )}
+          )}
+        </div>
+        <div className="sub">{sub}</div>
+        <LoopLine loopBars={loopBars} kind={muted ? "stop" : kind} pendingStop={pending === "stop"} notes={track.midi_loop ? midiNotes : 0} />
+        <div className="next">{nextLine}</div>
       </div>
 
       <div className="tm">
@@ -276,9 +399,9 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
         <HMeter pick={outPeaks} channels={1} />
       </div>
 
-      <div className="tbtns">
+      <div className="r1">
         <button
-          className={`tb rec${track.state === "recording" ? " on" : ""}${pending === "rec" ? " pend" : ""}`}
+          className={`tb b rec${track.state === "recording" ? " on" : ""}${pending === "rec" ? " pend" : ""}`}
           data-midi={trackAddress(i, "record")}
           onClick={(e) => {
             e.stopPropagation();
@@ -291,7 +414,7 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           <span>{T.record}</span>
         </button>
         <button
-          className={`tb dub${track.state === "overdub" && (!latchMode || track.latched) ? " on" : ""}${pending === "dub" || overdubNext ? " pend" : ""}`}
+          className={`tb b dub${track.state === "overdub" && (!latchMode || track.latched) ? " on" : ""}${pending === "dub" || overdubNext ? " pend" : ""}`}
           aria-pressed={latchMode ? track.latched : undefined}
           data-midi={trackAddress(i, "overdub")}
           disabled={empty && !writing && !latchMode}
@@ -312,7 +435,7 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           <span>{T.overdub}</span>
         </button>
         <button
-          className={`tb play${track.state === "playing" ? " on" : ""}${pending === "play" ? " pend" : ""}`}
+          className={`tb b play${track.state === "playing" ? " on" : ""}${pending === "play" ? " pend" : ""}`}
           data-midi={trackAddress(i, "play")}
           disabled={empty}
           onClick={(e) => {
@@ -337,8 +460,10 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
             actions.stopNow(i);
           }}
         />
+      </div>
+      <div className="r2">
         <button
-          className={`tb hear${track.monitor ? " on" : ""}`}
+          className={`tb b hear${track.monitor ? " on" : ""}`}
           data-midi={trackAddress(i, "monitor")}
           // On an instrument track the switch is for the live keys: off, they are not heard
           // (still recorded); a MIDI loop on the same instrument plays on.
@@ -359,7 +484,7 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           <span>{T.monitor}</span>
         </button>
         <button
-          className="tb hear undo"
+          className="tb b undo"
           data-midi={trackAddress(i, "undo")}
           aria-label={T.undo}
           disabled={empty && !writing}
@@ -370,11 +495,11 @@ function TrackTileInner({ track, selected, onSelect, onDetail, actions, next, ba
           }}
           title={`${T.undo} · key U: the running take, or else the newest layer. Z or Backspace undoes the last take of any track.`}
         >
-          <Icon name="arr-l" />
+          <Icon name="undo" />
           <span>{T.undo}</span>
         </button>
         <button
-          className={`tb hear mute${track.muted ? " on" : ""}`}
+          className={`tb b mute${track.muted ? " on" : ""}`}
           data-midi={trackAddress(i, "mute")}
           aria-pressed={track.muted}
           aria-label={T.mute}

@@ -1,13 +1,15 @@
-//! The Live mode: the stage screen (design/live.html).
+//! The Live mode: the stage screen, Folio style (design/concepts/manuscript-v3/live.html).
 //!
 //! ```text
-//!  ┌ position ─────────────────────┐ ┌ Release (the surface is the button) ┐
-//!  │ SECTION 4/6  ▶ running        │ │ switch armed · to alles · in 2 bars │
-//!  │ 7 /8   voice_3   ● ○ ○        │ ├──────────────────┬──────────────────┤
-//!  │ ▬▬▬▬▬▬▭▨                      │ │ ▶ Running 1:13   │ ■ Stop all       │
-//!  └───────────────────────────────┘ └──────────────────┴──────────────────┘
-//!  [ done | done | NOW | UP NEXT | … ]                      arrangement strip
-//!  [ tile ][ tile ][ tile ][ tile ][ tile ]                one per track
+//!  [ C Chorus | D Verse 2 |▌E Chorus 2 NOW | F Bridge UP NEXT ]  [10|50|100 %]   song timeline
+//!  ┌ margin ──────────┐ ┌ card ─────────┐ ┌ card ─────────┐ ┌ card ─────────┐
+//!  │ SECTION 5 / 8    │ │ 1 GUITAR In 2 │ │ 2 VOICE  In 1 │ │ 3 CHOIR  In 1 │
+//!  │ Chorus 2         │ │ ▶ Playing     │ │ ● Recording   │ │ ◉ Overdub     │
+//!  │ 3 of 8   2 of 4  │ │ ──┼──┼─▌──┼── │ │ ...           │ │ ...           │
+//!  │ ⌛ RELEASE ARMED │ │ [Rec][Dub][Play][Stop|■]  one card per track        │
+//!  │ ■ Stop all       │ └───────────────┘ └───────────────┘ └───────────────┘
+//!  │ Tempo · Click …  │   … a second row of cards
+//!  └──────────────────┘
 //! ```
 //!
 //! Without a score the same frame is a free looper: the position block counts the loop, the
@@ -28,7 +30,7 @@
 //! selected track's effect chain in or out, I opens its details. X, V and D wait for one more digit
 //! - `X 3` switches the compressor, `V 1` loads "Voice", `D 2` sets the delay to a dotted eighth,
 //! exactly as in the CLI. Space/N and Shift+S belong to the score transport (see `scoreTransport`).
-//! L shows or hides the sheet beside the stage (`sheet/SheetSidebar`).
+//! L shows or hides the sheet beside the stage (`sheet/SheetSidebar`). + and − zoom the song timeline.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { api } from "../api";
@@ -39,8 +41,11 @@ import { useLoadedScore } from "../shell/scoreModel";
 import { T } from "../shell/terms";
 import { PositionPanel, type Clock } from "./PositionPanel";
 import { ReleasePanel } from "./ReleasePanel";
-import { ArrangementStrip } from "./ArrangementStrip";
+import { SongTimeline } from "./SongTimeline";
+import { sectionName } from "./timeline";
+import { zoomStep } from "./timelineZoom";
 import { TrackTile, clearTrackAsked, trackColor } from "./TrackTile";
+import { HMeter } from "./HMeter";
 import { clearAllAsked } from "./ClockBar";
 import { TrackDetail, type TrackActions } from "./TrackDetail";
 import { stopKey } from "./stopKeys";
@@ -221,6 +226,24 @@ function Stage({ onOpenArrangement }: Props) {
       el.classList.toggle("downbeat", s.beat === 1 && s.transport);
     }
     el.classList.toggle("stopped", !s.transport);
+    // Where each card's loop stands: `--lp` 0..1 and `--le`, the end of the bar it is in. Written
+    // only when it moved by more than a pixel's worth - no render, no layout outside the card's line.
+    const cards = el.querySelectorAll<HTMLElement>(".track-card");
+    for (const card of cards) {
+      const t = s.tracks[Number(card.dataset.track)];
+      if (!t) continue;
+      const writing = t.state === "recording" || t.state === "overdub";
+      const len = Math.max(1, t.loop_bars || s.bars || 1);
+      const barIdx = writing && t.take_bar > 0 ? (t.take_bar - 1) % len : s.transport ? (s.bar - 1) % len : 0;
+      const lp = s.transport ? Math.min(1, (barIdx + (s.beat - 1 + inBeat) / bpb) / len) : 0;
+      const le = Math.min(1, (barIdx + 1) / len);
+      const key = `${Math.round(lp * 400)}:${le}`;
+      if (card.dataset.lp !== key) {
+        card.dataset.lp = key;
+        card.style.setProperty("--lp", lp.toFixed(4));
+        card.style.setProperty("--le", le.toFixed(4));
+      }
+    }
   });
 
   // --- keyboard --------------------------------------------------------------------------------
@@ -319,6 +342,12 @@ function Stage({ onOpenArrangement }: Props) {
         run(() => api.tapTempo());
         return;
       }
+      // + and −: the song timeline's zoom (10 / 50 / 100 %), as in the Arrangement.
+      if (e.key === "+" || e.key === "=" || e.key === "-" || e.key === "−") {
+        e.preventDefault();
+        zoomStep(e.key === "-" || e.key === "−" ? -1 : 1);
+        return;
+      }
       // L: the sheet beside the stage (lyrics, chords, stage directions).
       if (key === "l") {
         e.preventDefault();
@@ -379,28 +408,44 @@ function Stage({ onOpenArrangement }: Props) {
   // --- render ----------------------------------------------------------------------------------
   const barInLoop = clock.bars > 0 ? ((clock.bar - 1) % clock.bars) + 1 : clock.bar;
   const count = tracks.length;
-  // Up to five tracks in one row (the mockup). Six still fit one row on a wide window; below 1200 px
-  // they, like seven or eight, go into two rows of compact tiles.
-  const layout = count <= 5 ? "one" : count === 6 && !narrow ? "six" : "two";
+  // The pages: up to three in one row, four as two by two, five and six as three by two, seven and
+  // eight as four by two. Below 1200 px (the sheet open, a small window) the margin goes on top.
+  const cols = count <= 3 ? Math.max(count, 1) : count === 4 ? 2 : count <= 6 ? 3 : 4;
+  const rows = Math.max(1, Math.ceil(count / cols));
   const beatDur = clock.bpm > 0 ? 60 / clock.bpm : 0.5;
   const detailTrack = detail !== null ? tracks[detail] : undefined;
+  const nextName =
+    compiled && nextIndex !== null ? (compiled.sections[nextIndex] ? sectionName(compiled.sections[nextIndex].id) : "End") : null;
 
   return (
     <div className="live-shell">
-      <div className="live-wrap">
-        <div
-          className={`live tiles-${layout}${detailTrack ? " with-drawer" : ""}`}
-          ref={root}
-          style={{ "--beat-dur": `${beatDur}s`, "--n-tracks": Math.max(count, 1), "--cols": Math.ceil(count / 2) } as CSSProperties}
-        >
-          <div className="lv-top">
-            <PositionPanel clock={clock} score={score} compiled={compiled} />
+      {score.loaded && compiled && (
+        <div className="lv-band">
+          <SongTimeline compiled={compiled} onOpenArrangement={onOpenArrangement} />
+        </div>
+      )}
+      {score.loaded && !compiled && (
+        <div className="lv-band lv-band-min">
+          <span className="kick">Song · {score.title}</span>
+          <b>{score.sectionId ? sectionName(score.sectionId) : score.title}</b>
+          <span className="dim">
+            {score.sectionCount} sections · open the score in {T.arrangement} to see them all
+          </span>
+        </div>
+      )}
+      <div
+        className={`live${narrow ? " narrow" : ""}${detailTrack ? " with-drawer" : ""}${score.loaded ? " with-score" : ""}`}
+        ref={root}
+        style={{ "--beat-dur": `${beatDur}s`, "--cols": cols, "--rows": rows } as CSSProperties}
+      >
+        <div className="lv-body">
+          <aside className="lv-margin">
+            <PositionPanel clock={clock} score={score} compiled={compiled} onOpenArrangement={onOpenArrangement} />
             <ReleasePanel score={score} compiled={compiled} clock={clock} tracks={tracks} />
-          </div>
+            <Inputs tracks={tracks} />
+          </aside>
 
-          <ArrangementStrip score={score} compiled={compiled} onOpenArrangement={onOpenArrangement} />
-
-          <div className="tiles">
+          <section className="lv-pages">
             {tracks.map((t) => {
               const writing = t.state === "recording" || t.state === "overdub";
               return (
@@ -412,6 +457,7 @@ function Stage({ onOpenArrangement }: Props) {
                   onDetail={(i) => setDetail((d) => (d === i ? null : i))}
                   actions={actions}
                   next={nextStates[t.index] ?? null}
+                  nextName={nextName}
                   barInLoop={writing ? t.take_bar || barInLoop : 0}
                   loopBars={t.loop_bars || clock.bars}
                   latchMode={latchMode}
@@ -419,42 +465,79 @@ function Stage({ onOpenArrangement }: Props) {
                 />
               );
             })}
-            {count === 0 && <div className="panel tiles-empty">No tracks. Add some in {T.setup}.</div>}
-          </div>
-
-          {chordShown && (
-            <div className="chord" aria-live="polite">
-              <kbd>{chordShown.toUpperCase()}</kbd>
-              <b>{CHORDS[chordShown].title}</b>
-              <span className="dim">
-                Track {selected + 1}
-                {tracks[selected] ? ` · ${tracks[selected].name}` : ""}
-              </span>
-              <ol>
-                {CHORDS[chordShown].options.map((option, n) => (
-                  <li key={option}>
-                    <kbd>{n + 1}</kbd> {option}
-                  </li>
-                ))}
-              </ol>
-              <span className="dim">
-                <kbd>Esc</kbd> cancel
-              </span>
-            </div>
-          )}
-
-          {detailTrack && (
-            <TrackDetail
-              track={detailTrack}
-              color={trackColor(detailTrack.index)}
-              actions={actions}
-              defaultLatency={clock.latency}
-              onClose={() => setDetail(null)}
-            />
-          )}
+            {count === 0 && <div className="card tiles-empty">No tracks. Add some in {T.setup}.</div>}
+          </section>
         </div>
+
+        {chordShown && (
+          <div className="chord" aria-live="polite">
+            <kbd>{chordShown.toUpperCase()}</kbd>
+            <b>{CHORDS[chordShown].title}</b>
+            <span className="dim">
+              Track {selected + 1}
+              {tracks[selected] ? ` · ${tracks[selected].name}` : ""}
+            </span>
+            <ol>
+              {CHORDS[chordShown].options.map((option, n) => (
+                <li key={option}>
+                  <kbd>{n + 1}</kbd> {option}
+                </li>
+              ))}
+            </ol>
+            <span className="dim">
+              <kbd>Esc</kbd> cancel
+            </span>
+          </div>
+        )}
+
+        {detailTrack && (
+          <TrackDetail
+            track={detailTrack}
+            color={trackColor(detailTrack.index)}
+            actions={actions}
+            defaultLatency={clock.latency}
+            onClose={() => setDetail(null)}
+          />
+        )}
       </div>
       <SheetSidebar onOpenArrangement={onOpenArrangement} />
+    </div>
+  );
+}
+
+/** The inputs at the foot of the margin: one meter per input channel a track records from. */
+function Inputs({ tracks }: { tracks: LooperTrackStatus[] }) {
+  const inputs = useMemo(() => {
+    const seen = new Map<number, { channel: number; track: number; at: number; names: string[] }>();
+    for (const t of tracks) {
+      if (t.instrument) continue;
+      t.input_channels.forEach((c, at) => {
+        const known = seen.get(c);
+        if (known) known.names.push(t.name);
+        else seen.set(c, { channel: c, track: t.index, at, names: [t.name] });
+      });
+    }
+    return [...seen.values()].sort((a, b) => a.channel - b.channel).slice(0, 4);
+  }, [tracks]);
+  if (inputs.length === 0) return null;
+  return (
+    <div className="lv-ins">
+      <div className="kick">Inputs</div>
+      {inputs.map((x) => (
+        <InputRow key={x.channel} channel={x.channel} track={x.track} at={x.at} names={x.names} />
+      ))}
+    </div>
+  );
+}
+
+function InputRow({ channel, track, at, names }: { channel: number; track: number; at: number; names: string[] }) {
+  const pick = useCallback((s: LooperStatus) => [s.tracks[track]?.input_peaks[at] ?? 0], [track, at]);
+  return (
+    <div className="mrow" title={`Input ${channel}: ${names.join(", ")}`}>
+      <span>
+        {T.input} {channel} · {names[0]}
+      </span>
+      <HMeter pick={pick} channels={1} />
     </div>
   );
 }

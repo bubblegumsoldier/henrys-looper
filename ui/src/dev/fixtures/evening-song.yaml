@@ -1,0 +1,115 @@
+# Preview fixture for the design previews (ui/dev/preview.html). Invented song, invented
+# placeholder text - not a real song and not a real score file.
+title: Evening Song
+bpm: 96
+time_signature: 4/4
+count_in: 1
+
+tracks:
+  guitar: {input: 2, pan: -0.2}
+  voice: {input: 1, pan: 0.1}
+  choir: {input: 1, pan: 0.3}
+  bass: {input: 2}
+  perc: {input: 2, pan: -0.3}
+  drums: {input: 2}
+
+sections:
+  - id: Intro
+    bars: 4
+    autorelease: true
+    tracks: {guitar: record, voice: stop, choir: stop, bass: stop, perc: stop, drums: play}
+  - id: Verse_1
+    bars: 8
+    autorelease: true
+    tracks: {guitar: play, voice: hear_through, choir: stop, bass: record, perc: stop, drums: play}
+  - id: Chorus
+    bars: 8
+    autorelease: true
+    tracks: {guitar: play, voice: record, choir: record, bass: play, perc: record, drums: play}
+  - id: Verse_2
+    bars: 8
+    autorelease: true
+    tracks: {guitar: play, voice: hear_through, choir: play, bass: play, perc: play, drums: play}
+  - id: Chorus_2
+    bars: 8
+    autorelease: false
+    quantize: bar
+    tracks: {guitar: play, voice: record, choir: overdub, bass: play, perc: play, drums: play}
+  - id: Bridge
+    bars: 8
+    autorelease: true
+    tracks: {guitar: play, voice: play, choir: stack, bass: play, perc: play, drums: play}
+  - id: Chorus_3
+    bars: 8
+    autorelease: true
+    tracks: {guitar: play, voice: play, choir: play, bass: play, perc: play, drums: play}
+  - id: Outro
+    bars: 4
+    autorelease: true
+    tracks: {guitar: stop, voice: stop, choir: stop, bass: stop, perc: stop, drums: stop}
+
+sheet: |
+  beats per chord: 2
+
+  # Intro @Intro
+  > REC guitar · 4 bars
+  Am      F       C       G
+  Am      F       C       G
+
+  # Verse 1 @Verse_1
+  Am                  F
+  Kitchen radio humming low |2
+  C                   G
+  songs nobody seems to know |2
+  Am                  F
+  Paper lanterns on the stair |2
+  C                   G
+  nobody is waiting there |2
+
+  # Chorus @Chorus
+  > REC voice, choir, perc · 8 bars
+  [C]Waiting on the [G]last train |2
+  [Am]Count the carriages, [F]one by one |2
+  [C]Waiting on the [G]last train |2
+  [Am]sing until the [F]night is done |2
+
+  # Verse 2 @Verse_2
+  Am                  F
+  Harbour lights on the water |2
+  C                   G
+  every window keeps its own |2
+  Am                  F
+  Somebody whistles in the stairwell |2
+  C                   G
+  half a tune and then it's gone |2
+
+  # Chorus 2 @Chorus_2
+  > REC voice · 4 bars
+  Am                  F
+  Kitchen radio humming low |2
+  C                   G
+  Waiting on the last train |2
+  Am                  F
+  Count the carriages, one by one |2
+  C                   G
+  sing until the night is done |2
+
+  # Bridge @Bridge
+  > STACK choir · a layer every pass
+  F       G       Am      Am
+  F                   G
+  Tickets in a paper cup |2
+  Am
+  hold on, hold on |2
+  F                   G
+  one more for the road |2
+
+  # Chorus 3 @Chorus_3
+  [C]Waiting on the [G]last train |2
+  [Am]Count the carriages, [F]one by one |2
+  [C]Waiting on the [G]last train |2
+  [Am]sing until the [F]night is done |2
+
+  # Outro @Outro
+  > Let it ring
+  (silence) |4

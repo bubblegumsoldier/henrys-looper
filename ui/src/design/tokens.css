@@ -1,141 +1,144 @@
 /* =============================================================================================
-   Henrys Looper — Design-Tokens
+   Henrys Looper — Design-Tokens (Manuscript v3, design/concepts/manuscript-v3/v3.css)
    ---------------------------------------------------------------------------------------------
-   Einzige Quelle für Farben, Zustandsfarben, Abstände, Radien, Schrift und Schatten.
-   Die React-App übernimmt diese Datei 1:1 (z. B. als ui/src/tokens.css) und verwendet in
-   Komponenten ausschließlich die Variablen, nie Rohwerte.
+   Einzige Quelle für Farben, Zustandsfarben, Abstände, Radien, Schrift und Schatten. Komponenten
+   verwenden ausschließlich diese Variablen, nie Rohwerte.
+
+   Zwei Themen mit denselben Namen:
+   - hell (Papier, Standard bei Tageslicht)  -> :root
+   - Night (Bühne, dunkle Räume)              -> html.night  (shell/theme.ts schaltet um)
 
    Regeln:
-   - Dunkel ist Standard (Bühne, dunkle Räume). Ein helles Thema ist nicht vorgesehen.
-   - Zustandsfarben (--st-*) bedeuten in Arrangement, Live, Mixer und MIDI immer dasselbe und
-     werden NIE für Dekoration benutzt. Jeder Zustand hat zusätzlich ein festes Icon (icons.css)
-     und ein festes Wort — Farbe allein trägt nie eine Bedeutung.
-   - --accent ist Auswahl/Fokus (UI-Bedienung), --learn ist ausschließlich MIDI-Learn.
+   - Zustandsfarben bedeuten überall dasselbe und sind nie Dekoration: --rec Aufnahme, --dub
+     Overdub/Stack, --play Wiedergabe, --hear Mithören, --stop still, --pend wartet (armiert,
+     immer amber und gepunktet). Jeder Zustand hat dazu ein festes Icon und ein festes Wort.
+   - Auswahl und Fokus sind Tinte (--ink), nicht eine Farbe. --learn ist ausschließlich MIDI-Learn.
+   - Schrift: Familjen Grotesk für Text und Bedienung, IBM Plex Mono für Daten (Pegel, dB,
+     Tasten, Taktnummern). Beide SIL OFL 1.1, lokal in ./fonts (fonts.css).
+
+   Weiter unten stehen die alten Namen (--bg-*, --tx-*, --st-* ...) als Aliase auf die neuen
+   Werte: so spricht jede Komponente dieselbe Palette, auch wenn sie noch alte Namen benutzt.
    ============================================================================================= */
 
 :root {
+  color-scheme: light;
+
+  /* --- Papier und Tinte ------------------------------------------------------------------- */
+  --paper: #f3eee4;         /* Fenstergrund */
+  --paper-2: #ece5d7;       /* vertiefte Flächen: Felder, Schächte, Leisten */
+  --card: #f8f4ec;          /* Karten, Panels */
+  --btn: #fbf8f2;           /* Knöpfe */
+  --ink: #1d1b18;           /* Haupttext, Auswahl, NOW */
+  --ink-2: #4a443b;         /* sekundärer Text */
+  --ink-3: #6d6457;         /* Beschriftung, Einheiten, Kicker */
+  --ink-4: #a29785;         /* Platzhalter, deaktiviert, feine Striche */
+  --rule: rgba(29, 27, 24, 0.14);   /* Trennlinie */
+  --rule-2: rgba(29, 27, 24, 0.30); /* Kante von Karten und Knöpfen */
+  --wash: rgba(29, 27, 24, 0.06);   /* vergangen, Hover */
+  --on-ink: #f3eee4;        /* Text auf Tinte (= Papier) */
+
+  /* --- Zustände --------------------------------------------------------------------------- */
+  --rec: #c4362c;
+  --rec-wash: rgba(196, 54, 44, 0.08);
+  --dub: #a8560c;
+  --dub-wash: rgba(168, 86, 12, 0.09);
+  --play: #2b5c8f;
+  --play-wash: rgba(43, 92, 143, 0.08);
+  --hear: #1f6f69;
+  --hear-wash: rgba(31, 111, 105, 0.09);
+  --stop: #8a8174;
+  --pend: #94680a;          /* wartend: Text */
+  --pend-line: #c99a1c;     /* wartend: gepunktete Kante, UP NEXT */
+  --pend-wash: rgba(201, 154, 28, 0.13);
+  --on-state: #ffffff;      /* Text auf gefüllter Zustandsfläche */
+  --on-pend: #1d1600;
+
+  /* --- System ----------------------------------------------------------------------------- */
+  --meter: #3e6b4f;         /* Pegel, „in Ordnung" */
+  --meter-hot: #c99a1c;
+  --meter-clip: #c4362c;
+  --learn: #9b2f93;         /* nur MIDI-Learn */
+  --learn-wash: rgba(155, 47, 147, 0.09);
+  --learn-line: rgba(155, 47, 147, 0.55);
+  --fx: #2b5c8f;            /* eingebauter Effekt an (kein Spurzustand) */
+
+  /* --- Schrift ---------------------------------------------------------------------------- */
+  --f-sans: "Familjen Grotesk", "Helvetica Neue", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* --- Schatten (sparsam: Papier liegt flach) ---------------------------------------------- */
+  --shadow-pop: 0 14px 40px rgba(29, 27, 24, 0.18), 0 0 0 1px var(--rule-2);
+  --shadow-lift: 0 2px 8px rgba(29, 27, 24, 0.08);
+  --scrim: rgba(29, 27, 24, 0.32);
+}
+
+html.night {
   color-scheme: dark;
 
-  /* --- Flächen (von tief nach hoch) ------------------------------------------------------- */
-  --bg-0: #08090b;          /* Fenstergrund, Spurenbahnen-Grund */
-  --bg-1: #0e1013;          /* Panels: Spurköpfe, Inspektor, Mixer */
-  --bg-2: #14171b;          /* erhabene Flächen: Karten, Kopfleiste */
-  --bg-3: #1b1f25;          /* Bedienelemente: Buttons, Felder */
-  --bg-4: #242932;          /* Hover / gedrückt */
-  --bg-5: #2e3440;          /* aktive neutrale Bedienelemente */
-  --bg-inset: #050607;      /* vertiefte Anzeigen: Positions-LCD, Pegel-Schacht, Fader-Schlitz */
+  --paper: #16140f;
+  --paper-2: #1e1b15;
+  --card: #1c1913;
+  --btn: #24201a;
+  --ink: #ede6d6;
+  --ink-2: #cbc2b0;
+  --ink-3: #a19786;
+  --ink-4: #6c6457;
+  --rule: rgba(237, 230, 214, 0.13);
+  --rule-2: rgba(237, 230, 214, 0.30);
+  --wash: rgba(237, 230, 214, 0.06);
+  --on-ink: #16140f;
 
-  /* --- Linien ------------------------------------------------------------------------------ */
-  --line-1: rgba(255, 255, 255, 0.055);   /* Rasterlinien, feinste Trennung */
-  --line-2: rgba(255, 255, 255, 0.09);    /* Panel-Kanten */
-  --line-3: rgba(255, 255, 255, 0.14);    /* Kanten von Bedienelementen */
-  --line-4: rgba(255, 255, 255, 0.24);    /* betonte Kanten, Taktlinien */
+  --rec: #ff6a5c;
+  --rec-wash: rgba(255, 106, 92, 0.09);
+  --dub: #f0a04b;
+  --dub-wash: rgba(240, 160, 75, 0.09);
+  --play: #8db8f0;
+  --play-wash: rgba(141, 184, 240, 0.08);
+  --hear: #6fd0c6;
+  --hear-wash: rgba(111, 208, 198, 0.09);
+  --stop: #a19786;
+  --pend: #e9c25a;
+  --pend-line: #e9c25a;
+  --pend-wash: rgba(233, 194, 90, 0.11);
+  --on-state: #1a0d08;
+  --on-pend: #1d1600;
 
-  /* --- Text -------------------------------------------------------------------------------- */
-  --tx-1: #eef1f5;          /* primär */
-  --tx-2: #aab2bf;          /* sekundär */
-  --tx-3: #737c8a;          /* tertiär: Einheiten, Beschriftungen */
-  --tx-4: #4b525d;          /* deaktiviert, Platzhalter */
-  --tx-inv: #0a0b0d;        /* Text auf hellen Zustandsflächen */
+  --meter: #7fb58f;
+  --meter-hot: #e9c25a;
+  --meter-clip: #ff6a5c;
+  --learn: #e58ce0;
+  --learn-wash: rgba(229, 140, 224, 0.10);
+  --learn-line: rgba(229, 140, 224, 0.55);
+  --fx: #8db8f0;
 
-  /* --- Akzente ----------------------------------------------------------------------------- */
-  --accent: #8ea2ff;        /* Auswahl, Fokus, aktiver Tab — nie ein Zustand */
-  --accent-soft: rgba(142, 162, 255, 0.16);
-  --accent-line: rgba(142, 162, 255, 0.55);
-  --learn: #e879f9;         /* nur MIDI-Learn: Markierungen, Abzeichen, Ziel */
-  --learn-soft: rgba(232, 121, 249, 0.14);
-  --learn-line: rgba(232, 121, 249, 0.6);
-  --ok: #3ddc97;            /* Systemstatus „in Ordnung" (Engine, Gerät) */
-  --warn: #f5b942;          /* Systemwarnung (Aussetzer, Gerät fehlt) */
-  --err: #ff5c6c;           /* Systemfehler */
+  --shadow-pop: 0 18px 50px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--rule-2);
+  --shadow-lift: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --scrim: rgba(0, 0, 0, 0.5);
+}
 
-  /* --- Zustandsfarben (feste Bedeutung) ---------------------------------------------------
-     Je Zustand: Grundfarbe, weiche Fläche (Clip-/Kachelgrund), Kante, Text auf der Fläche.  */
-  --st-rec: #ff4757;                 /* Aufnahme — neuer Loop.          Icon: gefüllter Kreis   */
-  --st-rec-soft: rgba(255, 71, 87, 0.20);
-  --st-rec-line: rgba(255, 71, 87, 0.70);
-
-  --st-dub: #ff9f43;                 /* Overdub — weitere Ebene.        Icon: Ring mit Punkt    */
-  --st-dub-soft: rgba(255, 159, 67, 0.19);
-  --st-dub-line: rgba(255, 159, 67, 0.68);
-
-  --st-play: #2ed58c;                /* Wiedergabe.                     Icon: Dreieck           */
-  --st-play-soft: rgba(46, 213, 140, 0.15);
-  --st-play-line: rgba(46, 213, 140, 0.55);
-
-  --st-stop: #7d8796;                /* Still (stop).                   Icon: Quadrat           */
-  --st-stop-soft: rgba(125, 135, 150, 0.07);
-  --st-stop-line: rgba(125, 135, 150, 0.28);
-
-  --st-hear: #38bdf8;                /* Mithören (hear_through).        Icon: Mikrofon          */
-  --st-hear-soft: rgba(56, 189, 248, 0.13);
-  --st-hear-line: rgba(56, 189, 248, 0.55);
-
-  --st-armed: #f7d046;               /* Armiert — Wechsel/Aktion wartet. Icon: Sanduhr,
-                                        Form: diagonale Schraffur + gestrichelte Kante          */
-  --st-armed-soft: rgba(247, 208, 70, 0.14);
-  --st-armed-line: rgba(247, 208, 70, 0.75);
-
-  /* Effekt an (eingebaute Kette): Power-Schalter, Kettenbuchstaben, Kachel. Kein Spurzustand. */
-  --fx-on: #7fd3ff;
-  --fx-on-text: #bfe8ff;
-  --fx-on-soft: rgba(127, 211, 255, 0.10);
-  --fx-on-line: rgba(127, 211, 255, 0.45);
-
-  --st-empty: #4b525d;               /* Leer (Laufzeit) — gestrichelter Umriss                  */
-  --st-ready: #2ed58c;               /* Bereit (Loop vorhanden, steht) — Dreieck als Umriss     */
-
-  /* Schraffur für „armiert" (Form-Kennzeichen zusätzlich zur Farbe) */
-  --hatch-armed: repeating-linear-gradient(-45deg, rgba(247, 208, 70, 0.20) 0 6px, transparent 6px 12px);
-
-  /* --- Pegel ------------------------------------------------------------------------------- */
-  --meter-low: #27c97f;
-  --meter-mid: #c9e04a;
-  --meter-high: #f7b23b;
-  --meter-clip: #ff4757;
-  --meter-off: #15191e;
-  --meter-gradient: linear-gradient(to top,
-      #1fae6c 0%, #27c97f 55%, #9edc4f 70%, #e7d84a 80%, #f7a53b 90%, #ff4757 97%);
-  --meter-gradient-h: linear-gradient(to right,
-      #1fae6c 0%, #27c97f 55%, #9edc4f 70%, #e7d84a 80%, #f7a53b 90%, #ff4757 97%);
-
-  /* --- Spurfarben (Identität einer Spur, NICHT Zustand) — gedämpft, nie gesättigt ----------- */
-  --trk-1: #c7a26b;   /* gitarre */
-  --trk-2: #b79cf0;   /* voice   */
-  --trk-3: #e48fb3;   /* chor    */
-  --trk-4: #8fc7b8;   /* perc    */
-  --trk-5: #8fb3e4;   /* keys    */
-  --trk-6: #d5c46e;
-  --trk-7: #a3b18a;
-  --trk-8: #c98f8f;
-
-  /* --- Schrift ----------------------------------------------------------------------------- */
-  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", system-ui, sans-serif;
-  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Display", "Inter", system-ui, sans-serif;
-  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-  --num: tabular-nums;      /* font-variant-numeric für jede Zahl, die sich ändert */
-
-  --fs-9: 9px;              /* Rasterziffern, Skalen */
-  --fs-10: 10px;            /* Mikro-Beschriftung (Versalien) */
-  --fs-11: 11px;            /* dichte DAW-Beschriftung */
-  --fs-12: 12px;            /* Standard Arrangement */
-  --fs-13: 13px;            /* Felder, Inspektor */
+:root {
+  /* --- Größen ----------------------------------------------------------------------------- */
+  --fs-9: 9px;              /* Skalen, Rasterziffern */
+  --fs-10: 10px;            /* Mono-Beschriftung */
+  --fs-11: 11px;            /* dichte Beschriftung */
+  --fs-12: 12px;            /* Standard Bedienung */
+  --fs-13: 13px;            /* Felder, Inspektor, Fließtext */
   --fs-15: 15px;            /* Panel-Titel */
   --fs-18: 18px;
-  --fs-22: 22px;            /* LCD-Ziffern */
-  --fs-live-s: 17px;        /* Live: kleinste Schrift (aus 2 m lesbar) */
-  --fs-live-m: 22px;
-  --fs-live-l: 32px;
-  --fs-live-xl: 48px;
-  --fs-live-hero: 168px;    /* Live: Taktziffer */
+  --fs-22: 22px;
+  --fs-live-s: 14px;        /* Live: kleinste Schrift auf den Karten (aus 2 m lesbar: Mono 14) */
+  --fs-live-m: 17px;
+  --fs-live-l: 34px;        /* Sektionsname */
+  --fs-live-xl: 48px;       /* Zustandswort der Karte */
+  --fs-live-hero: 100px;    /* Takt / Schlag */
 
   --fw-regular: 400;
   --fw-medium: 500;
   --fw-semibold: 600;
   --fw-bold: 700;
-  --tracking-caps: 0.07em;  /* Versalien-Beschriftungen */
+  --tracking-caps: 0.1em;   /* Kicker in Versalien */
 
-  /* --- Abstände (4er-Raster) ----------------------------------------------------------------- */
+  /* --- Abstände (4er-Raster) -------------------------------------------------------------- */
   --sp-1: 2px;
   --sp-2: 4px;
   --sp-3: 6px;
@@ -147,37 +150,126 @@
   --sp-9: 32px;
   --sp-10: 48px;
 
-  /* --- Maße ---------------------------------------------------------------------------------- */
-  --titlebar-h: 52px;       /* Kopfleiste inkl. Ampel (macOS Overlay-Titelleiste) */
-  --toolbar-h: 38px;
-  --ruler-h: 58px;
-  --trackhead-w: 252px;
-  --inspector-w: 304px;
-  --ctl-h: 24px;            /* Standard-Bedienhöhe Arrangement */
-  --ctl-h-s: 20px;
-  --live-ctl-h: 64px;       /* Mindesthöhe Touch-Ziel Live */
+  /* --- Maße ------------------------------------------------------------------------------- */
+  --titlebar-h: 52px;
+  --toolbar-h: 48px;
+  --ruler-h: 68px;
+  --trackhead-w: 112px;
+  --inspector-w: 312px;
+  --ctl-h: 28px;
+  --ctl-h-s: 22px;
+  --live-ctl-h: 62px;
 
-  /* --- Radien -------------------------------------------------------------------------------- */
-  --r-1: 3px;               /* Clips, kleine Chips */
-  --r-2: 5px;               /* Buttons, Felder */
-  --r-3: 8px;               /* Panels, Kacheln Arrangement */
-  --r-4: 12px;              /* Live-Kacheln */
-  --r-5: 18px;              /* Live-Release-Knopf */
+  /* --- Radien: Papier hat kaum Ecken ------------------------------------------------------- */
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-3: 4px;
+  --r-4: 6px;
+  --r-5: 6px;
   --r-pill: 999px;
 
-  /* --- Schatten ------------------------------------------------------------------------------ */
-  --sh-inset: inset 0 1px 2px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.04);
-  --sh-ctl: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 1px 2px rgba(0, 0, 0, 0.45);
-  --sh-raise: 0 1px 0 rgba(255, 255, 255, 0.06) inset, 0 6px 18px rgba(0, 0, 0, 0.45);
-  --sh-pop: 0 18px 50px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --glow-rec: 0 0 0 1px var(--st-rec), 0 0 28px rgba(255, 71, 87, 0.35);
-  --glow-dub: 0 0 0 1px var(--st-dub), 0 0 28px rgba(255, 159, 67, 0.30);
-  --glow-armed: 0 0 0 1px var(--st-armed), 0 0 32px rgba(247, 208, 70, 0.22);
-  --glow-learn: 0 0 0 1px var(--learn), 0 0 16px rgba(232, 121, 249, 0.35);
-
-  /* --- Bewegung ------------------------------------------------------------------------------ */
+  /* --- Bewegung --------------------------------------------------------------------------- */
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --dur-1: 90ms;
   --dur-2: 180ms;
-  --pulse: 1.06s;           /* Aufnahme-/Armiert-Puls; im Takt wäre schöner (60/bpm) */
+  --pulse: 1.06s;
+
+  /* =========================================================================================
+     Aliase: die Namen der ersten Fassung auf die neue Palette. Nicht für neuen Code.
+     ========================================================================================= */
+  --bg-0: var(--paper);
+  --bg-1: var(--paper);
+  --bg-2: var(--card);
+  --bg-3: var(--btn);
+  --bg-4: var(--paper-2);
+  --bg-5: var(--rule-2);
+  --bg-inset: var(--paper-2);
+
+  --line-1: var(--rule);
+  --line-2: var(--rule);
+  --line-3: var(--rule-2);
+  --line-4: var(--rule-2);
+
+  --tx-1: var(--ink);
+  --tx-2: var(--ink-2);
+  --tx-3: var(--ink-3);
+  --tx-4: var(--ink-4);
+  --tx-inv: var(--on-ink);
+
+  --accent: var(--ink);
+  --accent-soft: var(--wash);
+  --accent-line: var(--ink);
+  --learn-soft: var(--learn-wash);
+  --ok: var(--meter);
+  --warn: var(--pend);
+  --err: var(--rec);
+
+  --st-rec: var(--rec);
+  --st-rec-soft: var(--rec-wash);
+  --st-rec-line: var(--rec);
+  --st-dub: var(--dub);
+  --st-dub-soft: var(--dub-wash);
+  --st-dub-line: var(--dub);
+  --st-play: var(--play);
+  --st-play-soft: var(--play-wash);
+  --st-play-line: var(--play);
+  --st-stop: var(--stop);
+  --st-stop-soft: transparent;
+  --st-stop-line: var(--rule-2);
+  --st-hear: var(--hear);
+  --st-hear-soft: var(--hear-wash);
+  --st-hear-line: var(--hear);
+  --st-armed: var(--pend);
+  --st-armed-soft: var(--pend-wash);
+  --st-armed-line: var(--pend-line);
+  --st-empty: var(--ink-4);
+  --st-ready: var(--play);
+  --hatch-armed: linear-gradient(var(--pend-wash), var(--pend-wash));
+
+  --fx-on: var(--fx);
+  --fx-on-text: var(--fx);
+  --fx-on-soft: var(--play-wash);
+  --fx-on-line: var(--fx);
+
+  --meter-low: var(--meter);
+  --meter-mid: var(--meter);
+  --meter-high: var(--meter-hot);
+  --meter-off: var(--rule);
+  --meter-gradient: linear-gradient(to top, var(--meter) 0 80%, var(--meter-hot) 80% 95%, var(--meter-clip) 95%);
+  --meter-gradient-h: linear-gradient(to right, var(--meter) 0 80%, var(--meter-hot) 80% 95%, var(--meter-clip) 95%);
+
+  /* Spur-Identität: im Papier-Stil nur noch eine feine Marke, keine Fläche. */
+  --trk-1: #8a6a3a;
+  --trk-2: #6f5a9e;
+  --trk-3: #9e4f73;
+  --trk-4: #3f7a6c;
+  --trk-5: #4a6c9a;
+  --trk-6: #8a7a2e;
+  --trk-7: #5e6e44;
+  --trk-8: #8e4f4f;
+
+  --font-ui: var(--f-sans);
+  --font-display: var(--f-sans);
+  --font-mono: var(--f-mono);
+  --num: tabular-nums;
+
+  --sh-inset: inset 0 0 0 1px var(--rule);
+  --sh-ctl: none;
+  --sh-raise: var(--shadow-lift);
+  --sh-pop: var(--shadow-pop);
+  --glow-rec: 0 0 0 2px var(--rec);
+  --glow-dub: 0 0 0 2px var(--dub);
+  --glow-armed: 0 0 0 2px var(--pend-line);
+  --glow-learn: 0 0 0 2px var(--learn);
+}
+
+html.night {
+  --trk-1: #d2b07a;
+  --trk-2: #b6a2e6;
+  --trk-3: #e29ab9;
+  --trk-4: #8fc7b8;
+  --trk-5: #9db8e0;
+  --trk-6: #d5c46e;
+  --trk-7: #b3c18f;
+  --trk-8: #d59a9a;
 }

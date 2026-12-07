@@ -1,59 +1,35 @@
-//! The one control that matters on stage, and the two big buttons under it.
+//! The one control that matters on stage, in the margin under the position, and what belongs with
+//! it: Stop all, then the colophon - tempo, time signature, click, count-in.
 //!
-//! With a score, the whole surface **is** the Release button (`transport.next`): ready to start,
-//! running and waiting for Release, a switch armed with its countdown, the end. Without a score the
-//! same place shows the free looper's next event - a take armed on some track, with its countdown -
-//! and the buttons become Start/Stop of the clock (`transport.toggle`, Space), the grid and the
-//! click.
+//! With a score the whole block **is** the Release button (`transport.next`): ready to start (then
+//! it is Start, `transport.start`), waiting for Release, a switch armed with its countdown (amber,
+//! dotted - the shape of every pending action), the end (Back to start). Without a score the same
+//! place shows the free looper's next event - a take armed on some track, with its countdown - and
+//! the button under it becomes Start/Stop of the clock (`transport.toggle`, Space); grid, click,
+//! count-in and the clock bar (tempo, metre, loop length, Clear all) follow in the colophon.
 
 import { setConfig } from "../setup/config";
-import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import { FREE_TRANSPORT, TRANSPORT, quantizeAddress } from "../midi/addresses";
+import { FREE_TRANSPORT, GLOBAL, TRANSPORT, quantizeAddress } from "../midi/addresses";
 import { Icon } from "../shell/Icon";
 import { run } from "../shell/notes";
-import {
-  freeTransport,
-  scoreCanStart,
-  scoreNext,
-  scoreRewind,
-  scoreRuns,
-  scoreStart,
-  scoreStopAll,
-  type ScoreView,
-} from "../shell/scoreTransport";
+import { freeTransport, scoreCanStart, scoreNext, scoreRewind, scoreRuns, scoreStart, scoreStopAll, type ScoreView } from "../shell/scoreTransport";
 import { STATE_WORD, T, bars, countdown, countInWord, num, PENDING } from "../shell/terms";
 import { nextCountIn, setRunCountIn } from "../arrangement/countIn";
 import type { CompiledScore, LooperTrackStatus } from "../types";
 import type { Clock } from "./PositionPanel";
 import { ClickSwitch } from "../shell/ClickSwitch";
-
+import { ClockBar } from "./ClockBar";
+import { sectionName } from "./timeline";
 
 function Countdown({ barsLeft }: { barsLeft: number }) {
   const n = Math.max(1, Math.min(barsLeft + 1, 8));
   return (
-    <div className="countdown">
+    <div className="cdn" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
       {Array.from({ length: n }, (_, i) => (
-        <i key={i} className={i === 0 ? "cur" : ""} />
+        <i key={i} className={i === 0 ? "cur" : "on"} />
       ))}
     </div>
-  );
-}
-
-/** Minutes:seconds since the score started running, ticking on its own. */
-function Since({ from }: { from: number | null }) {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    if (from === null) return;
-    const id = window.setInterval(() => tick((n) => n + 1), 1000);
-    return () => window.clearInterval(id);
-  }, [from]);
-  if (from === null) return null;
-  const s = Math.max(0, Math.floor((Date.now() - from) / 1000));
-  return (
-    <span className="sub">
-      {T.since} {Math.floor(s / 60)}:{String(s % 60).padStart(2, "0")}
-    </span>
   );
 }
 
@@ -65,38 +41,33 @@ interface Props {
 }
 
 export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
-  // When the run began, for "Running since 1:13". Kept here: the runner does not report it.
-  const startedAt = useRef<number | null>(null);
-  const runs = scoreRuns(score);
-  if (runs && startedAt.current === null) startedAt.current = Date.now();
-  if (!runs) startedAt.current = null;
-
   if (!score.loaded) return <FreePanel clock={clock} tracks={tracks} />;
 
+  const runs = scoreRuns(score);
   const armed = score.armed;
   const section = compiled && score.section !== null ? compiled.sections[score.section] : null;
   const nextIndex = armed?.section ?? (score.section !== null ? score.section + 1 : 0);
   const nextSection = compiled?.sections[nextIndex] ?? null;
-
-  let cls = "release";
-  let state: React.ReactNode;
-  let to: React.ReactNode = null;
-  let when: React.ReactNode = null;
-  let meter: React.ReactNode = null;
   const over = score.phase === "finished" || score.phase === "stopped";
   const enabled = runs || over;
 
+  let cls = "release";
+  let kick: React.ReactNode;
+  let to: React.ReactNode = null;
+  let when: React.ReactNode = null;
+  let meter: React.ReactNode = null;
+
   if (score.phase === "idle") {
-    state = (
+    cls += " ready";
+    kick = (
       <>
         <Icon name="start" />
-        Ready to start
+        {T.start}
       </>
     );
     to = (
       <>
-        <span>with</span>
-        {compiled?.sections[0]?.id ?? "section 1"}
+        <span>→</span> {sectionName(compiled?.sections[0]?.id ?? "section 1")}
       </>
     );
     when = (
@@ -104,24 +75,19 @@ export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
         Press <b>{T.start}</b> or Space · {T.countIn.toLowerCase()} {countInWord(score.countInBars)}
       </>
     );
-  } else if (score.phase === "finished" || score.phase === "stopped") {
+  } else if (over) {
     cls += " done";
-    state = (
+    kick = (
       <>
         <Icon name={score.phase === "finished" ? "check" : "stop"} />
         {score.phase === "finished" ? "Score finished" : "Stopped"}
       </>
     );
-    to = <span className="muted-to">{score.title}</span>;
-    when = (
-      <>
-        Press for <b>Back to start</b> - clears every track
-      </>
-    );
+    to = <>Back to start</>;
+    when = <>Clears every track and returns to the first section</>;
   } else if (armed?.countIn) {
-    // The count-in, counted down over all its bars - the same picture as the free looper's.
     cls += " armed";
-    state = (
+    kick = (
       <>
         <Icon name="metro" />
         {T.countIn} · {countInWord(score.countInBars)}
@@ -129,8 +95,7 @@ export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
     );
     to = (
       <>
-        <span>then</span>
-        {armed.label}
+        <span>→</span> {sectionName(armed.label)}
       </>
     );
     when = (
@@ -141,23 +106,18 @@ export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
     meter = <Countdown barsLeft={armed.bars} />;
   } else if (armed) {
     cls += " armed";
-    state = (
+    kick = (
       <>
         <Icon name="armed" />
-        {T.switchArmed}
+        {T.release} armed
       </>
     );
     to = (
       <>
-        <span>to</span>
-        {armed.section === null ? T.end : armed.label}
+        <span>→</span> {armed.section === null ? T.end : sectionName(armed.label)}
       </>
     );
-    const grid = section?.autorelease
-        ? "at section end"
-        : section?.quantize === "bar"
-          ? T.atNextBar
-          : T.atLoopEnd;
+    const grid = section?.autorelease ? "at section end" : section?.quantize === "bar" ? T.atNextBar : T.atLoopEnd;
     when = (
       <>
         {grid} · in <b>{countdown(armed.bars, armed.beats)}</b>
@@ -166,26 +126,26 @@ export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
     meter = <Countdown barsLeft={armed.bars} />;
   } else {
     cls += " waiting";
-    state = (
+    kick = (
       <>
-        <Icon name="loop" />
-        {section && !section.autorelease ? T.loopsUntilRelease : "Waiting for Release"}
+        <Icon name="release" />
+        {T.release}
       </>
     );
     to = (
       <>
-        <span>next</span>
-        {nextSection?.id ?? (score.section !== null && score.section + 1 >= score.sectionCount ? T.end : "next section")}
+        <span>→</span>{" "}
+        {nextSection ? sectionName(nextSection.id) : score.section !== null && score.section + 1 >= score.sectionCount ? T.end : "next section"}
       </>
     );
     when = (
       <>
-        Press <b>{T.release}</b>, Space or the pedal
+        {section && !section.autorelease ? T.loopsUntilRelease : "Moves on by itself"} · Space or the pedal
       </>
     );
   }
 
-  const releaseTitle =
+  const title =
     score.phase === "idle"
       ? `${T.start} · Space`
       : over
@@ -193,68 +153,61 @@ export function ReleasePanel({ score, compiled, clock, tracks }: Props) {
         : `${T.release}: arm the switch to the next section · Space or N`;
 
   return (
-    <div className="ctlcol">
+    <div className="lv-ctl">
       <button
         className={cls}
         data-midi={score.phase === "idle" ? TRANSPORT.start : over ? undefined : TRANSPORT.next}
         disabled={score.phase === "idle" ? !scoreCanStart(score) : !enabled}
         onClick={score.phase === "idle" ? scoreStart : over ? scoreRewind : scoreNext}
-        title={releaseTitle}
+        title={title}
       >
-        <div className="rh">
-          <span className="lbl">
-            <Icon name="release" />
-            {T.release}
-          </span>
-          <div className="grow" />
-          {section && score.phase === "running" && (
-            <span className="rq">
-              <Icon name={section.autorelease ? "auto" : "hand"} />
-              {section.autorelease ? "auto" : section.quantize === "bar" ? T.atNextBar : T.atLoopEnd}
-            </span>
-          )}
-        </div>
-        <div className="state">{state}</div>
-        <div className="to">{to}</div>
-        <div className="when">{when}</div>
-        {meter ?? <div className="countdown placeholder" />}
+        <span className="k">
+          {kick}
+          {!over && <kbd>{score.phase === "idle" ? "Space" : "Space · N"}</kbd>}
+        </span>
+        <span className="to">{to}</span>
+        <span className="when">{when}</span>
+        {meter}
       </button>
-      <div className="lv-row three four">
-        <button
-          className={`bigbtn${runs ? " running" : scoreCanStart(score) ? " ready" : ""}`}
-          data-midi={TRANSPORT.start}
-          disabled={!scoreCanStart(score)}
-          onClick={scoreStart}
-          title={`${T.start} the score · Space`}
-        >
-          <Icon name="start" />
-          {runs ? T.running : T.start}
-          {runs && <Since from={startedAt.current} />}
-        </button>
-        <button
-          className="bigbtn"
-          data-midi={TRANSPORT.stopAll}
-          disabled={!runs}
-          onClick={scoreStopAll}
-          title={`${T.stopAll}: every track stops and the run ends · Shift+S`}
-        >
-          <Icon name="stopall" />
-          {T.stopAll}
-        </button>
-        <button
-          className="bigbtn"
-          disabled={score.phase !== "idle"}
-          onClick={() => void setRunCountIn(nextCountIn(score.countInBars))}
-          title={
-            score.phase === "idle"
-              ? "Bars of click before the first section. Click to switch: 1 · 2 · 3 · 4 bars. Changes this run, and the score's count_in when the open song is the loaded one."
-              : "The count-in can be changed before the start (or after Back to start)."
-          }
-        >
-          <Icon name="metro" />
-          {T.countIn} {countInWord(score.countInBars)}
-        </button>
-        <ClickSwitch variant="tile" />
+      <button
+        className="b dark stopall"
+        data-midi={TRANSPORT.stopAll}
+        disabled={!runs}
+        onClick={scoreStopAll}
+        title={`${T.stopAll}: every track stops and the run ends · Shift+S`}
+      >
+        <Icon name="stopall" />
+        {T.stopAll}
+        <kbd>⇧S</kbd>
+      </button>
+      <div className="colo">
+        <span className="l">Tempo</span>
+        <span className="v" data-midi={GLOBAL.tempo} title="MIDI Learn: map a knob to the tempo">
+          {num(clock.bpm)} BPM
+        </span>
+        <span className="l">{T.timeSig}</span>
+        <span className="v">
+          {clock.bpb}/{clock.unit}
+        </span>
+        <span className="l">{T.click}</span>
+        <span className="v">
+          <ClickSwitch variant="row" />
+        </span>
+        <span className="l">{T.countIn}</span>
+        <span className="v">
+          <button
+            className="b s"
+            disabled={score.phase !== "idle"}
+            onClick={() => void setRunCountIn(nextCountIn(score.countInBars))}
+            title={
+              score.phase === "idle"
+                ? "Bars of click before the first section. Click to switch: 1 · 2 · 3 · 4 bars. Changes this run, and the score's count_in when the open song is the loaded one."
+                : "The count-in can be changed before the start (or after Back to start)."
+            }
+          >
+            {countInWord(score.countInBars)}
+          </button>
+        </span>
       </div>
     </div>
   );
@@ -269,126 +222,132 @@ function cycleCountIn(current: number): void {
   });
 }
 
-/** Without a score: the next thing the looper will do by itself, plus grid and click. */
+/** Without a score: the next thing the looper will do by itself, the clock, grid, click, tempo. */
 function FreePanel({ clock, tracks }: { clock: Clock; tracks: LooperTrackStatus[] }) {
   const waiting = tracks
     .filter((t) => t.pending_kind)
     .sort((a, b) => a.pending_bars * 64 + a.pending_beats - (b.pending_bars * 64 + b.pending_beats));
   const first = waiting[0];
   const other = clock.quantize === "loop" ? "bar" : "loop";
+  const word = first ? (STATE_WORD[PENDING[first.pending_kind!]] === "Stopped" ? T.stop : STATE_WORD[PENDING[first.pending_kind!]]) : "";
+
+  let block: React.ReactNode = null;
+  if (clock.countingIn && first) {
+    block = (
+      <section className="release armed">
+        <span className="k">
+          <Icon name="metro" />
+          {T.countIn}
+        </span>
+        <span className="to">
+          <span>→</span> {word} {first.name}
+        </span>
+        <span className="when">
+          {T.bar.toLowerCase()} 1 in <b>{countdown(first.pending_bars, first.pending_beats)}</b> · R or Space cancels
+        </span>
+        <Countdown barsLeft={first.pending_bars} />
+      </section>
+    );
+  } else if (first && clock.transport) {
+    block = (
+      <section className="release armed">
+        <span className="k">
+          <Icon name="armed" />
+          {word} armed
+        </span>
+        <span className="to">
+          <span>→</span> {first.name}
+          {waiting.length > 1 && <span className="plus"> +{waiting.length - 1}</span>}
+        </span>
+        <span className="when">
+          {clock.quantize === "loop" ? "at loop start" : "at next bar"} · in <b>{countdown(first.pending_bars, first.pending_beats)}</b>
+        </span>
+        <Countdown barsLeft={first.pending_bars} />
+      </section>
+    );
+  } else if (!clock.transport) {
+    block = (
+      <section className="release free">
+        <span className="k">
+          <Icon name="stop" />
+          {T.transportStopped}
+        </span>
+        <span className="to">
+          <span>→</span> {T.bar.toLowerCase()} 1
+        </span>
+        <span className="when">
+          Press <b>{T.transportStart}</b> or Space · <b>R</b> records{" "}
+          {clock.countInBars > 0 ? `after ${clock.countInBars} bar${clock.countInBars === 1 ? "" : "s"} of count-in` : "from bar 1"}
+        </span>
+      </section>
+    );
+  } else {
+    block = (
+      <section className="release free">
+        <span className="k">
+          <Icon name="loop" />
+          Free looping
+        </span>
+        <span className="to">
+          {T.loop} {bars(clock.bars)}
+        </span>
+        <span className="when">
+          keys <b>1–{Math.max(1, tracks.length)}</b> select, <b>R O P S M</b> act
+        </span>
+      </section>
+    );
+  }
 
   return (
-    <div className="ctlcol">
-      <section className={`release${first && clock.transport ? " armed" : " free"}`}>
-        <div className="rh">
-          <span className="lbl">
-            <Icon name="loop" />
-            {T.loop}
-          </span>
-          <div className="grow" />
+    <div className="lv-ctl">
+      {block}
+      <button
+        className={`b dark stopall transport${clock.transport ? " running" : ""}`}
+        data-midi={FREE_TRANSPORT}
+        onClick={() => freeTransport(!clock.transport)}
+        title={
+          clock.transport
+            ? "Stop the clock · Space. The loops are kept and fall silent; a recording that has not reached its end is dropped, an overdub ends here."
+            : "Start the clock at bar 1 · Space. Every track on play starts from the top of its loop."
+        }
+      >
+        <Icon name={clock.transport ? "stop" : "start"} />
+        {clock.transport ? T.transportStop : T.transportStart}
+        <kbd>Space</kbd>
+      </button>
+      <div className="colo">
+        <span className="l">Grid</span>
+        <span className="v">
           <button
-            className={`cin-btn${clock.countInBars > 0 ? " on" : ""}`}
+            className="b s"
+            data-midi={quantizeAddress(other)}
+            onClick={() => run(() => api.setQuantize(other))}
+            title={
+              clock.quantize === "loop"
+                ? "Takes start at the next loop start. Click to start at the next bar instead."
+                : "Takes start at the next bar. Click to start at the next loop start instead."
+            }
+          >
+            <Icon name={clock.quantize === "loop" ? "loop" : "bar"} />
+            {clock.quantize === "loop" ? T.quantizeLoop : T.quantizeBar}
+          </button>
+        </span>
+        <span className="l">{T.click}</span>
+        <span className="v">
+          <ClickSwitch variant="row" />
+        </span>
+        <span className="l">{T.countIn}</span>
+        <span className="v">
+          <button
+            className={`b s${clock.countInBars > 0 ? " on" : ""}`}
             onClick={() => cycleCountIn(clock.countInBars)}
             title="Bars of click before a take that starts the standing clock (R or O). Space starts without one. Click to switch: off · 1 bar · 2 bars."
           >
-            <Icon name="metro" />
-            {T.countIn}: {countInWord(clock.countInBars)}
+            {countInWord(clock.countInBars)}
           </button>
-        </div>
-        {clock.countingIn && first ? (
-          <>
-            <div className="state">
-              <Icon name="metro" />
-              {T.countIn}
-            </div>
-            <div className="to">
-              <span>then</span>
-              {STATE_WORD[PENDING[first.pending_kind!]]} {first.name}
-            </div>
-            <div className="when">
-              {T.bar.toLowerCase()} 1 in <b>{countdown(first.pending_bars, first.pending_beats)}</b> · R or Space cancels
-            </div>
-            <Countdown barsLeft={first.pending_bars} />
-          </>
-        ) : !clock.transport ? (
-          <>
-            <div className="state">
-              <Icon name="stop" />
-              {T.transportStopped}
-            </div>
-            <div className="to">
-              <span>at</span>
-              {T.bar.toLowerCase()} 1
-            </div>
-            <div className="when">
-              Press <b>{T.transportStart}</b> or Space · <b>R</b> records{" "}
-              {clock.countInBars > 0 ? `after ${clock.countInBars} bar${clock.countInBars === 1 ? "" : "s"} of count-in` : "from bar 1"}
-            </div>
-            <div className="countdown placeholder" />
-          </>
-        ) : first ? (
-          <>
-            <div className="state">
-              <Icon name="armed" />
-              {STATE_WORD[PENDING[first.pending_kind!]] === "Stopped" ? T.stop : STATE_WORD[PENDING[first.pending_kind!]]} armed
-            </div>
-            <div className="to">
-              <span>on</span>
-              {first.name}
-              {waiting.length > 1 && <span className="plus">+{waiting.length - 1}</span>}
-            </div>
-            <div className="when">
-              {clock.quantize === "loop" ? "at loop start" : "at next bar"} · in{" "}
-              <b>{countdown(first.pending_bars, first.pending_beats)}</b>
-            </div>
-            <Countdown barsLeft={first.pending_bars} />
-          </>
-        ) : (
-          <>
-            <div className="state">
-              <Icon name="loop" />
-              Free looping
-            </div>
-            <div className="to">
-              <span>loop</span>
-              {bars(clock.bars)}
-            </div>
-            <div className="when">
-              {num(clock.loopSeconds, 2)} s · keys <b>1–{Math.max(1, tracks.length)}</b> select, <b>R O P S M</b> act
-            </div>
-            <div className="countdown placeholder" />
-          </>
-        )}
-      </section>
-      <div className="lv-row three">
-        <button
-          className={`bigbtn transport${clock.transport ? " running" : ""}`}
-          data-midi={FREE_TRANSPORT}
-          onClick={() => freeTransport(!clock.transport)}
-          title={
-            clock.transport
-              ? "Stop the clock · Space. The loops are kept and fall silent; a recording that has not reached its end is dropped, an overdub ends here."
-              : "Start the clock at bar 1 · Space. Every track on play starts from the top of its loop."
-          }
-        >
-          <Icon name={clock.transport ? "stop" : "start"} />
-          {clock.transport ? T.transportStop : T.transportStart}
-        </button>
-        <button
-          className="bigbtn"
-          data-midi={quantizeAddress(other)}
-          onClick={() => run(() => api.setQuantize(other))}
-          title={
-            clock.quantize === "loop"
-              ? "Takes start at the next loop start. Click to start at the next bar instead."
-              : "Takes start at the next bar. Click to start at the next loop start instead."
-          }
-        >
-          <Icon name={clock.quantize === "loop" ? "loop" : "bar"} />
-          {clock.quantize === "loop" ? T.quantizeLoop : T.quantizeBar}
-        </button>
-        <ClickSwitch variant="tile" />
+        </span>
       </div>
+      <ClockBar clock={clock} free />
     </div>
   );
 }

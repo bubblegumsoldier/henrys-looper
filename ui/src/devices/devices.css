@@ -27,7 +27,7 @@
 .dvc { border: 1px solid var(--line-2); border-radius: 6px; background: var(--bg-2); min-width: 0; }
 .dvc.on { box-shadow: inset 3px 0 0 var(--fx-on); }
 .dvc.held { box-shadow: inset 3px 0 0 var(--fx-on-line); }
-.dvc.err { border-color: rgba(255, 92, 108, .5); }
+.dvc.err { border-color: color-mix(in srgb, var(--rec) 50%, transparent); }
 .dvc.open { border-color: var(--line-3); background: var(--bg-1); }
 /* While a plug-in is dragged: the insertion line sits in the gap above the row it would land in
    front of (or above "+ Add plugin" for the end). A shadow, so the rows do not move under the
@@ -107,7 +107,7 @@ body.dev-dragging, body.dev-dragging * { cursor: grabbing !important; user-selec
 .crow { display: flex; align-items: center; gap: 4px; height: 14px; flex: none; padding: 0 4px 0 3px; border-radius: 3px; background: var(--bg-3); font-size: 9.5px; color: var(--tx-4); }
 .crow.on { color: var(--tx-1); background: var(--fx-on-soft); }
 .crow.held { color: var(--tx-3); }
-.crow.err { color: var(--err); background: rgba(255, 92, 108, .08); }
+.crow.err { color: var(--err); background: color-mix(in srgb, var(--rec) 8%, transparent); }
 .crow .cled { width: 9px; height: 9px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--tx-4); padding: 0; transform: scale(.75); }
 .crow.on .cled { background: var(--fx-on); box-shadow: 0 0 4px var(--fx-on); }
 .crow.held .cled { box-shadow: inset 0 0 0 1.5px var(--fx-on-line); }

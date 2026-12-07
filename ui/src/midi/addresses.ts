@@ -75,6 +75,12 @@ export const TRANSPORT = {
  */
 export const FREE_TRANSPORT = "transport.toggle";
 
+/**
+ * The zoom of the song timeline in Live. Not a sound: the engine routes it to this window
+ * (`Target::TimelineZoom`). A pad steps 10 -> 50 -> 100 %, a knob sweeps 10..100 %.
+ */
+export const TIMELINE_ZOOM = "view.timeline_zoom";
+
 /** Jump to a section. `section` is the 0-based index the block preview uses. */
 export function gotoAddress(section: number): string {
   return `transport.goto.${section + 1}`;

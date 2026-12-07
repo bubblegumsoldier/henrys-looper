@@ -73,7 +73,7 @@ export function PluginsPage() {
                   {p.name} <span className="plg-fmt">{p.format === "vst3" ? "VST3" : "AU"}</span>
                 </span>
                 <span className="plg-pname">{p.vendor}</span>
-                <span className="plg-pval" style={{ color: p.status === "ok" ? undefined : "#ff8a95" }}>
+                <span className="plg-pval" style={{ color: p.status === "ok" ? undefined : "var(--rec)" }}>
                   {STATUS_LABEL[p.status]}
                 </span>
               </div>

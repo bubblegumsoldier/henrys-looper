@@ -85,8 +85,8 @@ function ClickVolume({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** `bar`: the title bar's switch. `tile`: a big button in the Live view's main row. */
-export function ClickSwitch({ variant }: { variant: "bar" | "tile" }) {
+/** `bar`: the title bar's switch. `tile`: a big button. `row`: "On ⏽" in the Live margin's colophon. */
+export function ClickSwitch({ variant }: { variant: "bar" | "tile" | "row" }) {
   const v = useStatusSlice(pick);
   const [vol, setVol] = useState(false);
   const running = v !== 0;
@@ -101,6 +101,28 @@ export function ClickSwitch({ variant }: { variant: "bar" | "tile" }) {
       : waiting
         ? `${T.clickWaiting} · key K. Right-click: volume`
         : `${T.clickOn} · key K. On the monitor bus only, never on Main. Right-click: volume`;
+  if (variant === "row") {
+    return (
+      <span className="click-sw row">
+        <button
+          className={`click-row${look}`}
+          data-midi={GLOBAL.click}
+          disabled={!running}
+          aria-pressed={on}
+          onClick={toggleClick}
+          onContextMenu={(e) => {
+            e.preventDefault();
+            if (running) setVol(!vol);
+          }}
+          title={title}
+        >
+          {!running ? "–" : !on ? "Off" : waiting ? "Waits" : "On"}
+          <i className={`tog${on ? " on" : ""}`} />
+        </button>
+        {vol && running && <ClickVolume onClose={() => setVol(false)} />}
+      </span>
+    );
+  }
   return (
     <span className={`click-sw ${variant === "tile" ? "stage" : "bar"}`}>
       <button

@@ -139,6 +139,7 @@ export function ClockBar({ clock, free }: { clock: Clock; free: boolean }) {
         </span>
       )}
       <div className="cb-group" title={lockTitle}>
+        <span className="cb-l">Tempo</span>
         <button className="cb-btn" disabled={locked} onClick={(e) => step(e, -1)} title="−1 BPM · Shift −5" aria-label="Slower">
           <Icon name="minus" />
         </button>
@@ -158,6 +159,7 @@ export function ClockBar({ clock, free }: { clock: Clock; free: boolean }) {
       </div>
 
       <div className="cb-group" title={lockTitle}>
+        <span className="cb-l">Metre</span>
         {otherSig || !knownSig ? (
           <span className="cb-free">
             <input

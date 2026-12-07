@@ -45,7 +45,7 @@
 .sheet-now .v { min-width: 0; font-size: 19px; font-weight: var(--fw-semibold); color: var(--tx-1); overflow-wrap: anywhere; }
 .sheet-now .v.rec { color: var(--st-rec); }
 .sheet-now .next .v { font-size: 14px; font-weight: var(--fw-regular); color: var(--tx-2); }
-.sheet-now .next .v.rec { color: #ff9ba5; }
+.sheet-now .next .v.rec { color: var(--rec); }
 .sheet-beats { margin-left: auto; display: flex; gap: 5px; align-self: center; flex: none; }
 .sheet-beats i { width: 9px; height: 9px; border-radius: 50%; background: var(--line-3); }
 .sheet-beats i.on { background: var(--tx-1); }
@@ -73,7 +73,7 @@
   color: var(--st-armed); font: var(--fw-medium) max(14px, calc(var(--sheet-fs, 18px) * 0.8))/1.35 var(--font-ui); white-space: pre-wrap;
   transition: opacity var(--dur-2), box-shadow var(--dur-2);
 }
-.sh-dir.rec { border-color: var(--st-rec-line); border-left-color: var(--st-rec); background: var(--st-rec-soft); color: #ff9ba5; }
+.sh-dir.rec { border-color: var(--st-rec-line); border-left-color: var(--st-rec); background: var(--st-rec-soft); color: var(--rec); }
 .sh-dir.active { box-shadow: 0 0 0 1px currentColor; }
 .sh-bars { float: right; margin-left: 12px; color: var(--tx-3); font-size: .85em; }
 
@@ -92,7 +92,7 @@
   background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-line); color: var(--tx-1);
   font: var(--fw-bold) .8em/1.2 var(--font-ui);
 }
-.sh-chip.on b { background: var(--accent); color: var(--tx-inv); box-shadow: 0 0 0 2px rgba(142, 162, 255, .35); }
+.sh-chip.on b { background: var(--accent); color: var(--tx-inv); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ink) 35%, transparent); }
 .sh-tx { white-space: pre; min-height: 1.4em; }
 
 /* Fortschritt: --p von 0 bis 1, gesetzt je Bild */

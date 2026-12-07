@@ -16,7 +16,7 @@
 .mixer-h .cnt { font-size: var(--fs-11); }
 .mixer-h .seg { --ctl-h: 22px; }
 .mixer-h .seg > button { font-size: var(--fs-12); padding: 0 10px; }
-.mixer-h .solo-clear { font-size: var(--fs-10); font-weight: var(--fw-semibold); color: #1d1600; background: var(--st-armed); border-radius: 3px; padding: 1px 6px; }
+.mixer-h .solo-clear { font-size: var(--fs-10); font-weight: var(--fw-semibold); color: var(--on-pend); background: var(--st-armed); border-radius: 3px; padding: 1px 6px; }
 .mixer-h .busnote { font-size: var(--fs-10); color: var(--warn); display: inline-flex; gap: 4px; align-items: center; }
 .mixer-off { display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--tx-3); font-size: var(--fs-12); }
 .strips { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
@@ -45,14 +45,14 @@
 .panrow .ms { display: inline-flex; gap: 2px; margin-left: 2px; }
 .panrow .ms button { width: 17px; height: 17px; border-radius: 3px; font: var(--fw-bold) 9.5px/1 var(--font-ui); color: var(--tx-3); background: var(--bg-3); border: 1px solid var(--line-2); display: inline-flex; align-items: center; justify-content: center; }
 .panrow .ms button:hover { color: var(--tx-1); border-color: var(--line-4); }
-.panrow .ms .m.on { color: #1b0f00; background: var(--st-dub); border-color: transparent; }
-.panrow .ms .s.on { color: #1d1600; background: var(--st-armed); border-color: transparent; }
+.panrow .ms .m.on { color: var(--on-state); background: var(--st-dub); border-color: transparent; }
+.panrow .ms .s.on { color: var(--on-pend); background: var(--st-armed); border-color: transparent; }
 .panrow.sum { color: var(--tx-3); font-size: 10px; height: 36px; }
 .strip.silent .fz .pair, .strip.silent .panrow .knob { opacity: .45; }
 
 /* --- knobs ------------------------------------------------------------------------------------- */
 .knob { cursor: ns-resize; outline: 0; touch-action: none; }
-.knob:focus-visible { box-shadow: 0 1px 2px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08), 0 0 0 3px var(--bg-inset), 0 0 0 4.5px var(--accent-line); }
+.knob:focus-visible { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.175), inset 0 1px 0 var(--rule), 0 0 0 3px var(--bg-inset), 0 0 0 4.5px var(--accent-line); }
 /* A one-sided parameter draws its arc from the left end, not from the top. */
 .knob.uni::before {
   background: conic-gradient(from 225deg, var(--accent) 0 calc((var(--v, 0) + 1) * 135deg), transparent 0);
@@ -65,7 +65,7 @@
 
 /* --- faders and meters ------------------------------------------------------------------------- */
 .fader { cursor: ns-resize; outline: 0; touch-action: none; }
-.fader:focus-visible .cap { box-shadow: 0 2px 6px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.18), 0 0 0 1.5px var(--accent-line); }
+.fader:focus-visible .cap { box-shadow: 0 2px 6px rgba(0, 0, 0, 0.175), inset 0 1px 0 var(--rule-2), 0 0 0 1.5px var(--accent-line); }
 .fz .vm { height: calc(100% - 4px); margin-top: 2px; }
 .vm i.nopeak::after { display: none; }
 .stripfoot .vol .pk { cursor: pointer; }
@@ -123,7 +123,7 @@
 .fxd .frow { grid-template-columns: 86px 1fr; }
 .gr .grl { width: 62px; }
 .gr .bar i { width: 100%; transform: scaleX(0); transform-origin: 100% 50%; will-change: transform; }
-.gr .bar i.deep { background: linear-gradient(to left, var(--err), #f7b23b); }
+.gr .bar i.deep { background: var(--rec); }
 .gr .num { color: var(--tx-1); width: 52px; text-align: right; font-variant-numeric: var(--num); }
 .gr.off { opacity: .45; }
 .insp.chan .num-in { width: 64px; flex: none; }
@@ -145,21 +145,21 @@
 /* --- the EQ graph ------------------------------------------------------------------------------ */
 .eqgraph { overflow: visible; touch-action: none; }
 .eqgraph svg { overflow: hidden; border-radius: 6px; }
-.eqgraph .grid line { stroke: rgba(255,255,255,.06); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.eqgraph .grid line.zero { stroke: rgba(255,255,255,.12); }
-.eqgraph .fill { fill: rgba(142,162,255,.14); }
-.eqgraph .line { fill: none; stroke: #8ea2ff; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.eqgraph .grid line { stroke: var(--rule); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.eqgraph .grid line.zero { stroke: var(--rule); }
+.eqgraph .fill { fill: color-mix(in srgb, var(--ink) 14%, transparent); }
+.eqgraph .line { fill: none; stroke: var(--play); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .eqgraph.byp .line { stroke: var(--tx-3); }
-.eqgraph.byp .fill { fill: rgba(255,255,255,.04); }
-.eqgraph .lbl text { fill: #737c8a; font: 8px var(--font-ui); }
+.eqgraph.byp .fill { fill: var(--rule); }
+.eqgraph .lbl text { fill: var(--ink-3); font: 8px var(--font-ui); }
 .eqgraph .handles { position: absolute; inset: 0; pointer-events: none; }
 .eqh {
   position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
-  background: #0e1013; border: 1.6px solid #fff; pointer-events: auto; cursor: grab; touch-action: none;
+  background: var(--paper-2); border: 1.6px solid var(--ink); pointer-events: auto; cursor: grab; touch-action: none;
 }
 .eqh i { position: absolute; left: 50%; top: -14px; transform: translateX(-50%); font: var(--fw-semibold) 8.5px/1 var(--font-ui); color: var(--tx-3); font-style: normal; opacity: 0; transition: opacity var(--dur-1) var(--ease); pointer-events: none; }
 .eqh:hover i, .eqh.sel i { opacity: 1; }
-.eqh.sel { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(142,162,255,.25); }
+.eqh.sel { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 25%, transparent); }
 .eqh.off { border-color: var(--tx-4); }
 .eqh.hp { border-radius: 3px; }
 .eqh:active { cursor: grabbing; }
@@ -169,8 +169,8 @@
 .drawer .drawer-fx .fxd:last-child, .drawer .drawer-fx .devchain { border-bottom: 0; }
 .drawer .kn-row.drawer-ch { grid-template-columns: repeat(4, 1fr); }
 .drawer .kn-row.drawer-ch .btn { width: 28px; justify-content: center; font-weight: var(--fw-bold); }
-.drawer .kn-row.drawer-ch .btn.mute-on { color: #1b0f00; background: var(--st-dub); border-color: transparent; }
-.drawer .kn-row.drawer-ch .btn.solo-on { color: #1d1600; background: var(--st-armed); border-color: transparent; }
+.drawer .kn-row.drawer-ch .btn.mute-on { color: var(--on-state); background: var(--st-dub); border-color: transparent; }
+.drawer .kn-row.drawer-ch .btn.solo-on { color: var(--on-pend); background: var(--st-armed); border-color: transparent; }
 
 .presetfield { flex: 1; min-width: 0; justify-content: space-between; cursor: pointer; }
 .presetfield .chev { --ic: 12px; color: var(--tx-3); }

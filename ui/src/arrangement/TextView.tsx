@@ -55,11 +55,11 @@ interface Props {
 const external = Annotation.define<boolean>();
 
 const highlight = HighlightStyle.define([
-  { tag: tags.definition(tags.propertyName), color: "#9fb4ff" },
-  { tag: tags.lineComment, color: "#6b7686", fontStyle: "italic" },
-  { tag: tags.string, color: "#e6c07b" },
-  { tag: tags.separator, color: "#c9d1dc" },
-  { tag: tags.meta, color: "#6b7686" },
+  { tag: tags.definition(tags.propertyName), color: "var(--play)" },
+  { tag: tags.lineComment, color: "var(--ink-3)", fontStyle: "italic" },
+  { tag: tags.string, color: "var(--dub)" },
+  { tag: tags.separator, color: "var(--ink)" },
+  { tag: tags.meta, color: "var(--ink-3)" },
 ]);
 
 /** Values the grammar calls plain "content": numbers, booleans and the six states get colours. */
@@ -93,16 +93,16 @@ const valuePlugin = ViewPlugin.fromClass(
 
 const theme = EditorView.theme(
   {
-    "&": { height: "100%", fontSize: "12.5px", backgroundColor: "var(--bg-0)", color: "#c9d1dc" },
+    "&": { height: "100%", fontSize: "12.5px", backgroundColor: "var(--bg-0)", color: "var(--ink)" },
     ".cm-scroller": { fontFamily: "var(--font-mono)", lineHeight: "20px", overflow: "auto" },
-    ".cm-content": { padding: "10px 0", caretColor: "#fff" },
+    ".cm-content": { padding: "10px 0", caretColor: "var(--ink)" },
     ".cm-line": { padding: "0 16px" },
     ".cm-gutters": { backgroundColor: "var(--bg-1)", borderRight: "1px solid var(--line-2)", color: "var(--tx-4)" },
     ".cm-lineNumbers .cm-gutterElement": { padding: "0 10px 0 14px", minWidth: "46px" },
     ".cm-activeLineGutter": { backgroundColor: "transparent", color: "var(--tx-1)" },
-    ".cm-activeLine": { backgroundColor: "rgba(255,255,255,.035)" },
-    "&.cm-focused .cm-cursor": { borderLeftColor: "#fff" },
-    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "rgba(142,162,255,.25) !important" },
+    ".cm-activeLine": { backgroundColor: "var(--wash)" },
+    "&.cm-focused .cm-cursor": { borderLeftColor: "var(--ink)" },
+    "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": { backgroundColor: "color-mix(in srgb, var(--play) 22%, transparent) !important" },
     ".cm-lintRange-error": {
       backgroundImage: "none",
       textDecoration: "underline wavy var(--err)",
@@ -114,11 +114,11 @@ const theme = EditorView.theme(
       width: "360px",
       padding: "10px 12px",
       borderRadius: "8px",
-      background: "#2a1518",
-      border: "1px solid rgba(255,92,108,.55)",
+      background: "var(--card)",
+      border: "1px solid var(--rec)",
       boxShadow: "var(--sh-pop)",
       font: "12px/1.45 var(--font-ui)",
-      color: "#ffd6da",
+      color: "var(--rec)",
       whiteSpace: "pre-wrap",
     },
     ".cm-diagnostic": { padding: 0, border: "none" },
