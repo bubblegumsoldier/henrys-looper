@@ -1,0 +1,231 @@
+/* Henrys Looper — Manuscript v3, Live (Folio-Raster mit Song-Zeitleiste). Tokens und Schrift: v3.css. */
+* { box-sizing: border-box; }
+html, body { margin: 0;  }
+body {
+  width: 1440px; height: 900px; overflow: hidden;
+  background: var(--paper); color: var(--ink);
+  font: 400 14px/1.35 var(--f-sans);
+  font-variant-numeric: lining-nums tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+svg.i { width: 1em; height: 1em; fill: currentColor; flex: none; }
+
+/* --- Kopfleiste ------------------------------------------------------------------------------ */
+.top {
+  height: 52px; display: flex; align-items: center; gap: 18px; padding: 0 22px 0 88px;
+  border-bottom: 1px solid var(--rule-2);
+}
+.lights { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--rule-2); }
+.mark { font: 600 21px/1 var(--f-sans); letter-spacing: -0.01em; }
+.file { display: flex; flex-direction: column; padding-left: 18px; border-left: 1px solid var(--rule); }
+.file b { font: 600 14px/1.1 var(--f-sans); }
+.file span { font-size: 12px; color: var(--ink-3); }
+.file span::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pend-line); margin-right: 6px; vertical-align: 1px; }
+.modes { margin: 0 auto; display: flex; border: 1px solid var(--ink); border-radius: 4px; overflow: hidden; }
+.modes span { padding: 7px 18px; font: 600 12px/1 var(--f-sans); letter-spacing: .08em; text-transform: uppercase; }
+.modes .on { background: var(--ink); color: var(--paper); }
+.pill { display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border: 1px solid var(--rule-2); border-radius: 4px; font: 500 12px/1 var(--f-mono); color: var(--ink-2); }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--meter); }
+.load { display: inline-block; width: 46px; height: 5px; background: var(--rule); position: relative; }
+.load::after { content: ""; position: absolute; inset: 0 77% 0 0; background: var(--ink-2); }
+.gear { font-size: 20px; color: var(--ink-2); display: flex; }
+
+/* --- Knöpfe ---------------------------------------------------------------------------------- */
+.b {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--rule-2); border-radius: 6px; background: var(--btn); color: var(--ink);
+  font: 600 13px/1 var(--f-sans); white-space: nowrap;
+}
+.b.dark { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.kbd { font: 500 11px/1 var(--f-mono); color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 3px; padding: 2px 4px; }
+.b.dark .kbd { color: var(--paper); border-color: rgba(255,255,255,.35); }
+.night .b.dark .kbd { border-color: rgba(0,0,0,.35); }
+
+/* --- Kicker / Überschrift / Linie: die Grammatik von Folio ------------------------------------ */
+.kick { font: 600 12px/1.2 var(--f-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+.head { font: 600 48px/1 var(--f-sans); font-variant-numeric: lining-nums; letter-spacing: -0.02em; }
+.head.rec { color: var(--rec); }
+.head.dub { color: var(--dub); }
+.head.play { color: var(--play); }
+.head.pend { color: var(--pend); }
+.head.hear { color: var(--hear); }
+.head.stop { color: var(--stop); }
+.head.muted { color: var(--stop); text-decoration: line-through; text-decoration-thickness: 3px; }
+
+/* --- Live: Rand (laufender Kolumnentitel) ---------------------------------------------------- */
+.live { display: grid; grid-template-columns: 268px 1fr; gap: 26px; padding: 22px 24px 24px 28px; height: 848px; }
+.margin { display: flex; flex-direction: column; min-height: 0; }
+.margin .free { font: 400 13px/1.4 var(--f-sans); color: var(--ink-3); margin-top: 6px; }
+.margin .free a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
+.margin hr { border: 0; border-top: 1px solid var(--rule-2); margin: 14px 0; width: 100%; }
+.pos { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: end; }
+.pos .kick { grid-column: 1 / -1; }
+.pos .n { font: 600 132px/0.86 var(--f-sans); letter-spacing: -0.05em; margin-left: -6px; font-variant-numeric: lining-nums; }
+.pos .of { font: 400 22px/1 var(--f-sans); color: var(--ink-3); padding-bottom: 8px; }
+.pos + .pos { margin-top: 10px; }
+.beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 12px; }
+.beats i { height: 10px; background: var(--rule); border-radius: 1px; }
+.beats i.done { background: var(--ink-4); }
+.beats i.on { background: var(--ink); }
+.run { display: flex; align-items: center; gap: 8px; margin-top: 14px; font: 600 15px/1 var(--f-sans); color: var(--play); }
+.run span { color: var(--ink-3); font-weight: 400; font-size: 13px; }
+.bigstop { height: 56px; margin-top: 12px; font-size: 17px; width: 100%; }
+.colo { margin-top: 14px; display: grid; grid-template-columns: 1fr auto; row-gap: 0; }
+.colo > * { border-top: 1px solid var(--rule); min-height: 38px; display: flex; align-items: center; }
+.colo .l { font: 500 13px/1 var(--f-sans); color: var(--ink-3); }
+.colo .v { justify-content: flex-end; gap: 8px; font: 600 15px/1 var(--f-sans); }
+.colo .v .b { height: 28px; padding: 0 10px; font-size: 12px; }
+.colo .v .tog { display: inline-block; width: 30px; height: 17px; border-radius: 9px; background: var(--ink); position: relative; }
+.colo .v .tog::after { content: ""; position: absolute; right: 2px; top: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--paper); }
+.clear { margin-top: 10px; height: 34px; width: 100%; color: var(--ink-2); font-weight: 500; }
+.ins { margin-top: auto; display: grid; gap: 8px; }
+.ins .kick { margin-bottom: 2px; }
+.mrow { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; font: 500 12px/1 var(--f-sans); color: var(--ink-2); }
+.meter { height: 6px; background: var(--rule); position: relative; border-radius: 1px; overflow: hidden; }
+.meter i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); background: var(--meter); }
+.meter i.hot { background: linear-gradient(to right, var(--meter) 82%, var(--pend-line) 82%); }
+
+/* --- Live: Seiten (Spur-Karten) -------------------------------------------------------------- */
+.pages { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 18px; min-height: 0; }
+.card {
+  position: relative; background: var(--card); border: 1px solid var(--rule-2); border-radius: 4px;
+  padding: 16px 18px 16px; display: flex; flex-direction: column; min-height: 0;
+}
+.card .ck { display: flex; align-items: center; gap: 8px; }
+.card .num { font: 600 12px/1 var(--f-mono); width: 20px; height: 20px; border: 1px solid var(--rule-2); border-radius: 3px; display: flex; align-items: center; justify-content: center; color: var(--ink-2); }
+.card .tname { font: 600 13px/1 var(--f-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+.card .tin { font: 500 12px/1 var(--f-sans); color: var(--ink-3); }
+.card .fx { font: 600 10px/1 var(--f-mono); letter-spacing: .08em; padding: 3px 4px; border: 1px solid var(--rule-2); border-radius: 2px; color: var(--ink-2); }
+.card .lay { display: flex; gap: 3px; margin-left: auto; }
+.card .lay i { width: 7px; height: 7px; border-radius: 50%; border: 1px solid var(--ink-4); }
+.card .lay i.on { background: var(--ink-2); border-color: var(--ink-2); }
+.card .lay i.w { background: var(--dub); border-color: var(--dub); }
+.card .lay i.wr { background: var(--rec); border-color: var(--rec); }
+.card .ico { color: var(--ink-3); font-size: 15px; display: flex; margin-left: 4px; }
+.card .hl { display: flex; align-items: baseline; gap: 12px; margin-top: 16px; }
+.card .hl .head svg { width: 26px; height: 26px; margin-right: 10px; vertical-align: -1px; }
+.card .cd { margin-left: auto; text-align: right; color: var(--pend); }
+.card .cd b { font: 600 48px/1 var(--f-sans); font-variant-numeric: lining-nums; }
+.card .cd span { display: block; font: 600 11px/1 var(--f-sans); letter-spacing: .1em; text-transform: uppercase; }
+.card .sub { margin-top: 8px; font: 500 15px/1.2 var(--f-mono); color: var(--ink-2); }
+
+/* Die Loop-Linie: vier Takte, Abspielstelle 9/16 — auf allen Karten an derselben Stelle. */
+.loop { position: relative; height: 34px; margin-top: 20px; }
+.loop .base { position: absolute; left: 0; right: 0; top: 10px; border-top: 1px solid var(--rule-2); }
+.loop .tick { position: absolute; top: 3px; width: 1px; height: 15px; background: var(--ink-4); }
+.loop .lbl { position: absolute; top: 21px; font: 500 10px/1 var(--f-mono); color: var(--ink-3); transform: translateX(4px); }
+.loop .prog { position: absolute; left: 0; top: 9px; height: 3px; width: 56.25%; background: var(--c, var(--ink)); }
+.loop .prog.dbl { top: 6px; height: 9px; background: none; border-top: 3px solid var(--dub); border-bottom: 3px solid var(--dub); }
+.loop .prog.full { width: 100%; }
+.loop .ph { position: absolute; left: 56.25%; top: 0; width: 3px; height: 22px; margin-left: -1px; background: var(--ink); }
+.loop .todo { position: absolute; left: 56.25%; right: 0; top: 10px; border-top: 1px dashed var(--rec); opacity: .6; }
+.loop .pend { position: absolute; left: 56.25%; width: 18.75%; top: 4px; height: 13px; border: 2px dotted var(--pend-line); background: var(--pend-wash); }
+.loop .stopmark { position: absolute; left: 75%; top: -2px; margin-left: -1px; width: 3px; height: 24px; background: var(--pend-line); }
+.loop .notes i { position: absolute; top: 7px; width: 4px; height: 9px; border-radius: 1px; background: var(--play); opacity: .55; }
+
+.next { margin-top: 8px; display: flex; align-items: center; gap: 8px; font: 500 13px/1.2 var(--f-sans); color: var(--ink-3); min-height: 20px; }
+.next b { color: var(--pend); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+.next .hear { color: var(--hear); font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+
+.tm { margin-top: auto; display: grid; grid-template-columns: 26px 1fr 30px 1fr; gap: 8px; align-items: center; font: 500 11px/1 var(--f-sans); color: var(--ink-3); padding-top: 10px; }
+.tm .meter { height: 5px; }
+
+.r1 { display: grid; grid-template-columns: 1fr 1fr 1fr 1.32fr; gap: 6px; margin-top: 12px; }
+.r1 .b { height: 60px; flex-direction: column; gap: 6px; font-size: 12px; }
+.r1 .b svg { width: 19px; height: 19px; }
+.r1 .rec svg { color: var(--rec); }
+.r1 .dub svg { color: var(--dub); }
+.r1 .play svg { color: var(--play); }
+.r1 .rec.on { background: var(--rec); border-color: var(--rec); color: #fff; }
+.r1 .rec.on svg { color: #fff; }
+.r1 .dub.on { background: var(--dub); border-color: var(--dub); color: #fff; }
+.r1 .dub.on svg { color: #fff; }
+.r1 .play.on { border: 2px solid var(--play); color: var(--play); background: color-mix(in srgb, var(--play) 9%, var(--btn)); }
+.night .r1 .rec.on, .night .r1 .dub.on { color: #1a0d08; }
+.night .r1 .rec.on svg, .night .r1 .dub.on svg { color: #1a0d08; }
+.split { display: grid; grid-template-columns: 1fr 24px; gap: 0; }
+.split .b { border-radius: 6px 0 0 6px; }
+.split .b.main { flex-direction: column; gap: 3px; }
+.split .b.main small { font: 500 10px/1 var(--f-sans); color: var(--ink-3); }
+.split .now { height: 60px; border: 1px solid var(--rule-2); border-left: 0; border-radius: 0 6px 6px 0; background: var(--btn); display: flex; align-items: center; justify-content: center; }
+.split .now i { width: 10px; height: 10px; background: var(--rec); border-radius: 1px; }
+.split .b.main.pend { border: 2px dotted var(--pend-line); background: var(--pend-wash); color: var(--pend); }
+.split .b.main.pend small { color: var(--pend); font-weight: 600; }
+
+.r2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+.r2 .b { height: 38px; font-size: 12px; font-weight: 500; color: var(--ink-2); }
+.r2 .b svg { width: 15px; height: 15px; }
+.r2 .hear svg { color: var(--hear); }
+.r2 .hear.on { background: var(--hear); border-color: var(--hear); color: #fff; font-weight: 600; }
+.r2 .hear.on svg { color: #fff; }
+.night .r2 .hear.on, .night .r2 .hear.on svg { color: #08201d; }
+.r2 .mute.on { background: var(--ink); border-color: var(--ink); color: var(--paper); font-weight: 600; }
+
+/* Zustand trägt auch die Karte selbst */
+.card.s-rec { border-color: var(--rec); background: linear-gradient(var(--rec-wash), var(--rec-wash)), var(--card); }
+.card.s-rec::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 6px; background: var(--rec); border-radius: 4px 4px 0 0; }
+.card.s-dub::before { content: ""; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; border-bottom: 2px solid var(--dub); background: var(--dub); box-shadow: 0 4px 0 var(--dub); border-radius: 4px 4px 0 0; }
+.card.s-pend { border: 2px dashed var(--pend-line); padding: 15px 17px 15px; }
+.card.s-muted .fade { opacity: .45; }
+.card.sel { border: 2px solid var(--ink); padding: 15px 17px 15px; }
+.card.sel .seltag { position: absolute; top: -10px; right: 14px; background: var(--ink); color: var(--paper); font: 600 10px/1 var(--f-sans); letter-spacing: .1em; text-transform: uppercase; padding: 4px 7px; border-radius: 2px; }
+.head.dub u { text-decoration: underline double; text-decoration-thickness: 2px; text-underline-offset: 7px; }
+
+/* --- v3: Partitur läuft, Zeitleiste oben ------------------------------------------------------ */
+body { width: 1440px; height: 900px; overflow: hidden; position: relative; }
+.mark { font: 700 21px/1 var(--f-sans); letter-spacing: -0.02em; }
+.pill.lock { font-family: var(--f-sans); font-weight: 500; }
+.band { padding: 12px 24px 12px 28px; border-bottom: 1px solid var(--rule-2); }
+.live { height: 755px; padding: 16px 24px 18px 28px; grid-template-columns: 262px 1fr; gap: 24px; }
+.head { font-weight: 700; font-size: 44px; letter-spacing: -0.03em; }
+.card .hl { margin-top: 8px; }
+.card .hl .head svg { width: 24px; height: 24px; }
+.card .cd b { font-weight: 700; font-size: 44px; letter-spacing: -0.03em; }
+.card .sub { margin-top: 4px; font-size: 14px; }
+.card { padding: 13px 16px 13px; }
+.card.s-pend, .card.sel { padding: 12px 15px 12px; }
+.loop { margin-top: 10px; height: 30px; }
+.next { margin-top: 2px; }
+.tm { padding-top: 6px; }
+.r1 { margin-top: 8px; }
+.r1 .b, .split .now { height: 58px; }
+.r2 .b { height: 36px; }
+.pages { gap: 16px; }
+/* Rand */
+.sec-name { font: 700 34px/1 var(--f-sans); letter-spacing: -0.03em; margin-top: 6px; }
+.sec-sub { font: 500 13px/1.3 var(--f-sans); color: var(--ink-3); margin-top: 5px; }
+.posrow { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+.pos .n { font: 700 100px/0.84 var(--f-sans); letter-spacing: -0.06em; margin-left: -4px; }
+.pos .of { font: 500 17px/1 var(--f-sans); padding-bottom: 4px; }
+.pos + .pos { margin-top: 0; }
+.beats { margin-top: 10px; }
+.run { margin-top: 10px; font-size: 14px; }
+.release { margin-top: 12px; border: 2px dotted var(--pend-line); background: var(--pend-wash); border-radius: 6px; padding: 10px 12px 11px; color: var(--pend); }
+.release .k { display: flex; align-items: center; gap: 7px; font: 700 12px/1 var(--f-sans); letter-spacing: .12em; text-transform: uppercase; }
+.release .k .kbd { margin-left: auto; color: var(--pend); border-color: var(--pend-line); letter-spacing: 0; }
+.release .to { margin-top: 7px; font: 700 26px/1 var(--f-sans); letter-spacing: -0.02em; color: var(--ink); }
+.release .to span { color: var(--pend); }
+.release .when { margin-top: 5px; font: 500 13px/1.2 var(--f-sans); color: var(--ink-2); }
+.release .when b { color: var(--pend); }
+.release .cdn { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
+.release .cdn i { height: 6px; background: var(--pend-line); opacity: .3; border-radius: 1px; }
+.release .cdn i.on { opacity: 1; }
+.stopall { height: 44px; margin-top: 10px; width: 100%; font-size: 15px; }
+.colo { margin-top: 10px; }
+.colo > * { min-height: 32px; }
+.colo .v { font-size: 14px; }
+.ins { gap: 7px; }
+.next b.pl { color: var(--play); }
+.next b.dbn { color: var(--dub); }
+/* Zeitleiste vor den Folio-Klassen schützen (.b = Knopf, .next = Hinweiszeile) */
+.tl .tl-sec .b { display: block; margin-top: 5px; padding: 0; border: 0; border-radius: 0; background: none; font: 500 11px/1 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
+.tl .tl-sec.next { display: block; margin-top: 0; min-height: 0; gap: 0; font: inherit; color: inherit; }
+.tl .tl-tag.next { display: inline-block; margin-top: 0; min-height: 0; font: 700 9px/1 var(--f-sans); color: #1d1600; }
+/* Karten: etwas mehr Gewicht, weniger Leerraum */
+.head { font-size: 48px; }
+.card .cd b { font-size: 48px; }
+.loop { margin-top: 14px; }
+.next { margin-top: 4px; font-size: 14px; }
+.r1 .b, .split .now { height: 62px; }
+.r2 .b { height: 40px; }

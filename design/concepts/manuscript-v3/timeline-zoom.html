@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Song timeline — zoom</title>
+<link rel="stylesheet" href="v3.css">
+<style>
+  body { padding: 34px 40px; }
+  h1 { font: 700 30px/1 var(--f-sans); letter-spacing: -0.02em; margin: 0; }
+  .lead { margin: 8px 0 26px; font-size: 15px; color: var(--ink-2); max-width: 1100px; }
+  .lead b { color: var(--ink); }
+  .row { margin-bottom: 26px; }
+  .cap { display: flex; align-items: baseline; gap: 14px; margin-bottom: 10px; }
+  .cap b { font: 700 18px/1 var(--f-sans); }
+  .cap span { font-size: 14px; color: var(--ink-2); }
+  .cap .z { font: 600 12px/1 var(--f-mono); background: var(--ink); color: var(--paper); padding: 4px 7px; border-radius: 3px; }
+  .moves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 8px; padding-top: 20px; border-top: 1px solid var(--rule-2); }
+  .moves h3 { margin: 0 0 6px; font: 700 15px/1.2 var(--f-sans); }
+  .moves p { margin: 0; font-size: 13px; color: var(--ink-2); line-height: 1.45; }
+  .moves code { font: 500 12px/1 var(--f-mono); color: var(--ink); }
+  .dia { position: relative; height: 34px; margin: 10px 0 8px; border-top: 1px solid var(--rule-2); }
+  .dia .w { position: absolute; top: 6px; height: 18px; border: 2px solid var(--ink); border-radius: 2px; }
+  .dia .m { position: absolute; top: 2px; width: 3px; height: 26px; background: var(--ink); }
+  .dia .a { position: absolute; top: 9px; font: 500 11px/1 var(--f-mono); color: var(--ink-3); }
+</style></head>
+<body class="screen" style="height:900px">
+  <h1>Song timeline — three zoom levels</h1>
+  <p class="lead">The strip sits on top of the Live view while a score runs. Same moment in all three: <b>Evening Song</b>, bar 31 beat 2 of 56, in <b>Chorus 2</b> (loops until Release, Release armed) — <b>Bridge</b> is up next. The zoom says how much of the song is visible; the mini-map on the right shows that window over the whole song.</p>
+
+  <div class="row">
+    <div class="cap"><span class="z">100 %</span><b>Whole song</b><span>The view never moves — the marker walks from left to right. Best for orientation: “how far are we?”</span></div>
+    <div class="tl" data-zoom="1" data-now="30.25" data-w="1030"></div>
+  </div>
+  <div class="row">
+    <div class="cap"><span class="z">50 %</span><b>Half the song</b><span>Default. The marker walks to the centre, then stays there and the song scrolls under it; in the last quarter it walks on to the right edge.</span></div>
+    <div class="tl" data-zoom="0.5" data-now="30.25" data-w="1030"></div>
+  </div>
+  <div class="row">
+    <div class="cap"><span class="z">10 %</span><b>Close up</b><span>About five bars around now, with beat ticks: the last bars and the next ones — where a section switch or the end of a loop pass lands.</span></div>
+    <div class="tl" data-zoom="0.1" data-now="30.25" data-w="1030"></div>
+  </div>
+
+  <div class="moves">
+    <div>
+      <h3>Where the window sits</h3>
+      <p>Visible = zoom × song length. Window start = <code>now − window/2</code>, clamped to the song. So the marker is centred except at the start and the end.</p>
+      <div class="dia">
+        <span class="w" style="left:0;width:50%"></span><span class="m" style="left:18%"></span><span class="a" style="left:52%">start: marker walks</span>
+      </div>
+      <div class="dia">
+        <span class="w" style="left:27%;width:50%"></span><span class="m" style="left:52%"></span><span class="a" style="left:79%">middle: song scrolls</span>
+      </div>
+    </div>
+    <div>
+      <h3>Operating it</h3>
+      <p><b>Click</b> 10 / 50 / 100 % in the strip. <b>Keys</b> <code>+</code> and <code>−</code> step the zoom in Live (as in the Arrangement). <b>MIDI</b>: “Timeline zoom” is learnable like every control (a pad cycles, a knob sweeps 10–100 %). The zoom is remembered.</p>
+    </div>
+    <div>
+      <h3>Looping and Release</h3>
+      <p>A section that loops until Release is drawn once; while it loops the marker wraps inside it and the label counts the pass (“pass 2”). The armed next section is amber and dotted — the same mark as every pending action. Clicking a section opens it in the Arrangement.</p>
+    </div>
+  </div>
+  <script src="timeline.js"></script>
+</body></html>

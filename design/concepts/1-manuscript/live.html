@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — Manuscript — Live</title>
+<style>
+/* Henrys Looper — Konzept 1 "Manuscript": gemeinsame Tokens und Bausteine der Mockups. */
+@import url("https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..800;1,9..144,300..700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Caveat:wght@500;700&display=block");
+
+:root {
+  /* Paper (Standard) */
+  --paper: #f2ecdf;
+  --paper-2: #ebe3d2;
+  --paper-3: #e1d7c2;
+  --paper-hi: #f8f4ea;
+  --ink: #1c1a17;
+  --ink-2: #4a443b;
+  --ink-3: #6f6658;
+  --ink-4: #a39886;
+  --rule: rgba(28, 26, 23, 0.16);
+  --rule-2: rgba(28, 26, 23, 0.32);
+  --rec: #c8322b;       /* Rotstift: Aufnahme */
+  --dub: #a8560c;       /* Kupfer: Overdub */
+  --play: #2b5c8f;      /* Blaue Tinte: Wiedergabe */
+  --pend: #8a6206;      /* Ocker: wartet auf den Taktstrich */
+  --pend-wash: rgba(196, 146, 24, 0.16);
+  --hear: #1f6f69;      /* Mithören */
+  --stop: #8a8174;
+  --fx: #5b4a8a;
+  --learn: #9b2f8f;
+
+  --f-serif: "Fraunces", Georgia, serif;
+  --f-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --f-hand: "Caveat", cursive;
+}
+.night {
+  --paper: #15130f;
+  --paper-2: #1d1a15;
+  --paper-3: #27231c;
+  --paper-hi: #211d17;
+  --ink: #ede6d6;
+  --ink-2: #c9c0ae;
+  --ink-3: #9c9384;
+  --ink-4: #6b6356;
+  --rule: rgba(237, 230, 214, 0.14);
+  --rule-2: rgba(237, 230, 214, 0.3);
+  --rec: #ff6a5c;
+  --dub: #f0a04b;
+  --play: #8db8f0;
+  --pend: #e9c25a;
+  --pend-wash: rgba(233, 194, 90, 0.13);
+  --hear: #6fd0c6;
+  --stop: #9c9384;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 13px/1.3 var(--f-sans);
+  -webkit-font-smoothing: antialiased;
+  /* Papierfaser: zwei sehr leise Verläufe, kein Bild */
+  background-image:
+    radial-gradient(1200px 700px at 20% 0%, rgba(255, 255, 255, 0.45), transparent 60%),
+    radial-gradient(900px 600px at 100% 100%, rgba(120, 90, 40, 0.07), transparent 60%);
+}
+.serif { font-family: var(--f-serif); }
+.caps { font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.hand { font-family: var(--f-hand); }
+.onum { font-variant-numeric: oldstyle-nums proportional-nums; }
+
+/* --- Kopfleiste ------------------------------------------------------------------------------ */
+.top {
+  height: 48px; display: flex; align-items: center; gap: 18px; padding: 0 24px 0 92px;
+  border-bottom: 1.5px solid var(--ink);
+}
+.mark { display: flex; align-items: center; gap: 9px; font: italic 600 19px/1 var(--f-serif); letter-spacing: -0.01em; white-space: nowrap; }
+.mark svg { display: block; }
+.file { display: flex; flex-direction: column; gap: 2px; padding-left: 16px; border-left: 1px solid var(--rule-2); }
+.file b { font: 500 14px/1 var(--f-serif); }
+.file span { font: 11px/1 var(--f-sans); color: var(--ink-3); }
+.file span i { font-style: normal; color: var(--pend); }
+.modes { margin: 0 auto; display: flex; border: 1.5px solid var(--ink); border-radius: 2px; }
+.modes a { padding: 6px 16px; font: 600 11px/1 var(--f-sans); letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-2); }
+.modes a.on { background: var(--ink); color: var(--paper); }
+.tr { display: flex; align-items: center; gap: 14px; }
+.pill { display: inline-flex; align-items: center; gap: 7px; height: 26px; padding: 0 10px; border: 1px solid var(--rule-2); border-radius: 2px; font: 500 11.5px/1 var(--f-mono); color: var(--ink-2); white-space: nowrap; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--hear); }
+.load { display: inline-flex; align-items: center; gap: 6px; font: 500 11.5px/1 var(--f-mono); color: var(--ink-2); }
+.load i { width: 42px; height: 6px; border: 1px solid var(--ink-2); position: relative; }
+.load i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 23%; background: var(--ink-2); }
+
+/* --- Stempel-Knöpfe ---------------------------------------------------------------------------- */
+.stamp {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 30px; padding: 0 11px; border: 1.5px solid var(--ink); border-radius: 2px;
+  background: var(--paper-hi); color: var(--ink);
+  font: 600 10.5px/1 var(--f-sans); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 1.5px 1.5px 0 var(--rule-2);
+}
+.stamp svg { flex: none; }
+.stamp.ghost { border-color: var(--rule-2); box-shadow: none; background: transparent; color: var(--ink-2); }
+
+svg .ink { stroke: var(--ink); }
+</style>
+<style>
+body { width: 1440px; height: 900px; overflow: hidden; }
+
+/* --- Titelblock: wie der Kopf einer Partiturseite ------------------------------------------- */
+.head { display: grid; grid-template-columns: 330px 1fr 470px; gap: 24px; padding: 16px 24px 0; height: 178px; }
+.tempo { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.tempo .mm { display: flex; align-items: baseline; gap: 10px; font: 600 34px/1 var(--f-serif); white-space: nowrap; }
+.tempo .mm svg { align-self: center; }
+.tempo .mm small { font: 400 14px/1 var(--f-sans); color: var(--ink-3); margin-left: 2px; }
+.tempo .row { display: flex; align-items: center; gap: 14px; }
+.tsig { display: flex; flex-direction: column; align-items: center; font: 800 25px/0.82 var(--f-serif); padding: 0 2px; }
+.tempo .facts { display: flex; flex-direction: column; gap: 4px; font: 13px/1.2 var(--f-sans); color: var(--ink-2); }
+.tempo .facts b { font-weight: 600; color: var(--ink); }
+.lock { font: 11px/1.2 var(--f-sans); color: var(--ink-3); }
+
+.clock { display: flex; align-items: center; justify-content: center; gap: 26px; position: relative; }
+.bb { display: flex; align-items: flex-end; gap: 6px; }
+.bb .n { display: flex; flex-direction: column; align-items: center; }
+.bb .n b { font: 400 132px/0.8 var(--f-serif); font-variation-settings: "opsz" 144; letter-spacing: -0.03em; font-variant-numeric: oldstyle-nums; }
+.bb .n .caps { margin-top: 10px; }
+.bb .sep { font: 400 80px/1 var(--f-serif); color: var(--ink-4); padding-bottom: 30px; }
+.beats { display: flex; flex-direction: column; gap: 12px; }
+.beats .q { display: flex; gap: 14px; align-items: flex-end; }
+.run { display: inline-flex; align-items: center; gap: 8px; font: italic 500 17px/1 var(--f-serif); color: var(--play); }
+.free { font: 12.5px/1.35 var(--f-sans); color: var(--ink-3); max-width: 230px; }
+.free b { font: italic 600 13.5px var(--f-serif); color: var(--ink-2); }
+.free u { text-decoration-thickness: 1px; text-underline-offset: 2px; color: var(--ink); }
+
+.trans { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto; gap: 10px; align-content: start; padding-top: 4px; }
+.trans .big { grid-column: 1 / -1; height: 46px; font-size: 13px; gap: 10px; box-shadow: 2.5px 2.5px 0 var(--ink); }
+.trans .big small { font: 400 11px/1 var(--f-mono); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.trans .stamp.on { background: var(--ink); color: var(--paper); }
+.ins { grid-column: 1 / -1; display: grid; grid-template-columns: 70px 1fr; gap: 6px 10px; align-items: center; margin-top: 4px; }
+.ins span { font: 500 11px/1 var(--f-sans); color: var(--ink-2); white-space: nowrap; }
+.mtr { height: 8px; position: relative; background: repeating-linear-gradient(to right, var(--rule-2) 0 1px, transparent 1px 7px); border-bottom: 1px solid var(--rule-2); }
+.mtr i { position: absolute; left: 0; top: 0; bottom: 0; width: var(--v); background: var(--ink); }
+.mtr i::after { content: ""; position: absolute; right: -1px; top: -3px; bottom: -3px; width: 2px; background: var(--ink); }
+.mtr.hot i { background: linear-gradient(to right, var(--ink) 82%, var(--rec) 82%); }
+
+/* --- Lineal --------------------------------------------------------------------------------- */
+.ruler { display: grid; grid-template-columns: 230px 590px 1fr; gap: 16px; padding: 0 24px; height: 30px; align-items: end; border-bottom: 1px solid var(--rule-2); }
+.ruler .lab { padding-bottom: 7px; }
+.ruler svg { display: block; }
+
+/* --- Systeme (eine Spur = ein Notensystem) --------------------------------------------------- */
+.systems { padding: 0 24px; }
+.sys { display: grid; grid-template-columns: 230px 590px 1fr; gap: 16px; height: 104px; border-bottom: 1px solid var(--rule); position: relative; align-items: center; }
+.sys.sel::before { content: ""; position: absolute; left: -16px; top: 12px; bottom: 12px; width: 5px; border: 1.5px solid var(--ink); border-right: 0; }
+.th { display: grid; grid-template-columns: 22px 1fr auto; grid-template-rows: auto auto auto; column-gap: 9px; row-gap: 5px; align-items: center; }
+.key { grid-row: 1; width: 20px; height: 20px; border: 1.2px solid var(--ink-2); border-radius: 50%; font: 600 11px/18px var(--f-mono); text-align: center; color: var(--ink-2); }
+.sys.sel .key { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.th .nm { font: 600 25px/1 var(--f-serif); letter-spacing: -0.01em; white-space: nowrap; }
+.th .tools { display: flex; gap: 2px; color: var(--ink-3); }
+.th .tools i { width: 22px; height: 22px; display: grid; place-items: center; }
+.th .meta { grid-column: 2 / -1; display: flex; gap: 8px; align-items: center; font: 12px/1 var(--f-sans); color: var(--ink-3); white-space: nowrap; }
+.fxs { font: 600 10.5px/1 var(--f-mono); letter-spacing: 0.1em; color: var(--fx); border: 1px solid currentColor; padding: 2px 4px 1px; border-radius: 1px; }
+.st { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.st b { font: italic 700 19px/1 var(--f-serif); }
+.st span { font: 12.5px/1 var(--f-sans); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.st.rec b, .st.rec svg { color: var(--rec); }
+.st.dub b, .st.dub svg { color: var(--dub); }
+.st.play b, .st.play svg { color: var(--play); }
+.st.mute b, .st.mute svg { color: var(--stop); }
+.staff { position: relative; height: 104px; }
+.staff svg { position: absolute; inset: 0; overflow: visible; }
+
+/* --- Bedienung -------------------------------------------------------------------------------- */
+.ctl { display: flex; flex-direction: column; gap: 8px; }
+.btns { display: flex; gap: 6px; }
+.b {
+  height: 50px; min-width: 62px; padding: 0 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  border: 1.5px solid var(--ink); border-radius: 2px; background: var(--paper-hi); color: var(--ink);
+  font: 600 9.5px/1 var(--f-sans); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap;
+  box-shadow: 1.5px 1.5px 0 var(--rule-2);
+}
+.b.dim { border-color: var(--rule-2); color: var(--ink-4); box-shadow: none; background: transparent; }
+.b.rec svg { color: var(--rec); } .b.dub svg { color: var(--dub); } .b.play svg { color: var(--play); } .b.hear svg { color: var(--hear); }
+.b.rec.on { background: var(--rec); border-color: var(--rec); color: #fff; } .b.rec.on svg { color: #fff; }
+.b.dub.on { background: var(--dub); border-color: var(--dub); color: #fff; } .b.dub.on svg { color: #fff; }
+.b.play.on { background: var(--play); border-color: var(--play); color: #fff; } .b.play.on svg { color: #fff; }
+.b.hear.on { background: var(--hear); border-color: var(--hear); color: #fff; } .b.hear.on svg { color: #fff; }
+.b.mute.on { background: var(--ink); color: var(--paper); }
+.b.small { min-width: 52px; }
+.split { display: flex; }
+.split .b { border-radius: 2px 0 0 2px; min-width: 76px; flex-direction: row; gap: 7px; }
+.split .b .l { display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.split .b .l small { font: italic 500 11.5px/1 var(--f-serif); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.split .now { width: 26px; height: 50px; border: 1.5px solid var(--rec); border-left: 0; border-radius: 0 2px 2px 0; background: var(--paper-hi); display: grid; place-items: center; box-shadow: 1.5px 1.5px 0 var(--rule-2); }
+.split .now i { width: 10px; height: 10px; background: var(--rec); }
+.split.pend .b { border: 1.5px dashed var(--pend); background: var(--pend-wash); color: var(--pend); }
+.split.pend .b .l small { color: var(--pend); font-weight: 700; }
+.split.pend .now { border-top: 1.5px dashed var(--pend); border-bottom: 1.5px dashed var(--pend); border-right: 1.5px dashed var(--pend); }
+.tm { display: grid; grid-template-columns: 24px 1fr 24px 1fr; gap: 8px; align-items: center; font: 500 10.5px/1 var(--f-sans); color: var(--ink-3); }
+.tm .mtr { height: 6px; }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="mark">
+    <svg width="14" height="24" viewBox="0 0 14 24"><rect x="0" y="0" width="4" height="24" fill="currentColor"/><rect x="6" y="0" width="1.5" height="24" fill="currentColor"/><circle cx="11.5" cy="8.5" r="2" fill="currentColor"/><circle cx="11.5" cy="15.5" r="2" fill="currentColor"/></svg>
+    Henrys Looper
+    <svg width="14" height="24" viewBox="0 0 14 24"><circle cx="2.5" cy="8.5" r="2" fill="currentColor"/><circle cx="2.5" cy="15.5" r="2" fill="currentColor"/><rect x="6.5" y="0" width="1.5" height="24" fill="currentColor"/><rect x="10" y="0" width="4" height="24" fill="currentColor"/></svg>
+  </div>
+  <div class="file"><b>Untitled</b><span><i>●</i> unsaved · not loaded</span></div>
+  <div class="modes"><a>Arrangement</a><a class="on">Live</a></div>
+  <div class="tr">
+    <span class="stamp ghost">MIDI Learn</span>
+    <span class="pill"><span class="dot"></span>48 kHz · 128 · 0 dropouts</span>
+    <span class="load"><i></i>23 %</span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>
+  </div>
+</div>
+
+<div class="head">
+  <div class="tempo">
+    <div class="mm">
+      <svg width="16" height="34" viewBox="0 0 16 34"><ellipse cx="7" cy="28" rx="6.4" ry="4.6" transform="rotate(-22 7 28)" fill="currentColor"/><rect x="12" y="1" width="1.8" height="27" fill="currentColor"/></svg>
+      = 96 <small>BPM</small>
+      <span class="stamp" style="margin-left:8px">Tap</span>
+    </div>
+    <div class="row">
+      <div class="tsig"><span>4</span><span>4</span></div>
+      <div class="facts">
+        <span><b>Time sig.</b> 4/4 · <b>Loop</b> 4 bars · 10 s</span>
+        <span class="lock">Clear all loops to change</span>
+      </div>
+    </div>
+    <div class="free"><b>No score loaded.</b> Free looping — write or load a score in <u>Arrangement</u>.</div>
+  </div>
+
+  <div class="clock">
+    <div class="bb">
+      <div class="n"><b>3</b><span class="caps">Bar</span></div>
+      <div class="sep">·</div>
+      <div class="n"><b>2</b><span class="caps">Beat</span></div>
+    </div>
+    <div class="beats">
+      <div class="q" id="beats"></div>
+      <span class="run"><svg width="11" height="12" viewBox="0 0 11 12"><path d="M1 1l9 5-9 5z" fill="currentColor"/></svg>Running · bar 3 of 4</span>
+    </div>
+  </div>
+
+  <div class="trans">
+    <span class="stamp big"><svg width="12" height="12"><rect width="12" height="12" fill="currentColor"/></svg>Stop <small>Space</small></span>
+    <span class="stamp">⟲ Start at bar</span>
+    <span class="stamp on"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 13l3-12 3 12z"/><path d="M7 9l4-6"/></svg>Click on</span>
+    <div class="ins">
+      <span>In 1 · Mic</span><div class="mtr"><i style="--v:62%"></i></div>
+      <span>In 2 · Guitar</span><div class="mtr"><i style="--v:41%"></i></div>
+    </div>
+    <span class="stamp ghost" style="grid-column:2;justify-self:end;width:auto">Clear all</span>
+  </div>
+</div>
+
+<div class="ruler">
+  <span class="caps lab">Tracks · 6</span>
+  <svg id="ruler" width="590" height="30"></svg>
+  <span class="caps lab" style="display:flex;justify-content:space-between"><span>Record · Overdub · Play · Stop</span><span>Monitor · Undo · Mute</span></span>
+</div>
+
+<div class="systems" id="systems"></div>
+
+<script>
+const W = 590, H = 104, X0 = 30, X1 = 560, BW = (X1 - X0) / 4, PH = X0 + (X1 - X0) * 9 / 16;
+const IC = {
+  rec: '<svg width="16" height="16" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="currentColor"/></svg>',
+  dub: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/></svg>',
+  play: '<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 1.8l11 6.2-11 6.2z" fill="currentColor"/></svg>',
+  stop: '<svg width="13" height="13" viewBox="0 0 13 13"><rect x="1" y="1" width="11" height="11" fill="currentColor"/></svg>',
+  hear: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5.5" y="1" width="5" height="9" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5V15"/></svg>',
+  undo: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 3L1.5 6.5 5 10"/><path d="M2 6.5h8a4 4 0 0 1 0 8H7"/></svg>',
+  mute: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 6h3l4-3.5v11L5 10H2z" fill="currentColor" stroke="none"/><path d="M11 5.5l4 5M15 5.5l-4 5"/></svg>',
+  armed: '<svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 1h10M2 15h10M3 1c0 5 8 5 8 7s-8 2-8 7M11 1c0 5-8 5-8 7s8 2 8 7"/></svg>',
+  trash: '<svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3"><path d="M1.5 3.5h11M5 3.5V1.8h4v1.7M3 3.5l.8 9h6.4l.8-9"/></svg>',
+  more: '<svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><circle cx="2.5" cy="7" r="1.3"/><circle cx="7" cy="7" r="1.3"/><circle cx="11.5" cy="7" r="1.3"/></svg>',
+};
+
+// Viertelnoten als Schlaganzeige: gespielte Schläge gefüllt, der jetzige groß und rot umkringelt.
+document.getElementById('beats').innerHTML = [1, 2, 3, 4].map(b => {
+  const filled = b <= 2, cur = b === 2;
+  const s = cur ? 1.25 : 1;
+  return `<svg width="${30 * s}" height="${50 * s}" viewBox="0 0 30 50">
+    ${cur ? '<ellipse cx="13" cy="39" rx="13.5" ry="10.5" fill="none" stroke="var(--rec)" stroke-width="1.6" transform="rotate(-8 13 39)"/>' : ''}
+    <ellipse cx="12" cy="39" rx="8.5" ry="6" transform="rotate(-22 12 39)" fill="${filled ? 'var(--ink)' : 'none'}" stroke="var(--ink)" stroke-width="1.8"/>
+    <rect x="18.6" y="4" width="2" height="34" fill="var(--ink)"/>
+    <text x="24" y="14" font-family="IBM Plex Mono" font-size="10" fill="var(--ink-3)">${b}</text></svg>`;
+}).join('');
+
+// Lineal: Taktzahlen wie im Stich, Schlagstriche, Bleistift-Spitze am Spielkopf.
+let r = '';
+for (let i = 0; i <= 16; i++) {
+  const x = X0 + (X1 - X0) * i / 16, bar = i % 4 === 0;
+  r += `<line x1="${x}" x2="${x}" y1="${bar ? 12 : 22}" y2="30" stroke="var(--ink)" stroke-width="${bar ? 1.4 : 0.8}" opacity="${bar ? 1 : 0.45}"/>`;
+  if (bar && i < 16) r += `<text x="${x + 5}" y="20" font-family="Fraunces" font-style="italic" font-weight="600" font-size="14" fill="var(--ink)">${i / 4 + 1}</text>`;
+}
+r += `<path d="M${PH - 6} 18 L${PH + 6} 18 L${PH} 29 Z" fill="var(--ink)"/>`;
+document.getElementById('ruler').innerHTML = r;
+
+function rnd(seed) { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+// Eine "Tintenspur": eine Wellenform als Linie mit Schwankung um die Notenlinie.
+function inkWave(y, from, to, seed, amp, color, width, opacity = 1) {
+  const R = rnd(seed); let d = `M${from} ${y}`;
+  for (let x = from; x <= to; x += 2.2) {
+    const env = 0.35 + 0.65 * Math.abs(Math.sin(x / 23 + seed)) * (0.6 + 0.4 * R());
+    d += ` L${x.toFixed(1)} ${(y + (R() - 0.5) * 2 * amp * env).toFixed(1)}`;
+  }
+  return `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linejoin="round" opacity="${opacity}"/>`;
+}
+function repeatStart(top, bot) {
+  const m = (top + bot) / 2;
+  return `<rect x="${X0 - 26}" y="${top}" width="4.5" height="${bot - top}" fill="var(--ink)"/>
+          <rect x="${X0 - 18.5}" y="${top}" width="1.4" height="${bot - top}" fill="var(--ink)"/>
+          <circle cx="${X0 - 11}" cy="${m - 7}" r="2.3" fill="var(--ink)"/><circle cx="${X0 - 11}" cy="${m + 7}" r="2.3" fill="var(--ink)"/>`;
+}
+function repeatEnd(top, bot) {
+  const m = (top + bot) / 2;
+  return `<circle cx="${X1 + 9}" cy="${m - 7}" r="2.3" fill="var(--ink)"/><circle cx="${X1 + 9}" cy="${m + 7}" r="2.3" fill="var(--ink)"/>
+          <rect x="${X1 + 15.5}" y="${top}" width="1.4" height="${bot - top}" fill="var(--ink)"/>
+          <rect x="${X1 + 20}" y="${top}" width="4.5" height="${bot - top}" fill="var(--ink)"/>
+          <text x="${X1 + 2}" y="${top - 6}" font-family="IBM Plex Mono" font-size="10" fill="var(--ink-3)">×∞</text>`;
+}
+
+const T = [
+  { n: 'Guitar', in: 'In 2', fx: 'CR', layers: 1, st: 'play', word: 'Play', sub: 'Loop 4 bars · 10 s', on: 'play' },
+  { n: 'Voice', in: 'In 1', layers: 0, st: 'rec', word: 'Record', sub: 'Bar 3 / 4 · mono', on: 'rec' },
+  { n: 'Choir', in: 'In 1', fx: 'DR', layers: 2, st: 'dub', word: 'Overdub · layer 3', sub: 'Bar 3 / 4', on: 'dub' },
+  { n: 'Bass', in: 'In 2', layers: 1, st: 'play', word: 'Play', sub: 'next → Stop in 3 beats', on: 'play', pend: true },
+  { n: 'Perc', in: 'In 2', layers: 2, st: 'mute', word: 'Muted', sub: 'Play · loop runs in time', on: 'play', muted: true },
+  { n: 'Drums', in: 'MIDI loop · 38 notes', layers: 1, st: 'play', word: 'Play', sub: 'Loop 4 bars · 10 s', on: 'play', midi: true, mon: true, sel: true },
+];
+
+function staff(t, i) {
+  const lines = Math.max(1, t.layers + (t.st === 'dub' || t.st === 'rec' ? 1 : 0)) + (t.midi ? 2 : 0);
+  const gap = t.midi ? 12 : 16, mid = 54;
+  const top0 = mid - (lines - 1) * gap / 2, bot0 = mid + (lines - 1) * gap / 2;
+  const top = Math.min(top0, mid - 16) - 6, bot = Math.max(bot0, mid + 16) + 6;
+  let s = '';
+  // Takt 3 als laufender Takt: ganz leise Fläche
+  s += `<rect x="${X0 + 2 * BW}" y="${top}" width="${BW}" height="${bot - top}" fill="var(--ink)" opacity="0.035"/>`;
+  // Notenlinien = Ebenen
+  for (let l = 0; l < lines; l++) {
+    const y = top0 + l * gap;
+    s += `<line x1="${X0}" x2="${X1}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-width="0.8" opacity="${t.muted ? 0.3 : 0.45}"/>`;
+  }
+  // Taktstriche
+  for (let b = 1; b < 4; b++) s += `<line x1="${X0 + b * BW}" x2="${X0 + b * BW}" y1="${top}" y2="${bot}" stroke="var(--ink)" stroke-width="1" opacity="0.7"/>`;
+  s += repeatStart(top, bot) + repeatEnd(top, bot);
+
+  if (t.midi) {
+    // Schlagzeug-Notation: Hi-hat-Kreuze oben, Snare Mitte, Kick unten.
+    for (let k = 0; k < 32; k++) {
+      const x = X0 + 8 + k * (X1 - X0 - 12) / 32;
+      const y = top0;
+      s += `<path d="M${x - 3.5} ${y - 3.5}l7 7M${x + 3.5} ${y - 3.5}l-7 7" stroke="var(--play)" stroke-width="1.6"/>`;
+      if (k % 8 === 4) s += `<ellipse cx="${x}" cy="${top0 + 2 * gap}" rx="4.6" ry="3.4" transform="rotate(-20 ${x} ${top0 + 2 * gap})" fill="var(--play)"/>`;
+      if (k % 8 === 0 || k % 16 === 11) s += `<ellipse cx="${x}" cy="${bot0}" rx="4.6" ry="3.4" transform="rotate(-20 ${x} ${bot0})" fill="var(--play)"/>`;
+      if (k % 2 === 0) s += `<line x1="${x + 4}" x2="${x + 4}" y1="${y - 2}" y2="${y - 20}" stroke="var(--play)" stroke-width="1"/>`;
+    }
+    s += `<text x="${X0 + 4}" y="${bot + 13}" font-family="IBM Plex Sans" font-size="10.5" fill="var(--ink-3)">Monitor on · you hear what you play</text>`;
+  } else {
+    for (let l = 0; l < lines; l++) {
+      const y = top0 + l * gap;
+      const writing = (t.st === 'rec' && l === lines - 1) || (t.st === 'dub' && l === lines - 1);
+      const col = t.muted ? 'var(--stop)' : t.st === 'rec' && writing ? 'var(--rec)' : writing ? 'var(--dub)' : 'var(--play)';
+      const amp = lines > 2 ? 6 : 9;
+      if (writing) {
+        s += inkWave(y, X0 + 2, PH, 7 + i * 13 + l, amp, col, 1.6);
+        s += `<line x1="${PH}" x2="${X1}" y1="${y}" y2="${y}" stroke="${col}" stroke-width="1.2" stroke-dasharray="2 4" opacity="0.6"/>`;
+      } else {
+        s += inkWave(y, X0 + 2, X1 - 2, 3 + i * 11 + l * 5, amp, col, 1.25, t.muted ? 0.55 : 0.95);
+      }
+    }
+  }
+
+  // Spielkopf als Feder-/Bleistiftstrich
+  const pc = t.st === 'rec' ? 'var(--rec)' : t.st === 'dub' ? 'var(--dub)' : 'var(--ink)';
+  s += `<line x1="${PH}" x2="${PH}" y1="${top - 4}" y2="${bot + 4}" stroke="${pc}" stroke-width="${t.st === 'rec' || t.st === 'dub' ? 2.4 : 1.6}"/>`;
+  if (t.st === 'rec' || t.st === 'dub') {
+    // Bleistiftspitze, die gerade schreibt
+    const y = bot0;
+    s += `<path d="M${PH} ${y} l10 -16 l6 4 l-10 16 z" fill="${pc}" opacity="0.9"/><path d="M${PH} ${y} l3 -5 l2 1.3 z" fill="var(--ink)"/>`;
+    s += `<text x="${PH + 20}" y="${top - 2}" font-family="Caveat" font-weight="700" font-size="19" fill="${pc}">${t.st === 'rec' ? 'rec. bar 3 / 4' : 'layer 3'}</text>`;
+  }
+
+  if (t.pend) {
+    // Anmerkung mit Rotstift-Ocker: Fermate über dem Taktstrich, eingekreistes "Stop", Countdown.
+    const x = X0 + 3 * BW;
+    s += `<rect x="${PH}" y="${top}" width="${x - PH}" height="${bot - top}" fill="var(--pend-wash)"/>`;
+    s += `<line x1="${x}" x2="${x}" y1="${top - 6}" y2="${bot + 6}" stroke="var(--pend)" stroke-width="3"/>`;
+    s += `<path d="M${x - 11} ${top - 6} a11 10 0 0 1 22 0" fill="none" stroke="var(--pend)" stroke-width="2"/><circle cx="${x}" cy="${top - 9}" r="2.2" fill="var(--pend)"/>`;
+    s += `<ellipse cx="${x + 46}" cy="${bot - 14}" rx="38" ry="15" fill="var(--paper)" stroke="var(--pend)" stroke-width="1.8" transform="rotate(-4 ${x + 46} ${bot - 14})"/>`;
+    s += `<text x="${x + 46}" y="${bot - 8}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="21" fill="var(--pend)">Stop here</text>`;
+    s += `<text x="${x + 17}" y="${top + 3}" font-family="Caveat" font-weight="700" font-size="17" fill="var(--pend)">in 3 beats</text>`;
+    s += `<path d="M${PH + 6} ${bot + 9} q ${(x - PH) / 2} 7 ${x - PH - 10} 0" fill="none" stroke="var(--pend)" stroke-width="1.4" marker-end="url(#ah)"/>`;
+  }
+  if (t.muted) {
+    // Handschriftlicher Strich durch das System + Vermerk
+    s += `<path d="M${X0 + 8} ${bot - 2} C ${X0 + 150} ${mid + 6}, ${X1 - 200} ${mid - 4}, ${X1 - 8} ${top + 2}" fill="none" stroke="var(--ink-2)" stroke-width="1.6" opacity="0.7"/>`;
+    s += `<rect x="${X0 + 192}" y="${mid - 18}" width="94" height="36" fill="var(--paper)"/>`;
+    s += `<text x="${X0 + 239}" y="${mid + 5}" text-anchor="middle" font-family="Fraunces" font-style="italic" font-weight="600" font-size="19" fill="var(--ink-2)">Muted</text>`;
+  }
+  return `<svg width="${W}" height="${H}"><defs><marker id="ah" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" fill="var(--pend)"/></marker></defs>${s}</svg>`;
+}
+
+function stIcon(t) { return t.st === 'mute' ? IC.mute : IC[t.st]; }
+function meter(v, hot) { return `<div class="mtr${hot ? ' hot' : ''}"><i style="--v:${v}%"></i></div>`; }
+const lev = [[40, 58], [66, 52], [61, 70], [30, 55], [0, 0], [0, 64]];
+
+document.getElementById('systems').innerHTML = T.map((t, i) => {
+  const dots = '';
+  const stopPend = t.pend;
+  return `<div class="sys${t.sel ? ' sel' : ''}">
+    <div class="th">
+      <span class="key">${i + 1}</span>
+      <span class="nm">${t.n}</span>
+      <span class="tools"><i>${IC.trash}</i><i>${IC.more}</i></span>
+      <div class="meta">${t.in}${t.fx ? ` <span class="fxs">${t.fx}</span>` : ''} · ${t.layers + (t.st === 'rec' || t.st === 'dub' ? 1 : 0)} ${t.layers + (t.st === 'rec' || t.st === 'dub' ? 1 : 0) === 1 ? 'layer' : 'layers'}</div>
+      <div class="st ${t.st}">${stIcon(t)}<b>${t.word}</b><span>${t.sub}</span></div>
+    </div>
+    <div class="staff">${staff(t, i)}</div>
+    <div class="ctl">
+      <div class="btns">
+        <span class="b rec${t.st === 'rec' ? ' on' : ''}">${IC.rec}Record</span>
+        <span class="b dub${t.st === 'dub' ? ' on' : ''}">${IC.dub}Overdub</span>
+        <span class="b play${t.on === 'play' && t.st !== 'rec' && t.st !== 'dub' ? ' on' : ''}">${IC.play}Play</span>
+        <div class="split${stopPend ? ' pend' : ''}">
+          <span class="b">${stopPend ? IC.armed : IC.stop}<span class="l">Stop<small>${stopPend ? 'cancel' : 'at bar end'}</small></span></span>
+          <span class="now" title="Stop now"><i></i></span>
+        </div>
+        <span class="b hear${t.mon ? ' on' : ''}">${IC.hear}Monitor</span>
+        <span class="b small">${IC.undo}Undo</span>
+        <span class="b small mute${t.muted ? ' on' : ''}">${IC.mute}${t.muted ? 'Muted' : 'Mute'}</span>
+      </div>
+      <div class="tm"><span>In</span>${meter(lev[i][0])}<span>Out</span>${meter(lev[i][1], i === 2)}</div>
+    </div>
+  </div>`;
+}).join('');
+</script>
+</body>
+</html>

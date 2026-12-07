@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — Downbeat — Live</title>
+<link rel="stylesheet" href="downbeat.css">
+<style>
+  .live { height: calc(900px - 44px); display: grid; grid-template-rows: 236px 1fr; }
+
+  /* ---------- Kopf: Zähler · Takt-Streifen · Uhr ---------- */
+  .head { display: grid; grid-template-columns: 372px 1fr 404px; border-bottom: 1px solid var(--rule); }
+  .head > div { padding: 16px 20px; }
+  .count { border-right: 1px solid var(--rule); display: grid; grid-template-rows: auto 1fr; }
+  .count .kick { display: flex; gap: 10px; align-items: center; font: 600 14px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .count .kick .run { background: var(--ink); color: var(--ink-inv); padding: 5px 8px; display: flex; gap: 6px; align-items: center; }
+  .count .kick .tkey { border: 1px solid var(--ink-3); color: var(--ink); padding: 4px 8px; display: flex; gap: 6px; align-items: center; }
+  .count .kick .tkey svg { width: 11px; height: 11px; }
+  .count .kick .run svg { width: 12px; height: 12px; }
+  .hero { display: flex; align-items: flex-end; gap: 0; margin-top: 2px; }
+  .hero .n { font: 900 196px/.78 var(--f-hero); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .hero .n.beat { color: var(--ink); }
+  .hero .dot { width: 26px; height: 26px; background: var(--ink); margin: 0 14px 4px; }
+  .hero .lbls { display: flex; flex-direction: column; gap: 6px; margin-left: 18px; padding-bottom: 4px; font: 600 13px/1 var(--f-ui); letter-spacing: .12em; color: var(--ink-3); text-transform: uppercase; }
+  .hero .lbls b { color: var(--ink); font: 700 26px/1 var(--f-hero); letter-spacing: .02em; }
+
+  .strip { border-right: 1px solid var(--rule); display: grid; grid-template-rows: auto auto auto 1fr; gap: 12px; }
+  .strip .row { display: flex; justify-content: space-between; align-items: baseline; font: 600 14px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); }
+  .strip .row b { color: var(--ink); }
+  .bars16 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .bars16 .b { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .bars16 .b i { height: 46px; border: 1px solid var(--rule); position: relative; }
+  .bars16 .b i.past { background: var(--cell-past); border-color: var(--cell-past); }
+  .bars16 .b i.now { background: var(--cell-now); border-color: #fff; box-shadow: 0 0 22px rgba(255,255,255,.45); }
+  .bars16 .b i.one::after { content: ""; position: absolute; left: -1px; top: -7px; width: 2px; height: 4px; background: var(--ink-3); }
+  .bars16 .num { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; font: 500 12px/1 var(--f-mono); color: var(--ink-3); }
+  .bars16 .num span b { color: var(--ink); }
+  .beats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-self: end; }
+  .beats i { height: 40px; border: 2px solid var(--g3); display: flex; align-items: center; justify-content: center; font: 900 26px/1 var(--f-hero); color: var(--ink-3); font-style: normal; }
+  .beats i.on { background: var(--ink); border-color: var(--ink); color: var(--ink-inv); }
+  .beats i.one { border-color: #3c3c43; }
+
+  .clock { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: 60px 52px 1fr; gap: 6px; }
+  .k { background: var(--g2); border: 1px solid var(--g3); display: flex; flex-direction: column; justify-content: space-between; padding: 8px 10px; min-width: 0; }
+  .k label { font: 600 12px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  .k b { font: 700 24px/1 var(--f-hero); letter-spacing: .02em; white-space: nowrap; }
+  .k b small { font: 600 13px/1 var(--f-ui); letter-spacing: .08em; color: var(--ink-2); margin-left: 3px; }
+  .k.tap { align-items: center; justify-content: center; font: 700 16px/1 var(--f-ui); letter-spacing: .14em; }
+  .k.on { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .k.on label { color: #4a4a4a; }
+  .k.row { flex-direction: row; align-items: center; justify-content: center; gap: 8px; text-align: center; font: 700 14px/1.05 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; }
+  .k.wide { grid-column: span 2; }
+  .k.stopk { grid-column: span 2; flex-direction: row; align-items: center; gap: 10px; justify-content: flex-start; }
+  .k.stopk svg { width: 22px; height: 22px; }
+  .k.stopk b { font-size: 26px; }
+  .k.stopk small { font: 600 13px/1 var(--f-ui); letter-spacing: .08em; color: var(--ink-3); text-transform: uppercase; margin-left: auto; }
+  .ins { grid-column: span 4; display: grid; grid-template-columns: 70px 1fr; gap: 7px 10px; align-items: center; font: 600 12px/1 var(--f-ui); letter-spacing: .1em; color: var(--ink-3); text-transform: uppercase; }
+  .ins .seg { height: 10px; }
+
+  /* ---------- Spuren ---------- */
+  .tracks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; }
+  .t { border-right: 1px solid var(--rule); padding: 12px 14px 12px; display: grid; grid-template-rows: auto auto auto auto auto 1fr auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; gap: 10px; position: relative; min-width: 0; }
+  .t:last-child { border-right: 0; }
+  .t.sel { background: #141416; box-shadow: inset 0 0 0 2px var(--ink); }
+  .t.rec { background: linear-gradient(to bottom, rgba(255,59,48,.10), transparent 60%); }
+  .t.rec::before, .t.dub::before, .t.pend::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--rec); }
+  .t.dub::before { background: var(--stripes); }
+  .t.pend::before { background: var(--hatch); }
+  .tn { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tn .key { width: 22px; height: 22px; flex: none; border: 1px solid var(--ink-3); display: flex; align-items: center; justify-content: center; font: 700 13px/1 var(--f-mono); color: var(--ink-2); }
+  .t.sel .tn .key { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .tn b { font: 700 24px/1 var(--f-hero); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  .tn .src { font: 500 12px/1 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
+  .tn .fx { font: 700 11px/1 var(--f-mono); color: var(--hear); border: 1px solid rgba(50,214,240,.5); padding: 3px 4px; letter-spacing: .1em; }
+  .tn .sp { flex: 1; }
+  .tn .mini { color: var(--ink-3); display: flex; }
+  .tn .mini svg { width: 15px; height: 15px; }
+
+  /* Die Loop-Matrix: Zeilen = Takte, Spalten = Schläge */
+  .sq { position: relative; display: grid; grid-template-columns: repeat(4, var(--cell)); grid-template-rows: repeat(4, var(--cell)); gap: var(--fuge); width: max-content; margin: 2px auto 0; }
+  .sq .c { position: relative; border: 1px solid var(--rule); background: var(--cell-empty); }
+  .sq .c.col { box-shadow: inset 0 0 0 1px rgba(255,255,255,.28); }    /* die Schlagspalte, die gerade läuft — auf allen Spuren */
+  .sq .c.take { background: var(--cell-take); border-color: var(--cell-take); }
+  .sq .c.past { background: var(--cell-past); border-color: var(--cell-past); }
+  .sq .c.now { background: var(--cell-now); border-color: #fff; box-shadow: 0 0 20px rgba(255,255,255,.5); z-index: 1; }
+  .sq .c.r { background: var(--rec); border-color: var(--rec); }
+  .sq .c.rnow { background: linear-gradient(to right, var(--rec) 55%, rgba(255,59,48,.25) 55%); border-color: #fff; box-shadow: 0 0 22px rgba(255,59,48,.8); z-index: 1; border-width: 2px; }
+  .sq .c.rtodo { border: 1px dashed rgba(255,59,48,.55); }
+  .sq .c.d { background: var(--stripes); border-color: var(--dub); }
+  .sq .c.dnow { background: repeating-linear-gradient(135deg, #fff 0 4px, var(--dub) 4px 8px); border: 2px solid #fff; box-shadow: 0 0 22px rgba(255,149,0,.8); z-index: 1; }
+  .sq .c.h { background: var(--hatch); border: 2px dashed var(--pend); }
+  .sq .c.gone { background: transparent; border: 1px solid #222226; }
+  .sq .c.gone::after { content: ""; position: absolute; inset: 40% 30%; border-top: 2px solid #3a3a40; }
+  .sq .c.mute { background: transparent; border-color: #3b3b41; }
+  .sq .c.mnow { background: transparent; border: 2px solid var(--ink); z-index: 1; }
+  /* Ebenen als Striche unten in der Zelle */
+  .sq .c .ly { position: absolute; left: 4px; right: 4px; bottom: 4px; display: grid; gap: 2px; }
+  .sq .c .ly i { height: 2px; background: rgba(255,255,255,.35); }
+  .sq .c.now .ly i { background: rgba(0,0,0,.35); }
+  /* MIDI: Noten als Punkte in der Zelle */
+  .sq .c .nt { position: absolute; width: 5px; height: 5px; background: var(--hear); }
+  .sq .c.now .nt { background: var(--ink-inv); }
+  .sq .x { position: absolute; inset: -2px; pointer-events: none; }
+  .sq .x::before, .sq .x::after { content: ""; position: absolute; left: 50%; top: -12px; bottom: -12px; width: 3px; background: var(--ink); transform: rotate(45deg); }
+  .sq .x::after { transform: rotate(-45deg); }
+  .sq .cd { position: absolute; right: -6px; top: 135px; transform: translateY(-50%); background: var(--pend); color: var(--ink-inv); font: 900 34px/1 var(--f-hero); padding: 4px 8px 2px; z-index: 2; }
+  .sq .mtag { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ink); color: var(--ink-inv); font: 700 18px/1 var(--f-ui); letter-spacing: .16em; padding: 6px 10px 5px; z-index: 2; }
+
+  .is { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 10px; border: 2px solid var(--g3); }
+  .is svg { width: 22px; height: 22px; }
+  .is .w { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .is .w b { font: 900 24px/1 var(--f-hero); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap; }
+  .is .w span { font: 500 12px/1 var(--f-mono); white-space: nowrap; opacity: .85; }
+  .is.play { border-color: var(--ink); }
+  .is.rec { background: var(--rec); border-color: var(--rec); color: #fff; }
+  .is.dub { background: linear-gradient(to right, transparent 42px, var(--dub) 42px), var(--stripes); border-color: var(--dub); color: #1b0d00; }
+  .is.dub svg { color: #1b0d00; background: var(--dub); outline: 3px solid var(--dub); }
+  .is.dub .w b { font-size: 21px; }
+  .is.mut { border-color: #3b3b41; color: var(--ink-2); }
+
+  .next { display: flex; align-items: center; gap: 8px; height: 26px; font: 600 13px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+  .next .st { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 8px; font: 700 15px/1 var(--f-ui); letter-spacing: .06em; }
+  .next .st svg { width: 14px; height: 14px; }
+  .next .st.pend { background: var(--pend); color: var(--ink-inv); }
+  .next .st.dubn { border: 2px dashed var(--dub); color: var(--dub); }
+  .next .st.hear { border: 1px solid var(--hear); color: var(--hear); }
+
+  .lay { display: flex; align-items: center; gap: 4px; font: 600 13px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
+  .lay span { margin-right: 6px; }
+  .lay i { width: 16px; height: 16px; border: 1px solid #3b3b41; }
+  .lay i.on { background: var(--ink-2); border-color: var(--ink-2); }
+  .lay i.r { background: var(--rec); border-color: var(--rec); }
+  .lay i.d { background: var(--stripes); border-color: var(--dub); }
+  .lay em { font: 500 12px/1 var(--f-mono); font-style: normal; margin-left: auto; color: var(--ink-3); letter-spacing: 0; text-transform: none; }
+  .tm { align-self: end; display: grid; grid-template-columns: 26px 1fr; gap: 5px 6px; align-items: center; font: 600 11px/1 var(--f-ui); letter-spacing: .1em; color: var(--ink-3); text-transform: uppercase; }
+
+  .keys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; align-self: end; }
+  .tb { background: var(--g2); border: 1px solid var(--g3); color: var(--ink-2); height: 62px; grid-column: span 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font: 700 13px/1 var(--f-ui); letter-spacing: .1em; text-transform: uppercase; position: relative; }
+  .tb svg { width: 20px; height: 20px; }
+  .tb.rec svg { color: var(--rec); }
+  .tb.dub svg { color: var(--dub); }
+  .tb.play svg { color: var(--ink); }
+  .tb.rec.on { background: var(--rec); color: #fff; border-color: var(--rec); }
+  .tb.rec.on svg { color: #fff; }
+  .tb.dub.on { background: linear-gradient(to bottom, var(--dub) 0 60%, transparent 60%), var(--stripes); border-color: var(--dub); color: #1b0d00; justify-content: flex-start; padding-top: 10px; }
+  .tb.dub.on span { background: var(--dub); padding: 2px 3px; }
+  .tb.dub.on svg { color: #1b0d00; }
+  .tb.play.on { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .tb.play.on svg { color: var(--ink-inv); }
+  .tb:disabled, .tb.off { opacity: .35; }
+  .stop { grid-column: span 6; display: grid; grid-template-columns: 1fr 44px; gap: 4px; }
+  .stop .main { height: 44px; flex-direction: row; justify-content: flex-start; gap: 10px; padding: 0 10px; grid-column: auto; }
+  .stop .main svg { width: 16px; height: 16px; color: var(--ink-2); }
+  .stop .main .l { display: flex; align-items: baseline; gap: 8px; }
+  .stop .main .l small { font: 600 12px/1 var(--f-ui); letter-spacing: .08em; color: var(--ink-3); }
+  .stop .now { height: 44px; grid-column: auto; border-color: rgba(255,59,48,.55); }
+  .stop .now svg { width: 14px; height: 14px; color: var(--rec); }
+  .stop .main.pend { background: linear-gradient(to right, transparent 34px, #1f1c0c 34px), var(--hatch); border: 2px dashed var(--pend); color: var(--pend); }
+  .stop .main.pend svg { color: var(--pend); }
+  .stop .main.pend small { color: #fff2a8; }
+  .tb.sm { height: 44px; flex-direction: row; gap: 6px; font-size: 12px; letter-spacing: .06em; }
+  .tb.sm svg { width: 15px; height: 15px; }
+  .tb.hear svg { color: var(--hear); }
+  .tb.hear.on { background: rgba(50,214,240,.14); border: 2px solid var(--hear); color: #c9f5fd; }
+  .tb.mute.on { background: var(--ink); color: var(--ink-inv); border-color: var(--ink); }
+  .tb.mute.on svg { color: var(--ink-inv); }
+</style>
+</head>
+<body style="--cell:50px">
+<script src="icons.js"></script>
+
+<div class="bar">
+  <div class="brand">
+    <span class="logo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <b>Henrys Looper</b>
+    <span>Untitled · <em>unsaved</em></span>
+  </div>
+  <div class="modes"><a>Arrangement</a><a class="on">Live</a></div>
+  <div class="sys">
+    <span class="pill" id="p-learn"></span>
+    <span class="pill"><span class="dot"></span><span class="mono" style="font-size:12px;letter-spacing:0">48 kHz · 128 · 0 dropouts</span></span>
+    <span class="pill"><span class="load"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mono" style="font-size:12px;letter-spacing:0">23 %</span></span>
+    <span class="pill" id="p-gear" title="Setup"></span>
+  </div>
+</div>
+
+<main class="live">
+  <section class="head">
+    <div class="count">
+      <div class="kick"><span class="run" id="run"></span><span class="tkey" id="tkey"></span></div>
+      <div class="hero">
+        <span class="n">3</span><span class="dot"></span><span class="n beat">2</span>
+        <span class="lbls"><span>Bar <b>3</b>/4</span><span>Beat <b>2</b>/4</span></span>
+      </div>
+    </div>
+
+    <div class="strip">
+      <div class="row"><span>Loop <b>4 bars</b> · <b>10 s</b></span><span>No score loaded · free looping</span></div>
+      <div class="bars16" id="b16"></div>
+      <div class="bars16 num"><span>Bar 1</span><span>Bar 2</span><span><b>Bar 3</b></span><span>Bar 4</span></div>
+      <div class="beats"><i class="one">1</i><i class="on">2</i><i>3</i><i>4</i></div>
+    </div>
+
+    <div class="clock">
+      <div class="k wide"><label>Tempo</label><b>96<small>BPM</small></b></div>
+      <div class="k tap">TAP</div>
+      <div class="k"><label>Time sig.</label><b>4/4</b></div>
+      <div class="k"><label>Loop</label><b>4<small>bars</small></b></div>
+      <div class="k row">Start at bar</div>
+      <div class="k on row" id="clickk"></div>
+      <div class="k row">Clear all</div>
+      <div class="ins" id="ins"></div>
+    </div>
+  </section>
+
+  <section class="tracks" id="tracks"></section>
+</main>
+
+<script>
+  document.getElementById("p-learn").innerHTML = ic("learn") + "MIDI Learn";
+  document.getElementById("p-gear").innerHTML = ic("gear");
+  document.getElementById("run").innerHTML = ic("play") + "Running";
+  document.getElementById("clickk").innerHTML = ic("click") + "Click";
+  document.getElementById("tkey").innerHTML = ic("stop") + "Stop · Space";
+
+  // Der globale 16er-Streifen: 4 Takte × 4 Schläge, Position Takt 3 · Schlag 2 (Index 9).
+  const NOW = 9;
+  document.getElementById("b16").innerHTML = [0, 1, 2, 3].map((bar) =>
+    `<div class="b">${[0, 1, 2, 3].map((b) => {
+      const n = bar * 4 + b;
+      return `<i class="${n < NOW ? "past" : n === NOW ? "now" : ""}${b === 0 ? " one" : ""}"></i>`;
+    }).join("")}</div>`).join("");
+
+  // Segment-Pegel: n Zellen, v = belegte Zellen
+  function seg(n, v) {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const f = i / n;
+      const cls = i >= v ? "" : f > .93 ? "c" : f > .8 ? "h" : f > .55 ? "m" : "l";
+      s += `<i class="${cls}"></i>`;
+    }
+    return `<div class="seg">${s}</div>`;
+  }
+  document.getElementById("ins").innerHTML =
+    `<span>In 1 · mic</span>${seg(40, 27)}<span>In 2 · guitar</span>${seg(40, 19)}`;
+
+  // Zellen einer Spur. kind: play | rec | dub | pend | mute | midi
+  function cells(kind, layers) {
+    let out = "";
+    for (let n = 0; n < 16; n++) {
+      const col = n % 4 === NOW % 4;
+      let cls = "c";
+      let inner = "";
+      if (kind === "rec") cls += n < NOW ? " r" : n === NOW ? " rnow" : " rtodo";
+      else if (kind === "dub") cls += n < NOW ? " d" : n === NOW ? " dnow" : " take";
+      else if (kind === "pend") cls += n < NOW ? " past" : n === NOW ? " now" : n < 12 ? " h" : " gone";
+      else if (kind === "mute") cls += n === NOW ? " mnow" : " mute";
+      else cls += n < NOW ? " past" : n === NOW ? " now" : " take";
+      if (col && !/now/.test(cls)) cls += " col";
+      if (layers && kind !== "rec" && kind !== "mute" && !(kind === "pend" && n >= 10))
+        inner += `<span class="ly">${"<i></i>".repeat(layers)}</span>`;
+      if (kind === "midi") {
+        const pat = [[6, 8], [26, 8], [16, 26], [6, 30], [30, 30]];
+        const k = [3, 2, 3, 1, 2, 2, 4, 1, 3, 2, 3, 1, 2, 3, 2, 3][n];
+        for (let j = 0; j < k; j++) inner += `<span class="nt" style="left:${pat[(j + n) % 5][0]}px;top:${pat[(j + n) % 5][1]}px"></span>`;
+      }
+      out += `<div class="${cls}">${inner}</div>`;
+    }
+    return out;
+  }
+
+  const T = [
+    { k: 1, lay: "<i class=on></i><i></i><i></i><em>1 layer</em>", name: "Guitar", src: "In 2", fx: "CR", kind: "play", layers: 1,
+      is: ["play", "play", "Play", "Loop 4 bars · 10 s"], next: "",
+      btn: { play: true }, stop: "at bar end", meters: [18, 15] },
+    { k: 2, lay: "<i class=r></i><i></i><i></i><em>writing 1</em>", name: "Voice", src: "In 1", kind: "rec", layers: 0, cls: "rec",
+      is: ["rec", "rec", "Record", "Bar 3 / 4 · mono"],
+      next: `<span>next</span><span class="st dubn">${ic("dub")}Overdub next</span>`,
+      btn: { rec: true }, stop: "at bar end", meters: [26, 20] },
+    { k: 3, lay: "<i class=on></i><i class=on></i><i class=d></i><em>writing 3</em>", name: "Choir", src: "In 1", fx: "DR", kind: "dub", layers: 2, cls: "dub",
+      is: ["dub", "dub", "Overdub · layer 3", "Bar 3 / 4"], next: "",
+      btn: { dub: true }, stop: "at bar end", meters: [24, 21] },
+    { k: 4, lay: "<i class=on></i><i></i><i></i><em>1 layer</em>", name: "Bass", src: "In 2", kind: "pend", layers: 1, cls: "pend",
+      is: ["play", "play", "Play", "Loop 4 bars · 10 s"],
+      next: `<span>next</span><span class="st pend">${ic("armed")}Stop in 3 beats</span>`,
+      btn: { play: true }, stop: "cancel", stopPend: true, meters: [6, 17] },
+    { k: 5, lay: "<i class=on></i><i class=on></i><i></i><em>2 layers</em>", name: "Perc", src: "In 2", kind: "mute", layers: 2,
+      is: ["mut", "play", "Play", "Loop 4 bars · 10 s"], next: "",
+      btn: { play: true, mute: true }, stop: "at bar end", meters: [3, 0] },
+    { k: 6, lay: "<i class=on></i><i></i><i></i><em>MIDI</em>", name: "Drums", src: "MIDI loop · 38 notes", kind: "midi", layers: 0, sel: true, midi: true,
+      is: ["play", "play", "Play", "Loop 4 bars · 10 s"],
+      next: `<span>input</span><span class="st hear">${ic("hear")}Monitor on</span>`,
+      btn: { play: true, hear: true }, stop: "at bar end", meters: [12, 22] },
+  ];
+
+  document.getElementById("tracks").innerHTML = T.map((t) => `
+    <article class="t ${t.cls || ""} ${t.sel ? "sel" : ""}">
+      <div class="tn">
+        <span class="key">${t.k}</span><b>${t.name}</b>
+        ${t.midi ? `<span class="src" style="color:var(--hear)">${ic("midi")}</span>` : `<span class="src">${t.src}</span>`}
+        ${t.fx ? `<span class="fx">${t.fx}</span>` : ""}
+        <span class="sp"></span>
+        <span class="mini">${ic("trash")}</span><span class="mini">${ic("more")}</span>
+      </div>
+      <div class="sq">${cells(t.kind, t.layers)}${t.kind === "mute" ? `<span class="x"></span><span class="mtag">MUTED</span>` : ""}${t.kind === "pend" ? `<span class="cd">3</span>` : ""}</div>
+      <div class="is ${t.is[0]}">${ic(t.is[1])}<div class="w"><b>${t.is[2]}</b><span>${t.midi ? t.src : t.is[3]}</span></div></div>
+      <div class="next">${t.next || "&nbsp;"}</div>
+      <div class="lay"><span>Layers</span>${t.lay}</div>
+      <div class="tm"><span>In</span>${seg(26, t.meters[0])}<span>Out</span>${seg(26, t.meters[1])}</div>
+      <div class="keys">
+        <button class="tb rec ${t.btn.rec ? "on" : ""}">${ic("rec")}<span>Record</span></button>
+        <button class="tb dub ${t.btn.dub ? "on" : ""}">${ic("dub")}<span>Overdub</span></button>
+        <button class="tb play ${t.btn.play ? "on" : ""}">${ic("play")}<span>Play</span></button>
+        <div class="stop">
+          <button class="tb main ${t.stopPend ? "pend" : ""}">${ic(t.stopPend ? "armed" : "stop")}<span class="l"><span>Stop</span><small>${t.stop}</small></span></button>
+          <button class="tb now" title="Stop now">${ic("stop")}</button>
+        </div>
+        <button class="tb sm hear ${t.btn.hear ? "on" : ""}">${ic("hear")}<span>Monitor</span></button>
+        <button class="tb sm undo">${ic("undo")}<span>Undo</span></button>
+        <button class="tb sm mute ${t.btn.mute ? "on" : ""}">${ic("mute")}<span>${t.btn.mute ? "Muted" : "Mute"}</span></button>
+      </div>
+    </article>`).join("");
+</script>
+</body>
+</html>

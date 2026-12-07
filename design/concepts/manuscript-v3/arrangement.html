@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper · Arrangement · Manuscript v3</title>
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="screen">
+<script src="pages-icons.js"></script>
+<header class="title">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <span class="word">Henrys Looper</span>
+  <div class="file"><b>Evening Song</b><span>saved · Running</span></div>
+  <div class="modes"><span class="on">Arrangement</span><span>Live</span></div>
+  <span class="chip"><svg class="ic" style="--s:15px"><use href="#midi"/></svg>MIDI Learn</span>
+  <span class="chip mono"><i class="dot"></i>48 kHz · 128 · 0 dropouts</span>
+  <span class="load"><i></i>23 %</span>
+  <svg class="ic" style="--s:20px;color:var(--ink-2)"><use href="#gear"/></svg>
+</header>
+<div class="tools-bar">
+  <span class="btn-s">File</span><span class="btn-s dark">Load</span>
+  <i class="sep"></i>
+  <div class="seg"><span class="on">Grid</span><span>Text</span><span>Sheet</span></div>
+  <i class="sep"></i>
+  <span class="btn-s dim"><svg class="ic" style="--s:14px"><use href="#undo"/></svg>Undo</span>
+  <span class="btn-s dim">Redo</span>
+  <span class="btn-s">− Zoom +</span>
+  <i class="sep"></i>
+  <span class="btn-s">Mixer</span>
+  <span class="lockl"><svg class="ic" style="--s:15px"><use href="#lock"/></svg>Arrangement locked while the score runs · Section 5 / 8 · Pass 1</span>
+</div>
+
+<div class="page">
+  <section class="score" id="score">
+    <div class="shead">
+      <div>
+        <h1>Evening Song</h1>
+        <div class="sub"><b>96 BPM</b> · 4/4 · 56 bars · count-in 1 bar · six tracks</div>
+      </div>
+      <div class="where"><b>Bar 31</b> <span class="m">of 56</span><br>Chorus 2, bar 3 / 8 · pass 1 · running since 1:17</div>
+    </div>
+    <div id="grid"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside class="insp">
+    <span class="k">Section · up next</span>
+    <div class="hd">
+      <span class="tg next">Up next</span>
+      <span class="l">F</span><h2>Bridge</h2>
+      <p>Section 6 of 8 · Release is armed — starts when Chorus 2 ends this pass</p>
+    </div>
+    <div class="field"><label>Bars</label><span class="v">8 bars</span></div>
+    <div class="field"><label>Moves on</label><span class="v">by itself <small>then Chorus 3</small></span></div>
+    <div class="field"><label>Quantize</label><span class="v">Start at bar</span></div>
+    <h3>Tracks in this section</h3>
+    <div id="itl"></div>
+    <p class="memo">The choir stacks a layer every pass while the bridge runs; everything else plays what it has.</p>
+  </aside>
+</div>
+
+<script>
+const K = { rec: ["rec", "Record", "s-rec", "var(--rec)"], dub: ["dub", "Overdub", "s-dub", "var(--dub)"], stack: ["stack", "Stack", "s-dub", "var(--dub)"],
+            play: ["play", "Play", "s-play", "var(--play)"], hear: ["hear", "Monitor", "s-hear", "var(--hear)"], stop: ["stop", "Stop", "s-stop", "var(--stop)"] };
+const SECS = [["A", "Intro", 4], ["B", "Verse 1", 8], ["C", "Chorus", 8], ["D", "Verse 2", 8], ["E", "Chorus 2", 8], ["F", "Bridge", 8], ["G", "Chorus 3", 8], ["H", "Outro", 4]];
+const NOW = 4, NEXT = 5;
+const TR = [["Guitar", "In 2", "rec play play play play play play stop"],
+            ["Voice", "In 1", "stop hear rec hear rec play play stop"],
+            ["Choir", "In 1", "stop stop rec play dub stack play stop"],
+            ["Bass", "In 2", "stop rec play play play play play stop"],
+            ["Perc", "In 2", "stop stop rec play play play play stop"],
+            ["Drums", "MIDI", "play play play play play play play stop"]];
+const total = 56;
+const grid = document.getElementById("grid");
+const cols = `--n:${SECS.length}`;
+// widths proportional to bars
+const tmpl = `grid-template-columns:112px ${SECS.map(s => s[2] + "fr").join(" ")}`;
+let h = `<div class="cols secs" style="${tmpl}"><div class="sh"></div>`;
+SECS.forEach(([l, n, b], i) => {
+  const cls = i < NOW ? " past" : i === NOW ? " now" : i === NEXT ? " next" : "";
+  const narrow = b < 8;
+  const tag = i === NOW ? `<span class="tg now">Now</span>` : i === NEXT ? `<span class="tg next">Up next</span>` : "";
+  const rel = i === NOW ? `<span class="rel">${ic("armed")}until Release</span>` : "";
+  h += `<div class="sh${cls}">${tag}<span class="l">${l}</span>${narrow ? "" : `<span class="n">${n}</span>`}${narrow ? `<span class="b" style="margin-top:7px;font:600 13px/1 var(--f-sans);color:inherit">${n}</span>` : ""}<span class="b">${b} bars</span>${rel}</div>`;
+});
+h += `</div>`;
+TR.forEach(([name, inp, st]) => {
+  h += `<div class="cols trk" style="${tmpl}"><div class="rh"><b>${name}</b><span>${inp}</span></div>`;
+  st.split(" ").forEach((s, i) => {
+    const [icn, word, col, c] = K[s];
+    const bars = SECS[i][2];
+    let ticks = ""; for (let t = 0; t <= bars; t += (bars > 4 ? 2 : 1)) ticks += `<i class="tick" style="left:calc(${t / bars * 100}% - ${t === bars ? 1 : 0}px)"></i>`;
+    const p = i < NOW ? "100%" : i === NOW ? (2.25 / 8 * 100) + "%" : "0%";
+    const cls = (i < NOW ? " past" : "") + (i === NOW ? " c-now" : i === NEXT ? " c-next" : "") + (bars < 8 ? " sm" : "") + ` ${s}`;
+    const fill = s === "stop" || s === "hear" ? "" : `<i class="fill" style="--c:${c}"></i>`;
+    h += `<div class="cell${cls}" style="--p:${p}"><div class="w ${col}">${ic(icn)}<b>${word}</b></div><div class="r"><i class="base"></i>${ticks}${fill}</div></div>`;
+  });
+  h += `</div>`;
+});
+grid.innerHTML = h;
+
+// playhead in E at bar 3 beat 2; Release line at the end of E
+const sc = document.getElementById("score").getBoundingClientRect();
+const heads = document.querySelectorAll(".secs .sh");
+const e = heads[NOW + 1].getBoundingClientRect();
+const last = document.querySelector(".trk:last-of-type").getBoundingClientRect();
+const ph = document.createElement("div"); ph.className = "playhead";
+ph.style.left = (e.left - sc.left + e.width * (2.25 / 8) - 1) + "px";
+ph.style.top = (e.bottom - sc.top) + "px"; ph.style.height = (last.bottom - e.bottom) + "px";
+document.getElementById("score").appendChild(ph);
+const rl = document.createElement("div"); rl.className = "relline";
+rl.style.left = (e.right - sc.left - 1) + "px"; rl.style.top = (e.bottom - sc.top) + "px"; rl.style.height = (last.bottom - e.bottom) + "px";
+rl.innerHTML = `<span class="rtag">${ic("release")}until Release <span class="kb">Space</span> — armed</span>`;
+document.getElementById("score").appendChild(rl);
+
+document.getElementById("legend").innerHTML = [["rec", "Record", "s-rec", "a new loop"], ["dub", "Overdub", "s-dub", "one more layer"], ["stack", "Stack", "s-dub", "a layer every pass"],
+  ["play", "Play", "s-play", "plays what is recorded"], ["hear", "Monitor", "s-hear", "input heard"], ["stop", "Stop", "s-stop", "silent"]]
+  .map(([i, w, c, t]) => `<span><span class="${c}" style="display:inline-flex;align-items:center;gap:5px">${ic(i)}<b>${w}</b></span>${t}</span>`).join("");
+document.getElementById("itl").innerHTML = TR.map(([n, , st]) => { const [icn, w, c] = K[st.split(" ")[NEXT]]; return `<div class="itl"><b>${n}</b><span class="st ${c}">${ic(icn)}${w}</span></div>`; }).join("");
+</script>
+</body>
+</html>

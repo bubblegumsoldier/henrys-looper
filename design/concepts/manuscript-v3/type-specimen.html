@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Type directions</title>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Schibsted+Grotesk:wght@400;500;600;800&family=Fraunces:opsz,wght@9..144,600&family=IBM+Plex+Mono:wght@500&display=block" rel="stylesheet">
+<link rel="stylesheet" href="v3.css">
+<style>
+  body { padding: 24px 40px; }
+  h1 { font: 700 28px/1 "Familjen Grotesk"; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .lead { margin: 0 0 18px; color: var(--ink-2); font: 400 15px/1.4 "Familjen Grotesk"; }
+  .dir { display: grid; grid-template-columns: 250px 290px 1fr 260px; gap: 26px; align-items: center; padding: 11px 0; border-top: 1px solid var(--rule-2); }
+  .dir.pick { background: var(--card); box-shadow: inset 4px 0 0 var(--ink); padding-left: 18px; margin-left: -18px; padding-right: 18px; margin-right: -18px; }
+  .who .k { font: 600 11px/1 "Familjen Grotesk"; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+  .who .n { font-size: 22px; margin: 6px 0 6px; }
+  .who p { margin: 0; font: 400 13px/1.4 "Familjen Grotesk"; color: var(--ink-2); }
+  .who .lic { margin-top: 6px; font: 500 11px/1.3 var(--f-mono); color: var(--ink-3); }
+  .tag { display: inline-block; margin-top: 8px; font: 700 10px/1 "Familjen Grotesk"; letter-spacing: .1em; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 4px 7px; border-radius: 2px; }
+  .big { font-size: 96px; line-height: .85; letter-spacing: -0.04em; white-space: nowrap; }
+  .big small { font-size: 22px; letter-spacing: 0; color: var(--ink-3); margin-left: 6px; }
+  .mid .state { font-size: 40px; line-height: 1; color: var(--rec); letter-spacing: -0.02em; }
+  .mid .state.dub { color: var(--dub); text-decoration: underline double; text-decoration-thickness: 2px; text-underline-offset: 7px; font-size: 30px; margin-top: 12px; display: inline-block; }
+  .mid .names { margin-top: 12px; font-size: 22px; }
+  .mid .names span { margin-right: 18px; }
+  .small .kick { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); font-weight: 600; }
+  .small .row { display: flex; justify-content: space-between; border-bottom: 1px solid var(--rule); padding: 5px 0; font-size: 14px; }
+  .small .row b { font-weight: 600; }
+  .small .btn { display: inline-flex; margin-top: 10px; border: 1px solid var(--rule-2); border-radius: 6px; padding: 10px 14px; font-size: 13px; font-weight: 600; background: var(--btn); }
+  .small .lyr { margin-top: 8px; font-size: 18px; white-space: nowrap; line-height: 1.2; }
+  .before { opacity: .75; }
+  .why { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule-2); font: 400 14px/1.45 "Familjen Grotesk"; color: var(--ink-2); max-width: 1300px; }
+  .why b { color: var(--ink); }
+  /* je Richtung */
+  .fam { font-family: "Familjen Grotesk"; } .fam .big, .fam .state, .fam .n { font-weight: 700; } .fam .names { font-weight: 600; }
+  .news { font-family: "Newsreader"; } .news .big, .news .state { font-weight: 500; font-variation-settings: "opsz" 72; } .news .n, .news .names { font-weight: 600; }
+  .news .small .kick, .news .small .row, .news .small .btn { font-family: "Familjen Grotesk"; }
+  .sch { font-family: "Schibsted Grotesk"; } .sch .big, .sch .state, .sch .n { font-weight: 800; } .sch .names { font-weight: 600; }
+  .fr .big, .fr .state, .fr .n, .fr .names { font-family: "Fraunces"; font-weight: 600; } .fr .small { font-family: "IBM Plex Sans", sans-serif; }
+</style></head>
+<body class="screen">
+  <h1>Type directions — less Mozart, still printed</h1>
+  <p class="lead">Same content in each: the bar·beat figures, a state word, track names, labels, numbers, a button, a lyric line. Data (meters, dB, keys) stays in IBM Plex Mono in all directions.</p>
+
+  <div class="dir fam pick">
+    <div class="who"><span class="k">A · Ink-trap grotesk</span><div class="n">Familjen Grotesk</div><p>Contemporary grotesk with ink traps and a slight stroke contrast — it looks <i>printed</i>, like modern engraved parts, not like a webpage.</p><div class="lic">SIL OFL 1.1 · Google Fonts</div><span class="tag">Chosen</span></div>
+    <div class="big">3·2<small>of 8</small></div>
+    <div class="mid"><div class="state">Recording</div><div class="state dub">Overdub · layer 3</div><div class="names"><span>Guitar</span><span>Voice</span><span>Choir</span></div></div>
+    <div class="small"><div class="kick">Section 5 / 8 · Chorus 2</div><div class="row"><span>Tempo</span><b>96 BPM</b></div><div class="row"><span>Bar</span><b>31 of 56</b></div><span class="btn">Stop at bar end</span><div class="lyr">The kitchen radio hums along</div></div>
+  </div>
+
+  <div class="dir news">
+    <div class="who"><span class="k">B · Modern text serif</span><div class="n">Newsreader</div><p>A contemporary newspaper serif with optical sizes — calm and literary, far less ornate than Fraunces. UI labels stay sans.</p><div class="lic">SIL OFL 1.1 · Google Fonts</div></div>
+    <div class="big">3·2<small>of 8</small></div>
+    <div class="mid"><div class="state">Recording</div><div class="state dub">Overdub · layer 3</div><div class="names"><span>Guitar</span><span>Voice</span><span>Choir</span></div></div>
+    <div class="small"><div class="kick">Section 5 / 8 · Chorus 2</div><div class="row"><span>Tempo</span><b>96 BPM</b></div><div class="row"><span>Bar</span><b>31 of 56</b></div><span class="btn">Stop at bar end</span><div class="lyr">The kitchen radio hums along</div></div>
+  </div>
+
+  <div class="dir sch">
+    <div class="who"><span class="k">C · Sturdy neo-grotesk</span><div class="n">Schibsted Grotesk</div><p>Plain, heavy, very legible from a distance. Most “modern”, least character — the identity then has to come from layout alone.</p><div class="lic">SIL OFL 1.1 · Google Fonts</div></div>
+    <div class="big">3·2<small>of 8</small></div>
+    <div class="mid"><div class="state">Recording</div><div class="state dub">Overdub · layer 3</div><div class="names"><span>Guitar</span><span>Voice</span><span>Choir</span></div></div>
+    <div class="small"><div class="kick">Section 5 / 8 · Chorus 2</div><div class="row"><span>Tempo</span><b>96 BPM</b></div><div class="row"><span>Bar</span><b>31 of 56</b></div><span class="btn">Stop at bar end</span><div class="lyr">The kitchen radio hums along</div></div>
+  </div>
+
+  <div class="dir fr before">
+    <div class="who"><span class="k">Before (round 2)</span><div class="n">Fraunces</div><p>Soft old-style serif — the “Mozart” look.</p></div>
+    <div class="big">3·2<small>of 8</small></div>
+    <div class="mid"><div class="state">Recording</div><div class="names"><span>Guitar</span><span>Voice</span><span>Choir</span></div></div>
+    <div class="small"></div>
+  </div>
+
+  <p class="why"><b>Why A.</b> The ink traps and the slightly engraved contrast keep the “printed part on the music stand” feeling without a single serif; the figures are compact and heavy (a “3·2” that reads from two metres), the lowercase is narrow enough for six card headlines, and one family covers headline, UI and lyrics — fewer fonts, calmer pages. B is the gentle step if the serif should stay; C is the safe neutral choice but loses the printed character.</p>
+</body></html>

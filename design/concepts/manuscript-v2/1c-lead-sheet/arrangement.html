@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper — 1c Lead Sheet — Arrangement</title>
+<link rel="stylesheet" href="lead.css">
+<style>
+.tools { height: 50px; display: flex; align-items: center; gap: 8px; padding: 0 24px; border-bottom: 1px solid var(--rule-2); }
+.tools .btn { height: 32px; font-size: 13px; padding: 0 11px; }
+.tools .sep { width: 1px; height: 22px; background: var(--rule-2); margin: 0 6px; }
+.seg { display: flex; border: 1px solid var(--rule-2); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg a { padding: 7px 13px; font: 500 13px/1 var(--f-sans); color: var(--ink-2); border-radius: 6px; }
+.seg a.on { background: var(--ink); color: var(--paper); }
+.lock { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font: 400 13px/1 var(--f-sans); color: var(--ink-3); }
+.lock .i { width: 15px; height: 15px; }
+
+main { display: grid; grid-template-columns: 1100px 340px; height: 800px; }
+.page { background: var(--paper-hi); padding: 24px 32px 18px; display: flex; flex-direction: column; }
+.ph { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 18px; }
+.ph h1 { margin: 0; font: 600 44px/1 var(--f-serif); letter-spacing: -0.025em; font-variation-settings: "opsz" 120; }
+.ph .sub { margin-top: 8px; font: 400 15px/1 var(--f-sans); color: var(--ink-2); }
+.ph .where { text-align: right; font: 400 14px/1.5 var(--f-sans); color: var(--ink-3); }
+.ph .where b { font: 600 22px/1 var(--f-serif); color: var(--ink); }
+
+.grid { display: grid; grid-template-columns: 140px 3.6fr 6.2fr 6.2fr 5.4fr 6.2fr 72px; grid-template-rows: 86px repeat(6, 1fr); position: relative; flex: 1; }
+.hd { padding: 10px 12px 12px; border-bottom: 1.5px solid var(--ink); position: relative; min-width: 0; }
+.hd .tag { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 5px; background: var(--ink); color: var(--paper-hi); font: 600 13px/1 var(--f-sans); vertical-align: 3px; margin-right: 8px; }
+.hd b { font: 600 21px/1 var(--f-serif); letter-spacing: -0.01em; }
+.hd .bars { display: block; margin-top: 7px; font: 500 12px/1 var(--f-mono); color: var(--ink-3); white-space: nowrap; }
+.hd .flag { position: absolute; top: -12px; left: 12px; font: 600 10.5px/1 var(--f-sans); letter-spacing: .12em; padding: 4px 7px; border-radius: 4px; }
+.hd .flag.now { background: var(--ink); color: var(--paper-hi); }
+.hd .flag.next { border: 1.5px dashed var(--pend-line); background: var(--pend-wash); color: var(--pend); }
+.past { opacity: .5; }
+.lbl { padding: 0 12px 0 0; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.lbl b { font: 600 20px/1 var(--f-serif); letter-spacing: -0.01em; }
+.lbl span { font: 400 12.5px/1 var(--f-sans); color: var(--ink-3); }
+.c { border-bottom: 1px solid var(--rule); border-left: 1px solid var(--rule); padding: 0 12px; display: flex; flex-direction: column; justify-content: center; gap: 9px; min-width: 0; }
+.cw { display: inline-flex; align-items: center; gap: 6px; font: 600 15px/1 var(--f-sans); white-space: nowrap; }
+.cw .i { width: 15px; height: 15px; }
+.ln { height: 9px; position: relative; }
+.ln::before { content: ""; position: absolute; left: 0; right: 0; top: 3px; height: 3px; border-radius: 2px; }
+.rec .cw { color: var(--rec); } .rec .ln::before { background: var(--rec); }
+.play .cw { color: var(--play); } .play .ln::before { background: var(--play); }
+.dub .cw { color: var(--dub); } .dub .ln::before { top: 0; height: 3px; background: var(--dub); box-shadow: 0 6px 0 var(--dub); }
+.stack .cw { color: var(--dub); } .stack .ln::before { top: -2px; height: 2px; background: var(--dub); box-shadow: 0 5px 0 var(--dub), 0 10px 0 var(--dub); }
+.hear .cw { color: var(--hear); } .hear .ln::before { height: 0; border-top: 2.5px dotted var(--hear); background: none; }
+.stop .cw { color: var(--stop); font-weight: 500; } .stop .ln::before { width: 22px; right: auto; background: var(--rule-2); }
+.colC { background: rgba(29, 27, 24, 0.035); }
+.colD { background: var(--pend-wash); }
+.dbox { position: absolute; border: 1.5px dashed var(--pend-line); border-radius: 4px; pointer-events: none; }
+.play-line { position: absolute; width: 2px; background: var(--ink); border-radius: 1px; }
+.play-line::before { content: "Bar 13"; position: absolute; bottom: -24px; left: -24px; font: 600 11px/1 var(--f-mono); background: var(--ink); color: var(--paper-hi); padding: 3px 5px; border-radius: 3px; white-space: nowrap; }
+.rel { position: absolute; width: 3px; background: var(--pend-line); border-radius: 2px; }
+.rel span { position: absolute; bottom: -30px; right: -2px; transform: translateX(50%); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+  font: 600 12.5px/1 var(--f-sans); color: var(--pend); border: 1.5px dashed var(--pend-line); background: var(--paper-hi); border-radius: 5px; padding: 5px 8px; }
+.rel span kbd { font: 500 11px/1 var(--f-mono); border: 1px solid var(--pend-line); border-radius: 3px; padding: 2px 4px; }
+.legend { display: flex; gap: 20px; align-items: center; padding-top: 46px; font: 400 12.5px/1 var(--f-sans); color: var(--ink-3); }
+.legend .cw { font-size: 13px; }
+
+/* Inspektor: dieselbe Zeilen-Grammatik wie die Spurliste im Live-Modus */
+.insp { background: var(--paper-2); border-left: 1px solid var(--rule-2); display: flex; flex-direction: column; }
+.ih { padding: 22px 22px 16px; border-bottom: 1px solid var(--rule-2); }
+.ih .t { display: flex; align-items: center; gap: 10px; }
+.ih .tag { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 6px; border: 1.5px dashed var(--pend-line); color: var(--pend); font: 600 15px/1 var(--f-sans); }
+.ih b { font: 600 30px/1 var(--f-serif); letter-spacing: -0.02em; }
+.ih p { margin: 8px 0 0; font: 400 13px/1.35 var(--f-sans); color: var(--ink-3); }
+.f { display: grid; grid-template-columns: 96px 1fr; align-items: center; padding: 11px 22px; border-bottom: 1px solid var(--rule); font: 400 13px/1 var(--f-sans); color: var(--ink-3); }
+.f b { font: 600 17px/1 var(--f-serif); color: var(--ink); display: flex; align-items: center; justify-content: space-between; }
+.f b kbd { font: 500 11px/1 var(--f-mono); color: var(--ink-3); border: 1px solid var(--rule-2); border-radius: 4px; padding: 2px 5px; }
+.f b.pend { color: var(--pend); }
+.ic { padding: 16px 22px 6px; }
+.irow { display: grid; grid-template-columns: 24px 74px 1fr; align-items: center; gap: 10px; padding: 9px 22px; border-bottom: 1px solid var(--rule); }
+.irow .nm { font: 600 17px/1 var(--f-serif); }
+.irow .sw { font-size: 19px; gap: 7px; }
+.irow .sw .i { width: 15px; height: 15px; }
+.irow .ln { grid-column: 2 / 4; margin-top: -2px; }
+.irow { row-gap: 8px; }
+.note { margin: auto 22px 18px; padding: 12px 14px; border-left: 3px solid var(--pend-line); background: var(--pend-wash); font: 400 13.5px/1.4 var(--f-sans); color: var(--ink-2); }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="mark">Henrys Looper</span>
+  <span class="file"><b>Evening Song</b><span>saved · Running</span></span>
+  <nav class="modes"><a class="on">Arrangement</a><a>Live</a></nav>
+  <div class="tr">
+    <span class="pill"><svg class="i"><use href="#i-learn"/></svg>MIDI Learn</span>
+    <span class="pill"><span class="dot"></span>48 kHz · 128 · 0 dropouts</span>
+    <span class="load"><i></i>23 %</span>
+    <span class="iconbtn"><svg class="i"><use href="#i-gear"/></svg></span>
+  </div>
+</header>
+<div class="tools">
+  <span class="btn">File</span><span class="btn dark">Load</span>
+  <span class="sep"></span>
+  <nav class="seg"><a class="on">Grid</a><a>Text</a><a>Sheet</a></nav>
+  <span class="sep"></span>
+  <span class="btn ghost"><svg class="i"><use href="#i-undo"/></svg>Undo</span>
+  <span class="btn ghost">Redo</span>
+  <span class="btn ghost">− Zoom +</span>
+  <span class="sep"></span>
+  <span class="btn ghost">Mixer</span>
+  <span class="lock"><svg class="i"><use href="#i-lock"/></svg>Arrangement locked while the score runs · Section 3 / 6 · Pass 1</span>
+</div>
+
+<main>
+  <section class="page">
+    <div class="ph">
+      <div><h1>Evening Song</h1><div class="sub">96 BPM · 4/4 · 33 bars · count-in 1 bar · six tracks</div></div>
+      <div class="where"><b>Bar 13</b> of 33<br>Section C, bar 5 / 8 · running since 0:30</div>
+    </div>
+
+    <div class="grid" id="grid">
+      <div class="hd" style="border-bottom-color:transparent"></div>
+      <div class="hd past"><span class="tag">A</span><b>Intro</b><span class="bars">4 bars · auto</span></div>
+      <div class="hd past"><span class="tag">B</span><b>Verse</b><span class="bars">8 bars · auto</span></div>
+      <div class="hd colC"><span class="flag now">NOW</span><span class="tag">C</span><b>Verse 2</b><span class="bars">8 bars · auto</span></div>
+      <div class="hd colD"><span class="flag next">UP NEXT</span><span class="tag" style="background:var(--pend)">D</span><b>Chorus</b><span class="bars">4 bars · Release</span></div>
+      <div class="hd"><span class="tag">E</span><b>Bridge</b><span class="bars">8 bars · auto</span></div>
+      <div class="hd"><span class="tag">F</span><b>End</b><span class="bars">1 bar</span></div>
+    </div>
+
+    <div class="legend">
+      <span class="rec"><span class="cw"><svg class="i"><use href="#i-rec"/></svg>Record</span> a new loop</span>
+      <span class="dub"><span class="cw"><svg class="i"><use href="#i-dub"/></svg>Overdub</span> one more layer</span>
+      <span class="stack"><span class="cw"><svg class="i"><use href="#i-stack"/></svg>Stack</span> a layer every pass</span>
+      <span class="play"><span class="cw"><svg class="i"><use href="#i-play"/></svg>Play</span></span>
+      <span class="hear"><span class="cw"><svg class="i"><use href="#i-hear"/></svg>Monitor</span> input heard</span>
+      <span class="stop"><span class="cw"><svg class="i"><use href="#i-stop"/></svg>Stop</span> silent</span>
+    </div>
+  </section>
+
+  <aside class="insp">
+    <div class="ih">
+      <div class="t"><span class="tag">D</span><b>Chorus</b></div>
+      <p>Section 4 of 6 · up next · the switch is armed for the end of Verse 2</p>
+    </div>
+    <div class="f"><span>Bars</span><b>4</b></div>
+    <div class="f"><span>Moves on</span><b class="pend">until Release <kbd>Space · N</kbd></b></div>
+    <div class="f"><span>Quantize</span><b>Start at loop</b></div>
+    <div class="ic caps">Tracks in this section</div>
+    <div id="irows"></div>
+    <div class="note">Loops until you press Release — then Bridge starts at the next loop end.</div>
+  </aside>
+</main>
+
+<script src="icons.js"></script>
+<script>
+const I = { rec: "rec", dub: "dub", stack: "stack", play: "play", hear: "hear", stop: "stop" };
+const W = { rec: "Record", dub: "Overdub", stack: "Stack", play: "Play", hear: "Monitor", stop: "Stop" };
+const tracks = [
+  ["Guitar", "In 2", ["rec", "play", "play", "play", "stop", "stop"]],
+  ["Voice", "In 1", ["hear", "rec", "dub", "play", "hear", "stop"]],
+  ["Choir", "In 1", ["stop", "stop", "hear", "stack", "play", "stop"]],
+  ["Bass", "In 2", ["stop", "stop", "rec", "play", "play", "stop"]],
+  ["Perc", "In 2", ["stop", "rec", "play", "play", "stop", "stop"]],
+  ["Drums", "MIDI", ["play", "play", "play", "play", "play", "stop"]],
+];
+const g = document.getElementById("grid");
+let h = "";
+tracks.forEach(([n, inp, st]) => {
+  h += `<div class="lbl"><b>${n}</b><span>${inp}</span></div>`;
+  st.forEach((s, k) => {
+    const cls = `c ${s}${k < 2 ? " past" : ""}${k === 2 ? " colC" : ""}${k === 3 ? " colD" : ""}`;
+    const word = k === 5 ? "" : `<span class="cw"><svg class="i"><use href="#i-${I[s]}"/></svg>${W[s]}</span>`;
+    h += `<div class="${cls}">${word}<div class="ln"></div></div>`;
+  });
+});
+g.insertAdjacentHTML("beforeend", h);
+// Abspielstrich in C (Takt 5 von 8), gestrichelter Kasten um D, Release-Marke an D's Ende.
+requestAnimationFrame(() => {
+  const head = g.children[3].getBoundingClientRect(), d = g.children[4].getBoundingClientRect();
+  const gr = g.getBoundingClientRect();
+  const last = g.lastElementChild.getBoundingClientRect();
+  const top = head.top - gr.top, bottom = last.bottom - gr.top;
+  const x = head.left - gr.left + head.width * (4.5 / 8);
+  g.insertAdjacentHTML("beforeend",
+    `<div class="play-line" style="left:${x}px;top:${top + 86}px;height:${bottom - top - 86}px"></div>` +
+    `<div class="dbox" style="left:${d.left - gr.left}px;top:${top}px;width:${d.width}px;height:${bottom - top}px"></div>` +
+    `<div class="rel" style="left:${d.right - gr.left - 2}px;top:${top}px;height:${bottom - top}px"><span>until Release <kbd>Space</kbd></span></div>`);
+});
+// Inspektor-Zeilen: gleiche Grammatik wie die Live-Spurliste (Ziffer, Name, Zustandswort, Linie).
+const ir = document.getElementById("irows");
+ir.innerHTML = tracks.map(([n, , st], k) => {
+  const s = st[3];
+  const ruleCls = s === "stack" ? "dub" : s;
+  return `<div class="irow"><span class="key">${k + 1}</span><span class="nm">${n}</span>` +
+    `<span class="sw ${s === "stack" ? "dub" : s}"><svg class="i"><use href="#i-${I[s]}"/></svg>${W[s]}</span>` +
+    `<div class="${s}" style="grid-column:2/4"><div class="ln"></div></div></div>`;
+}).join("");
+</script>
+</body>
+</html>

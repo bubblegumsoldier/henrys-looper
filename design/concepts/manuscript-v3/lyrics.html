@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Henrys Looper · Live with sheet · Manuscript v3</title>
+<link rel="stylesheet" href="v3.css">
+<link rel="stylesheet" href="pages.css">
+</head>
+<body class="screen">
+<script src="pages-icons.js"></script>
+<header class="title">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <span class="word">Henrys Looper</span>
+  <div class="file"><b>Evening Song</b><span>saved · Running</span></div>
+  <div class="modes"><span>Arrangement</span><span class="on">Live</span></div>
+  <span class="chip"><svg class="ic" style="--s:15px"><use href="#midi"/></svg>MIDI Learn</span>
+  <span class="chip mono"><i class="dot"></i>48 kHz · 128 · 0 dropouts</span>
+  <span class="load"><i></i>23 %</span>
+  <svg class="ic" style="--s:20px;color:var(--ink-2)"><use href="#gear"/></svg>
+</header>
+
+<div class="tlbar"><div class="tl" data-zoom="0.5" data-now="30.25" data-w="1038"></div></div>
+
+<div class="lv">
+  <section class="stage">
+    <div class="posb">
+      <div class="n">3<i>·</i>2</div>
+      <div class="info">
+        <span class="k">Bar · Beat · Section 5 / 8</span>
+        <span class="s">Chorus 2 <small>bar 3 of 8 · pass 1 · 96 BPM · 4/4</small></span>
+        <div class="beats"><i class="done"></i><i class="on"></i><i></i><i></i></div>
+      </div>
+      <div class="tx">
+        <div class="tbtn rel"><svg class="ic"><use href="#armed"/></svg><span>Release armed<small>Bridge · in 6 bars</small></span></div>
+        <div class="tbtn dark"><svg class="ic" style="--s:15px"><use href="#stop"/></svg>Stop all <span class="kb" style="color:inherit;border-color:currentColor;opacity:.7">⇧S</span></div>
+      </div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <aside class="sheet">
+    <div class="bar">
+      <svg class="ic"><use href="#sheet"/></svg><b>Sheet</b><span class="dim">Evening Song · key L</span>
+      <span class="grow"></span>
+      <span class="sbtn">A−</span><span class="sbtn">A+</span><span class="sbtn"><svg class="ic" style="--s:12px"><use href="#x"/></svg></span>
+    </div>
+    <div class="nn">
+      <span class="k">Now</span><span class="v rec">REC voice · 4 bars</span><div class="beats"><i class="done"></i><i class="on"></i><i></i><i></i></div>
+      <span class="k">Next</span><span class="v nxt" style="grid-column: span 2"><b>after Release</b> · Bridge — choir stacks, everyone else plays</span>
+    </div>
+    <div class="lyr">
+      <div class="ln past"><span class="tx"><span class="c"><b>Am</b>Kitchen radio</span> <span class="c"><b>F</b>humming low</span></span></div>
+      <div class="ln past"><span class="tx"><span class="c"><b>C</b>songs nobody</span> <span class="c"><b>G</b>seems to know</span></span></div>
+
+      <div class="part now"><span class="l">E</span>Chorus 2<span class="m">bar 3 of 8 · pass 1 · until Release</span></div>
+      <div class="dir rec"><svg class="ic" style="--s:12px"><use href="#rec"/></svg>REC voice<span class="bb">4 bars</span></div>
+      <div class="ln past"><span class="tx"><span class="c"><b>Am</b>Harbour lights on the</span> <span class="c"><b>F</b>water</span></span></div>
+      <div class="ln cur" style="--p:14%"><span class="tx"><span class="c"><b class="on">C</b>Waiting on the</span> <span class="c"><b>G</b>last train</span></span><span class="prog"></span></div>
+      <div class="ln nxt"><span class="tx"><span class="c"><b>Am</b>Count the carriages,</span> <span class="c"><b>F</b>one by one</span></span></div>
+      <div class="ln"><span class="tx"><span class="c"><b>C</b>sing until the</span> <span class="c"><b>G</b>night is done</span></span></div>
+
+      <div class="part next"><span class="l">F</span>Bridge<span class="m">up next · after Release</span></div>
+      <div class="dir pend"><svg class="ic" style="--s:12px"><use href="#stack"/></svg>STACK choir · a layer every pass<span class="bb">8 bars</span></div>
+      <div class="ln"><span class="tx"><span class="c"><b>F</b>Tickets in a</span> <span class="c"><b>G</b>paper cup</span></span></div>
+    </div>
+  </aside>
+</div>
+
+<script>
+const ticks = [0, 25, 50, 75, 100].map(p => `<i class="tick" style="left:calc(${p}% - ${p === 100 ? 1 : 0}px)"></i>`).join("");
+const btns = (o = {}) => `
+  <div class="r1">
+    <div class="b rec${o.rec ? " on" : ""}">${ic("rec")}Record</div>
+    <div class="b dub${o.dub ? " on" : ""}">${ic("dub")}Overdub</div>
+    <div class="b play${o.play ? " on" : ""}">${ic("play")}Play</div>
+    <div class="split"><div class="b${o.pend ? " pend" : ""}">${ic(o.pend ? "armed" : "stop", 14)}Stop<small>${o.pend ? "cancel" : "at bar end"}</small></div><div class="now"><i></i></div></div>
+  </div>
+  <div class="r2">
+    <div class="b hear${o.hear ? " on" : ""}">${ic("hear")}Monitor</div>
+    <div class="b">${ic("undo")}Undo</div>
+    <div class="b mute${o.mute ? " on" : ""}">${ic("mute")}${o.mute ? "Muted" : "Mute"}</div>
+  </div>`;
+const head = (n, name, inp) => `<div class="ck"><span class="num">${n}</span><span class="tn">${name}</span><span class="ti">${inp}</span></div>`;
+const notes = Array.from({ length: 16 }, (_, k) => `<i style="left:${k * 6.25 + 1}%"></i>`).join("");
+const cards = [
+  `<div class="cd">${head(1, "Guitar", "In 2 · CR")}
+     <div class="hd s-play">${ic("play")}<span>Playing</span></div>
+     <div class="sub">Loop 4 bars · 10 s</div>
+     <div class="lp" style="--c:var(--play)"><i class="base"></i>${ticks}<i class="prog"></i><i class="ph"></i></div>
+     <div class="nx">next — Bridge: Play</div>${btns({ play: 1 })}</div>`,
+  `<div class="cd s-rec">${head(2, "Voice", "In 1")}
+     <div class="hd s-rec">${ic("rec")}<span>Recording</span></div>
+     <div class="sub">Bar 3 / 4 · mono · layer 1</div>
+     <div class="lp" style="--c:var(--rec)"><i class="base"></i>${ticks}<i class="prog"></i><i class="todo"></i><i class="ph"></i></div>
+     <div class="nx">loop closes in 1¾ bars</div>${btns({ rec: 1 })}</div>`,
+  `<div class="cd s-dub">${head(3, "Choir", "In 1 · DR")}
+     <div class="hd dub s-dub">${ic("dub")}<span>Overdub</span></div>
+     <div class="sub">Layer 3 · Bar 3 / 4</div>
+     <div class="lp"><i class="base"></i>${ticks}<i class="prog dbl"></i><i class="ph"></i></div>
+     <div class="nx">next — Bridge: <b style="color:var(--dub)">Stack</b></div>${btns({ dub: 1 })}</div>`,
+  `<div class="cd s-pend">${head(4, "Bass", "In 2")}
+     <div class="hd s-pend">${ic("armed")}<span>Stopping</span></div>
+     <div class="cdn"><b>3</b><span>beats</span></div>
+     <div class="sub">Playing · stops at bar end</div>
+     <div class="lp" style="--c:var(--play)"><i class="base"></i>${ticks}<i class="prog"></i><i class="pend"></i><i class="ph"></i></div>
+     <div class="nx"><b>Stop in 3 beats</b> · press again to cancel</div>${btns({ play: 1, pend: 1 })}</div>`,
+  `<div class="cd s-muted">${head(5, "Perc", "In 2")}
+     <div class="hd muted s-stop">${ic("mute")}<span>Muted</span></div>
+     <div class="sub">Playing · silent · 2 layers</div>
+     <div class="lp fade" style="--c:var(--stop)"><i class="base"></i>${ticks}<i class="prog"></i><i class="ph"></i></div>
+     <div class="nx">loop runs on in time</div>${btns({ play: 1, mute: 1 })}</div>`,
+  `<div class="cd sel">${head(6, "Drums", "MIDI")}
+     <div class="hd s-play">${ic("play")}<span>Playing</span></div>
+     <div class="sub">MIDI loop · 38 notes</div>
+     <div class="lp" style="--c:var(--play)"><i class="base"></i>${ticks}<span class="notes">${notes}</span><i class="prog" style="height:2px;top:9px"></i><i class="ph"></i></div>
+     <div class="nx"><span class="h">Monitor on</span> · you hear what you play</div>${btns({ play: 1, hear: 1 })}</div>`,
+];
+document.getElementById("cards").innerHTML = cards.join("");
+</script>
+<script src="timeline.js"></script>
+</body>
+</html>

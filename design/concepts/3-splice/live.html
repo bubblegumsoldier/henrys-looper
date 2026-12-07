@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Henrys Looper — Splice — Live</title>
+<style>
+/* Henrys Looper — Konzept 3 "Splice". Gemeinsame Tokens und Bausteine der Mockups. */
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Martian+Mono:wdth,wght@75..112.5,300..800&display=block");
+
+:root, .studio {
+  color-scheme: dark;
+  --ground: #17120f;     /* Fenstergrund */
+  --deck: #1e1814;       /* Spurzeilen */
+  --deck-2: #261f1a;     /* erhabene Flächen, Knöpfe */
+  --deck-3: #31281f;     /* Hover / gedrückt */
+  --inset: #0f0b09;      /* Zählwerk-Fenster, Pegelschacht */
+  --line: rgba(240, 226, 204, 0.09);
+  --line-2: rgba(240, 226, 204, 0.16);
+  --tx-1: #f2e8d5;       /* Creme */
+  --tx-2: #c4b49a;
+  --tx-3: #8f7f69;
+  --tape: #3b2a1f;       /* Oxid-Band */
+  --tape-hi: #4a3526;
+  --tape-blank: #5a4636; /* unbespielt */
+  --wave: #ecdfc6;       /* Signal auf dem Band */
+  --head: #f6ecd9;       /* Kopf-Linie */
+  --rec: #ff4b3e;
+  --dub: #e35fd6;
+  --play: #93d69a;
+  --stop: #8f7f69;
+  --pend: #f4b63f;
+  --hear: #5fcbe2;
+  --on-dark: #160f0b;    /* Text auf hellen Zustandsflächen */
+}
+.daylight {
+  color-scheme: light;
+  --ground: #efe6d4;
+  --deck: #f7f0e2;
+  --deck-2: #e6dbc6;
+  --deck-3: #d9ccb4;
+  --inset: #2a211b;
+  --line: rgba(60, 40, 25, 0.12);
+  --line-2: rgba(60, 40, 25, 0.22);
+  --tx-1: #241a13;
+  --tx-2: #57463a;
+  --tx-3: #7f6c5b;
+  --tape: #3a2a20;
+  --tape-hi: #4b3628;
+  --tape-blank: #6e5948;
+  --wave: #f0e3ca;
+  --head: #1d140e;
+  --rec: #d92b20;
+  --dub: #b02fa6;
+  --play: #2f8a46;
+  --stop: #7f6c5b;
+  --pend: #b97a00;
+  --hear: #0f84a3;
+  --on-dark: #fffaf0;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font: 500 14px/1.25 "Bricolage Grotesque", system-ui, sans-serif;
+  color: var(--tx-1); background: var(--ground); overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+/* feine Körnung über allem */
+body::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .09; mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>");
+}
+.mono { font-family: "Martian Mono", ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Prägeband: erhabene weiße Versalien auf farbigem Streifen, Enden schräg abgeschnitten */
+.emb {
+  display: inline-flex; align-items: center; height: var(--emb-h, 26px); padding: 0 12px 0 11px;
+  font: 800 13px/1 "Martian Mono", monospace; font-stretch: 87.5%; letter-spacing: .16em; text-transform: uppercase;
+  color: #fbf6ea; background: linear-gradient(to bottom, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 40%, color-mix(in srgb, var(--c) 80%, #000));
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+  text-shadow: 0 1px 0 rgba(0,0,0,.55), 0 -1px 0 rgba(255,255,255,.28);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+
+/* Titelleiste */
+.bar { height: 48px; display: flex; align-items: center; gap: 14px; padding: 0 14px 0 84px; border-bottom: 1px solid var(--line); background: var(--ground); position: relative; }
+.lights { position: absolute; left: 16px; top: 17px; display: flex; gap: 8px; }
+.lights i { width: 12px; height: 12px; border-radius: 50%; background: #4a3d33; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand b { font-weight: 700; font-size: 15px; }
+.brand small { color: var(--tx-3); font-size: 12px; display: flex; align-items: center; gap: 5px; }
+.brand small::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--pend); }
+.modes { margin: 0 auto; display: flex; padding: 3px; gap: 2px; border-radius: 10px; background: var(--inset); border: 1px solid var(--line); }
+.modes span { padding: 6px 16px; border-radius: 8px; font-weight: 600; font-size: 13px; color: var(--tx-3); display: flex; gap: 7px; align-items: center; }
+.modes span.on { background: var(--deck-3); color: var(--tx-1); }
+.pill { height: 30px; display: inline-flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--line-2); color: var(--tx-2); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--play); }
+.load { display: inline-flex; align-items: center; gap: 6px; }
+.load i { width: 34px; height: 6px; border-radius: 3px; background: var(--inset); position: relative; overflow: hidden; }
+.load i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 23%; background: var(--play); }
+.gear { width: 32px; height: 30px; border-radius: 9px; display: grid; place-items: center; color: var(--tx-2); border: 1px solid var(--line-2); }
+
+</style>
+<style>
+/* --- Zählwerk-Leiste ---------------------------------------------------------------------- */
+.counter { height: 112px; display: grid; grid-template-columns: 300px 196px 236px 178px 1fr; gap: 10px; padding: 10px 12px; }
+.blk { background: var(--deck); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; position: relative; min-width: 0; }
+.cap { font: 600 10px/1 "Martian Mono", monospace; letter-spacing: .14em; text-transform: uppercase; color: var(--tx-3); white-space: nowrap; }
+.wheels { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+.wheel { width: 54px; height: 62px; border-radius: 9px; background: var(--inset); box-shadow: inset 0 2px 6px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.04); display: grid; place-items: center; position: relative; overflow: hidden;
+  font: 700 46px/1 "Martian Mono", monospace; color: var(--tx-1); }
+.wheel::before, .wheel::after { content: ""; position: absolute; left: 0; right: 0; height: 14px; }
+.wheel::before { top: 0; background: linear-gradient(rgba(0,0,0,.65), transparent); }
+.wheel::after { bottom: 0; background: linear-gradient(transparent, rgba(0,0,0,.65)); }
+.wheel .ghost { position: absolute; font-size: 46px; opacity: .14; transform: translateY(-58px); }
+.wsep { font: 700 30px/1 "Martian Mono", monospace; color: var(--tx-3); }
+.pips { display: grid; grid-template-columns: repeat(4, 22px); gap: 7px; margin-left: 10px; }
+.pips i { width: 22px; height: 22px; border-radius: 50%; background: var(--inset); box-shadow: inset 0 0 0 2px var(--line-2); font: 700 10px/22px "Martian Mono"; font-style: normal; text-align: center; color: var(--tx-3); }
+.pips i.done { background: #5a4a3c; color: var(--tx-2); box-shadow: none; }
+.pips i.on { background: var(--head); color: var(--on-dark); box-shadow: 0 0 16px rgba(246,236,217,.55); }
+.pipcol { display: flex; flex-direction: column; gap: 6px; }
+.pipcol .of { font: 500 12px/1 "Martian Mono"; color: var(--tx-3); margin-left: 10px; }
+.run { display: flex; align-items: center; gap: 7px; color: var(--play); font-weight: 700; font-size: 13px; }
+.run i { width: 8px; height: 8px; border-radius: 50%; background: var(--play); box-shadow: 0 0 10px var(--play); }
+.bigb { margin-top: 9px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--deck-2); border: 1px solid var(--line-2); font-weight: 700; font-size: 18px; }
+.bigb small { font: 500 11px/1 "Martian Mono"; color: var(--tx-3); padding: 4px 6px; border-radius: 5px; border: 1px solid var(--line-2); }
+.tempo { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
+.tempo b { font: 700 44px/0.9 "Martian Mono", monospace; letter-spacing: -.04em; }
+.tempo span { color: var(--tx-3); font: 600 12px/1 "Martian Mono"; padding-bottom: 4px; }
+.tap { margin-left: auto; height: 34px; padding: 0 12px; border-radius: 10px; display: flex; align-items: center; gap: 6px; background: var(--deck-2); border: 1px solid var(--line-2); font-weight: 700; font-size: 13px; }
+.sub2 { margin-top: 9px; font: 500 12px/1 "Martian Mono"; color: var(--tx-2); white-space: nowrap; }
+.sub2 em { font-style: normal; color: var(--tx-3); }
+.tog { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 10px; font-weight: 700; font-size: 13px; border: 1px solid var(--line-2); background: var(--deck-2); white-space: nowrap; }
+.tog.on { background: var(--tx-1); color: var(--on-dark); border-color: transparent; }
+.tog + .tog { margin-top: 8px; }
+.ins { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 9px 12px; }
+.ins .cap { color: var(--tx-2); }
+.hm { height: 12px; border-radius: 4px; background: var(--inset); position: relative; overflow: hidden; box-shadow: inset 0 0 0 1px var(--line); }
+.hm::after { content: ""; position: absolute; inset: 2px auto 2px 2px; width: var(--v); border-radius: 2px;
+  background: linear-gradient(to right, #6fbf77 0 340px, #e8c454 380px, var(--rec) 430px); background-size: 440px 100%; }
+.hm::before { content: ""; position: absolute; top: 0; bottom: 0; left: 86%; width: 1px; background: var(--line-2); }
+.db { font: 500 11px/1 "Martian Mono"; color: var(--tx-3); white-space: nowrap; }
+.clr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.clr .x { height: 26px; display: flex; align-items: center; gap: 6px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line-2); color: var(--tx-2); font-size: 12px; font-weight: 600; }
+.clr .x svg { width: 14px; height: 14px; }
+
+/* --- Bandmaschine ---------------------------------------------------------------------- */
+.deck { position: relative; padding: 0 12px; }
+.rows { display: grid; gap: 6px; }
+.row { display: grid; grid-template-columns: 214px 730px 452px; gap: 10px; height: 111px; border-radius: 14px; background: var(--deck); border: 1px solid var(--line); position: relative; }
+.row.sel { background: #262019; border-color: rgba(246,236,217,.34); }
+.row.rec { box-shadow: inset 0 0 0 2px var(--rec), 0 0 26px rgba(255,75,62,.18); border-color: transparent; }
+.row.dub { box-shadow: inset 0 0 0 2px var(--dub), 0 0 26px rgba(227,95,214,.14); border-color: transparent; }
+.lab { padding: 8px 0 7px 12px; display: grid; grid-template-rows: 24px auto auto 1fr; gap: 5px; min-width: 0; }
+.l1 { --emb-h: 24px; display: flex; align-items: center; gap: 8px; }
+.key { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; font: 700 12px/1 "Martian Mono"; color: var(--tx-2); box-shadow: inset 0 0 0 1px var(--line-2); flex: none; }
+.row.sel .key { background: var(--head); color: var(--on-dark); box-shadow: none; }
+.l2 { display: flex; align-items: center; gap: 6px; font: 500 11px/1 "Martian Mono"; color: var(--tx-3); white-space: nowrap; font-stretch: 80%; }
+.fx { font: 700 10px/1 "Martian Mono"; letter-spacing: .1em; padding: 3px 5px; border-radius: 4px; color: #bfe8f2; box-shadow: inset 0 0 0 1px rgba(95,203,226,.45); }
+.st { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st svg.i { width: 20px; height: 20px; }
+.st .w { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.st b { font: 800 17px/1 "Bricolage Grotesque"; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.st span { font: 500 11.5px/1.15 "Martian Mono"; font-stretch: 78%; color: var(--tx-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.st.play { color: var(--play); } .st.rec { color: var(--rec); } .st.dub { color: var(--dub); } .st.mute { color: var(--tx-2); }
+.st span.next { color: var(--pend); }
+.mt { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px; align-items: center; align-self: end; font: 500 9.5px/1 "Martian Mono"; color: var(--tx-3); padding-right: 4px; }
+.mt .hm { height: 6px; border-radius: 2px; box-shadow: none; }
+.mt .hm::after { inset: 0 auto 0 0; }
+.mt .hm::before { display: none; }
+
+.tape { position: relative; }
+.tape svg { position: absolute; inset: 0; width: 730px; height: 110px; overflow: visible; }
+
+.ctl { display: grid; grid-template-columns: repeat(12, 1fr); grid-template-rows: 1fr 1fr; gap: 6px; padding: 7px 8px 7px 0; }
+.b { grid-column: span 3; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--deck-2); border: 1px solid var(--line-2);
+  font-weight: 700; font-size: 13.5px; color: var(--tx-1); white-space: nowrap; position: relative; min-width: 0; }
+.b .k { position: absolute; top: 4px; right: 6px; font: 600 9px/1 "Martian Mono"; color: var(--tx-3); }
+.b.rec svg { color: var(--rec); } .b.dub svg { color: var(--dub); } .b.play svg { color: var(--play); } .b.hear svg { color: var(--hear); }
+.b.rec.on { background: var(--rec); color: #fff; border-color: transparent; } .b.rec.on svg { color: #fff; }
+.b.dub.on { background: var(--dub); color: #1c0619; border-color: transparent; } .b.dub.on svg { color: #1c0619; }
+.b.play.on { background: var(--play); color: #07210d; border-color: transparent; } .b.play.on svg { color: #07210d; }
+.b.hear.on { background: rgba(95,203,226,.14); border-color: var(--hear); color: #d4f3fa; }
+.b.mute.on { background: var(--tx-1); color: var(--on-dark); border-color: transparent; }
+.b.on .k { color: inherit; opacity: .6; }
+.b.dis { opacity: .4; }
+.split { grid-column: span 3; display: grid; grid-template-columns: 1fr 32px; gap: 3px; }
+.split .b { grid-column: auto; gap: 6px; }
+.split .main { flex-direction: row; }
+.split .main .t { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; gap: 3px; }
+.split .main small { font: 500 9.5px/1 "Martian Mono"; color: var(--tx-3); }
+.split .now { padding: 0; background: rgba(255,75,62,.12); border-color: rgba(255,75,62,.5); }
+.split .now svg { color: var(--rec); width: 14px; height: 14px; }
+.split .main.pend { border: 2px dashed var(--pend); color: var(--pend);
+  background: repeating-linear-gradient(-45deg, rgba(244,182,63,.16) 0 6px, transparent 6px 12px), #2a2116; }
+.split .main.pend small { color: #f3d9a0; }
+.b.sm { grid-column: span 3; }
+.b.ico { grid-column: span 1; padding: 0; }
+.b.ico svg { color: var(--tx-2); width: 16px; height: 16px; }
+.b.w4 { grid-column: span 4; }
+.b.w2 { grid-column: span 2; }
+.split { grid-column: span 4 !important; }
+
+/* Lineal + Kopf */
+.ruler { height: 30px; display: grid; grid-template-columns: 214px 730px 452px; gap: 10px; align-items: center; padding: 0 12px; }
+.ruler .note { padding-left: 13px; font: 500 11px/1 "Martian Mono"; color: var(--tx-3); white-space: nowrap; }
+.ruler .note b { color: var(--tx-2); font-weight: 700; }
+.ruler .sel { font: 500 11px/1 "Martian Mono"; color: var(--tx-3); white-space: nowrap; }
+.ruler .sel b { color: var(--tx-1); }
+.ruler .sel kbd { font: 700 10px/1 "Martian Mono"; padding: 3px 5px; border-radius: 4px; border: 1px solid var(--line-2); color: var(--tx-2); margin-left: 2px; }
+.rl { position: relative; height: 30px; }
+.rl span { position: absolute; bottom: 6px; transform: translateX(-50%); font: 600 11px/1 "Martian Mono"; color: var(--tx-3); }
+.rl span.wrap { color: var(--tx-2); display: flex; gap: 4px; align-items: center; }
+.rl span.wrap svg { width: 13px; height: 13px; }
+.rl .dir { position: absolute; bottom: 6px; font: 600 9.5px/1 "Martian Mono"; letter-spacing: .14em; text-transform: uppercase; color: var(--tx-3); opacity: .8; }
+.headline { position: absolute; top: 0; bottom: 0; width: 2px; left: calc(12px + 214px + 10px + 275px - 1px); background: var(--head); box-shadow: 0 0 12px rgba(246,236,217,.55); pointer-events: none; z-index: 3; }
+.headcap { position: absolute; top: -27px; left: calc(12px + 214px + 10px + 275px); transform: translateX(-50%); z-index: 4;
+  height: 24px; padding: 0 10px; border-radius: 7px; background: var(--head); color: var(--on-dark); display: flex; align-items: center; gap: 6px;
+  font: 800 12px/1 "Martian Mono"; letter-spacing: .06em; box-shadow: 0 4px 14px rgba(0,0,0,.5); white-space: nowrap; }
+.headcap .sd { font-weight: 600; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; opacity: .6; }
+.headcap::after { content: ""; position: absolute; left: 50%; bottom: -5px; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--head); border-bottom: 0; }
+.headfoot { position: absolute; bottom: -10px; left: calc(12px + 214px + 10px + 275px); transform: translateX(-50%); width: 16px; height: 8px; border-radius: 0 0 5px 5px; background: var(--head); z-index: 4; }
+</style>
+</head>
+<body class="studio">
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-rec" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-dub" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-armed" viewBox="0 0 24 24"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9s8 4 8 9"/></symbol>
+  <symbol id="i-hear" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -6)"/></symbol>
+  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.5h4l5-4.5v14l-5-4.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 7V4h4v3M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M9 5v14"/></symbol>
+  <symbol id="i-knob" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 12 8 7"/></symbol>
+  <symbol id="i-tap" viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1.5a1.5 1.5 0 0 1 3 0V11m0-.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-4.7-2.3L4 15.5a1.6 1.6 0 0 1 2.4-2L9 15"/></symbol>
+  <symbol id="i-click" viewBox="0 0 24 24"><path d="M8 21h8l-2.5-17h-3z"/><path d="m12 15 6-9"/></symbol>
+  <symbol id="i-bar" viewBox="0 0 24 24"><path d="M4 5v14M20 5v14M4 12h11m0 0-3-3m3 3-3 3"/></symbol>
+  <symbol id="i-splice" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9 3.8 6 16.4"/></symbol>
+  <symbol id="i-midi" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="11" r="1" fill="currentColor"/><circle cx="16" cy="11" r="1" fill="currentColor"/><circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="9.5" cy="15" r="1" fill="currentColor"/><circle cx="14.5" cy="15" r="1" fill="currentColor"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="brand">
+    <svg class="i" style="width:22px;height:22px;color:var(--tx-1)"><use href="#i-splice"/></svg>
+    <b>Untitled</b><small>unsaved</small>
+  </div>
+  <div class="modes">
+    <span><svg class="i" style="width:14px;height:14px"><use href="#i-grid"/></svg>Arrangement</span>
+    <span class="on"><svg class="i" style="width:12px;height:12px"><use href="#i-play"/></svg>Live</span>
+  </div>
+  <span class="pill"><svg class="i" style="width:14px;height:14px"><use href="#i-knob"/></svg>MIDI Learn</span>
+  <span class="pill"><i class="dot"></i>48 kHz · 128 · 0 dropouts<span class="load"><i></i><span class="mono" style="font-size:11px">23 %</span></span></span>
+  <span class="gear"><svg class="i"><use href="#i-gear"/></svg></span>
+</header>
+
+<section class="counter">
+  <div class="blk" style="display:flex;align-items:flex-start;gap:4px;flex-direction:column">
+    <span class="cap">Bar · Beat</span>
+    <div class="wheels">
+      <div class="wheel"><span class="ghost">2</span>3</div><span class="wsep">·</span><div class="wheel"><span class="ghost">1</span>2</div>
+      <div class="pipcol">
+        <div class="pips"><i class="done">1</i><i class="on">2</i><i>3</i><i>4</i></div>
+        <span class="of">of 4 bars</span>
+      </div>
+    </div>
+  </div>
+  <div class="blk">
+    <div class="run"><i></i>Running</div>
+    <div class="bigb"><svg class="i"><use href="#i-stop"/></svg>Stop<small>Space</small></div>
+  </div>
+  <div class="blk">
+    <span class="cap">Tempo</span>
+    <div class="tempo"><b>96</b><span>BPM</span><span class="tap"><svg class="i" style="width:16px;height:16px"><use href="#i-tap"/></svg>Tap</span></div>
+    <div class="sub2">4/4 <em>·</em> Loop 4 bars <em>·</em> 10 s</div>
+  </div>
+  <div class="blk" style="padding-top:12px">
+    <div class="tog on"><svg class="i" style="width:16px;height:16px"><use href="#i-click"/></svg>Click on</div>
+    <div class="tog"><svg class="i" style="width:16px;height:16px"><use href="#i-bar"/></svg>Start at bar</div>
+  </div>
+  <div class="blk">
+    <div class="clr"><span class="cap">Inputs</span><span class="x"><svg class="i"><use href="#i-trash"/></svg>Clear all</span></div>
+    <div class="ins">
+      <span class="cap">In 1 · Mic</span><div class="hm" style="--v:71%"></div><span class="db">−9 dB</span>
+      <span class="cap">In 2 · Guitar</span><div class="hm" style="--v:48%"></div><span class="db">−18 dB</span>
+    </div>
+  </div>
+</section>
+
+<div class="ruler">
+  <span class="note"><b>No score loaded</b> · free looping</span>
+  <div class="rl" id="rl"></div>
+  <span class="sel">Selected <b>6 Drums</b> · <kbd>R</kbd><kbd>O</kbd><kbd>P</kbd><kbd>S</kbd><kbd>M</kbd><kbd>U</kbd><kbd>Q</kbd></span>
+</div>
+
+<main class="deck">
+  <div class="headline"></div>
+  <div class="headcap"><span class="sd">◂ played</span>NOW 3.2<span class="sd">coming ▸</span></div>
+  <div class="rows" id="rows"></div>
+  <div class="headfoot"></div>
+</main>
+
+<script>
+const HEAD = 275, BAR = 100, LOOP0 = 50, W = 730;   // Lage in px innerhalb der Bandspalte
+const TY = 28, TH = 66;                              // Band: obere Kante, Höhe
+const css = (v) => getComputedStyle(document.body).getPropertyValue(v).trim();
+
+// --- Lineal: Taktnummern relativ zum Loop, Spleiß an jeder Loop-Grenze ---------------------
+const rl = document.getElementById("rl");
+for (let k = -1; k < 8; k++) {
+  const x = LOOP0 + k * BAR; if (x < 10 || x > W - 10) continue;
+  const n = ((k % 4) + 4) % 4 + 1;
+  rl.insertAdjacentHTML("beforeend", n === 1
+    ? `<span class="wrap" style="left:${x}px"><svg class="i"><use href="#i-splice"/></svg>1</span>`
+    : `<span style="left:${x}px">${n}</span>`);
+}
+
+// --- deterministische Wellenform, wiederholt sich mit dem Loop (400 px) -------------------
+function rnd(i, s) { const v = Math.sin(i * 12.9898 + s * 78.233) * 43758.5453; return v - Math.floor(v); }
+function amp(style, x, seed) {
+  const p = (((x - LOOP0) % 400) + 400) % 400;
+  const beat = p % 25, eighth = p % 12.5, half = p % 50;
+  const n = 0.55 + 0.45 * rnd(Math.floor(p / 2), seed);
+  switch (style) {
+    case "strum": return (0.28 + 0.72 * Math.exp(-beat / 10)) * n;
+    case "bass":  return (0.45 + 0.55 * Math.exp(-half / 30)) * (0.8 + 0.2 * n);
+    case "voice": { const ph = Math.sin(p / 400 * Math.PI * 6 + seed); return Math.max(0.08, 0.55 + 0.4 * ph) * (0.75 + 0.25 * n); }
+    case "pad":   return (0.5 + 0.25 * Math.sin(p / 400 * Math.PI * 4 + seed)) * (0.85 + 0.15 * n);
+    case "perc":  return (0.1 + 0.9 * Math.exp(-eighth / 2.6)) * n;
+  }
+  return n;
+}
+function wave(style, x0, x1, cy, h, seed) {
+  const top = [], bot = [];
+  for (let x = x0; x <= x1; x += 2) { const a = amp(style, x, seed) * h / 2; top.push(`${x},${(cy - a).toFixed(1)}`); bot.push(`${x},${(cy + a).toFixed(1)}`); }
+  return `M${top.join("L")}L${bot.reverse().join("L")}Z`;
+}
+
+// Spleiß: schräger Schnitt + durchscheinendes Klebeband
+function splice(x, y, h, label) {
+  return `<g><rect x="${x - 13}" y="${y - 3}" width="26" height="${h + 6}" rx="2" fill="rgba(246,236,217,.17)" stroke="rgba(246,236,217,.42)" stroke-width="1"/>
+    <path d="M${x - 7} ${y} L${x + 7} ${y + h}" stroke="#0c0806" stroke-width="2.5"/>
+    <path d="M${x - 6} ${y} L${x + 8} ${y + h}" stroke="rgba(246,236,217,.35)" stroke-width="1"/>
+    ${label ? `<text x="${x}" y="${y + h + 13}" text-anchor="middle" font-family="Martian Mono" font-size="9" font-weight="600" fill="${css("--tx-3")}">${label}</text>` : ""}</g>`;
+}
+function tapeBase(id, opt = {}) {
+  let s = `<defs><linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3627"/><stop offset=".12" stop-color="#3b2a1f"/><stop offset=".88" stop-color="#33241a"/><stop offset="1" stop-color="#241911"/></linearGradient>
+    <linearGradient id="fade${id}" x1="0" x2="1"><stop offset="0" stop-color="#1e1814" stop-opacity=".92"/><stop offset=".25" stop-color="#1e1814" stop-opacity="0"/><stop offset=".8" stop-color="#1e1814" stop-opacity="0"/><stop offset="1" stop-color="#1e1814" stop-opacity=".95"/></linearGradient>
+    <pattern id="hatch${id}" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><rect width="5" height="10" fill="rgba(244,182,63,.16)"/></pattern></defs>`;
+  s += `<rect x="0" y="${TY}" width="${W}" height="${TH}" rx="5" fill="url(#tg${id})"/>`;
+  // Takt- und Schlagstriche am unteren Bandrand
+  for (let x = LOOP0 - BAR; x < W; x += 25) {
+    if (x < 0) continue;
+    const barLine = ((x - LOOP0) % 100 + 100) % 100 === 0;
+    s += `<line x1="${x}" x2="${x}" y1="${barLine ? TY : TY + TH - 6}" y2="${TY + TH}" stroke="rgba(246,236,217,${barLine ? .13 : .12})" stroke-width="1"/>`;
+  }
+  return s;
+}
+function finish(id, state) {
+  const col = { play: css("--play"), rec: css("--rec"), dub: css("--dub"), mute: css("--stop"), hear: css("--hear") }[state];
+  // Vergangenheit links vom Kopf abgedunkelt, Ränder verblassen ins Deck
+  let s = `<rect x="0" y="${TY}" width="${HEAD}" height="${TH}" fill="rgba(14,10,8,.42)"/>`;
+  s += `<rect x="0" y="${TY - 4}" width="${W}" height="${TH + 8}" fill="url(#fade${id})"/>`;
+  // Kopf-Polschuh in Zustandsfarbe
+  s += `<rect x="${HEAD - 5}" y="${TY - 6}" width="10" height="${TH + 12}" rx="3" fill="${col}" opacity=".95"/>`;
+  s += `<rect x="${HEAD - 18}" y="${TY - 6}" width="36" height="${TH + 12}" rx="6" fill="${col}" opacity=".13"/>`;
+  return s;
+}
+
+// --- Spuren ----------------------------------------------------------------------------------
+const T = [
+  { n: 1, name: "Guitar", c: "#a5742c", src: "In 2", fx: "CR", state: "play", word: "Play", sub: "Loop 4 bars · 10 s", style: "strum", inV: "38%", outV: "62%",
+    btn: { play: "on" } },
+  { n: 2, name: "Voice", c: "#7258bd", src: "In 1", state: "rec", word: "Record", sub: "Bar 3 / 4 · mono", style: "voice", inV: "71%", outV: "8%",
+    btn: { rec: "on" } },
+  { n: 3, name: "Choir", c: "#a94a74", src: "In 1", fx: "DR", state: "dub", word: "Overdub · layer 3", sub: "Bar 3 / 4", style: "pad", inV: "64%", outV: "55%",
+    btn: { dub: "on" } },
+  { n: 4, name: "Bass", c: "#2c7a69", src: "In 2", state: "play", word: "Play", sub: "next → Stop in 3 beats", next: true, style: "bass", inV: "12%", outV: "70%",
+    btn: { play: "on", stop: "pend" } },
+  { n: 5, name: "Perc", c: "#a3502b", src: "In 2", state: "mute", word: "Play · Muted", sub: "Loop 4 bars · 2 layers", style: "perc", inV: "6%", outV: "0%",
+    btn: { play: "on", mute: "on" } },
+  { n: 6, name: "Drums", c: "#3d60a3", src: "MIDI loop · 38 notes", state: "play", word: "Play", sub: "Monitor on · MIDI", midi: true, sel: true, inV: "44%", outV: "66%",
+    btn: { play: "on", hear: "on" } },
+];
+const ICON = { play: "play", rec: "rec", dub: "dub", mute: "mute" };
+
+function tapeSvg(t, i) {
+  const cy = TY + TH / 2;
+  let s = tapeBase(i);
+  const cream = css("--wave");
+  if (t.state === "play" && !t.midi) {
+    const past = wave(t.style, 2, HEAD, cy, TH - 14, t.n), fut = wave(t.style, HEAD, W - 2, cy, TH - 14, t.n);
+    s += `<path d="${past}" fill="${cream}" opacity=".55"/>`;
+    if (t.next) {
+      // Ab dem Stopp-Marker ist das Band still: Signal nur noch als Umriss, schraffiert
+      const STOPX = HEAD + 75;
+      s += `<path d="${wave(t.style, HEAD, STOPX, cy, TH - 14, t.n)}" fill="${cream}"/>`;
+      s += `<path d="${wave(t.style, STOPX, W - 2, cy, TH - 14, t.n)}" fill="none" stroke="rgba(236,223,198,.28)" stroke-width="1"/>`;
+      s += `<rect x="${STOPX}" y="${TY}" width="${W - STOPX}" height="${TH}" fill="url(#hatch${i})"/>`;
+    } else s += `<path d="${fut}" fill="${cream}"/>`;
+  }
+  if (t.state === "mute") {
+    s += `<path d="${wave(t.style, 2, W - 2, cy - 10, (TH - 30), t.n)}" fill="#7d7064" opacity=".75"/>`;
+    s += `<path d="${wave(t.style, 2, W - 2, cy + 14, (TH - 40), t.n + 3)}" fill="#7d7064" opacity=".6"/>`;
+  }
+  if (t.midi) {
+    const lanes = [[TY + 12, 7, "hat"], [TY + 33, 9, "snare"], [TY + 53, 10, "kick"]];
+    for (let x = LOOP0 - 400; x < W; x += 12.5) {
+      if (x < 2) continue;
+      const p = ((x - LOOP0) % 400 + 400) % 400, inBar = p % 100;
+      const fut = x >= HEAD;
+      const fill = fut ? "#e9ddc4" : "rgba(233,221,196,.5)";
+      s += `<rect x="${x}" y="${lanes[0][0] - 3}" width="7" height="${lanes[0][1] - 1}" rx="1.5" fill="${fill}" opacity="${p % 25 === 0 ? 1 : .6}"/>`;
+      if (inBar === 25 || inBar === 75) s += `<rect x="${x}" y="${lanes[1][0] - 4}" width="16" height="${lanes[1][1]}" rx="2" fill="${fill}"/>`;
+      if (inBar === 0 || inBar === 50 || (inBar === 62.5 && p >= 300)) s += `<rect x="${x}" y="${lanes[2][0] - 4}" width="22" height="${lanes[2][1]}" rx="2" fill="${fill}"/>`;
+    }
+  }
+  if (t.state === "rec") {
+    // unbespieltes Band rechts vom Kopf (und vor dem Takeanfang), frisch geschriebenes Oxid links
+    s += `<rect x="${HEAD}" y="${TY}" width="${W - HEAD}" height="${TH}" rx="0" fill="#57422f"/>`;
+    s += `<rect x="0" y="${TY}" width="${LOOP0}" height="${TH}" fill="#57422f"/>`;
+    s += `<path d="${wave("voice", LOOP0 + 12, HEAD, cy, TH - 12, 2)}" fill="${css("--rec")}"/>`;
+    s += `<text x="${(HEAD + LOOP0 + 400) / 2}" y="${cy + 4}" text-anchor="middle" font-family="Martian Mono" font-size="10" font-weight="600" letter-spacing="1.5" fill="rgba(246,236,217,.5)">BLANK TAPE</text>`;
+    // geplanter Schnitt: hier schließt sich der Loop
+    const X = LOOP0 + 400;
+    s += `<path d="M${X - 7} ${TY} L${X + 7} ${TY + TH}" stroke="${css("--rec")}" stroke-width="2" stroke-dasharray="5 4"/>`;
+    s += `<g transform="translate(${X + 14} ${TY - 21})"><rect width="166" height="18" rx="5" fill="rgba(255,75,62,.16)" stroke="${css("--rec")}"/>
+      <text x="8" y="12.5" font-family="Martian Mono" font-size="10" font-weight="700" fill="#ffd3cf">Loop closes · 1¾ bars</text></g>`;
+  }
+  if (t.state === "dub") {
+    const l1 = TY + 13, l2 = TY + 33, l3 = TY + 53;
+    s += `<path d="${wave("pad", 2, W - 2, l1, 16, 3)}" fill="${cream}" opacity=".85"/>`;
+    s += `<path d="${wave("voice", 2, W - 2, l2, 16, 5)}" fill="${cream}" opacity=".85"/>`;
+    s += `<line x1="0" x2="${W}" y1="${TY + 23}" y2="${TY + 23}" stroke="rgba(0,0,0,.35)"/><line x1="0" x2="${W}" y1="${TY + 43}" y2="${TY + 43}" stroke="rgba(0,0,0,.35)"/>`;
+    s += `<rect x="${LOOP0 + 400}" y="${l3 - 8}" width="${W - LOOP0 - 400}" height="16" fill="none"/>`;
+    s += `<path d="${wave("voice", LOOP0 + 12, HEAD, l3, 17, 9)}" fill="${css("--dub")}"/>`;
+    s += `<rect x="${HEAD + 4}" y="${l3 - 8}" width="${LOOP0 + 400 - HEAD - 8}" height="16" rx="3" fill="none" stroke="${css("--dub")}" stroke-dasharray="4 4" opacity=".75"/>`;
+    s += `<text x="${HEAD + 14}" y="${l3 + 3.5}" font-family="Martian Mono" font-size="9" font-weight="700" fill="#f6c6f1">LAYER 3 ▸ writing</text>`;
+    for (const [y, l] of [[l1, "1"], [l2, "2"]]) s += `<text x="${W - 14}" y="${y + 3.5}" text-anchor="end" font-family="Martian Mono" font-size="9" font-weight="700" fill="rgba(23,18,15,.85)"></text>`;
+  }
+  // Spleiße an den Loop-Grenzen
+  for (let x = LOOP0 - 400; x < W; x += 400) if (x > 0 && !(t.state === "rec" && x > HEAD)) s += splice(x, TY, TH, "");
+  if (t.state === "mute") {
+    s += `<g transform="translate(${HEAD + 150} ${TY + 33}) rotate(-6)"><rect x="-58" y="-18" width="116" height="36" rx="5" fill="rgba(23,18,15,.55)" stroke="#e9ddc4" stroke-width="2.5"/>
+      <text x="0" y="8" text-anchor="middle" font-family="Martian Mono" font-size="20" font-weight="800" letter-spacing="3" fill="#e9ddc4">MUTED</text></g>`;
+  }
+  s += finish(i, t.state);
+  if (t.next) {
+    const X = HEAD + 75, P = css("--pend");
+    s += `<line x1="${X}" x2="${X}" y1="${TY - 20}" y2="${TY + TH + 4}" stroke="${P}" stroke-width="2.5" stroke-dasharray="5 3"/>`;
+    s += `<g transform="translate(${X} ${TY - 25})"><path d="M0 0h150a5 5 0 0 1 5 5v12a5 5 0 0 1-5 5H0z" fill="${P}"/>
+      <rect x="9" y="6" width="9" height="9" rx="1.5" fill="#241600"/>
+      <text x="25" y="15" font-family="Martian Mono" font-size="11" font-weight="800" fill="#241600">STOP · 3 beats</text></g>`;
+    // Restweg bis zum Marker auf dem Band
+    s += `<path d="M${HEAD + 8} ${TY + TH + 9} H${X - 2}" stroke="${P}" stroke-width="2" marker-end=""/>`;
+    for (let b = 1; b <= 3; b++) s += `<circle cx="${HEAD + b * 25}" cy="${TY + TH + 9}" r="3" fill="${P}"/>`;
+  }
+  return s;
+}
+
+function btn(cls, icon, label, key, extra = "") { return `<span class="b ${cls}${extra}"><svg class="i"><use href="#i-${icon}"/></svg>${label}<span class="k">${key}</span></span>`; }
+const rows = document.getElementById("rows");
+T.forEach((t, i) => {
+  const b = t.btn;
+  const stopMain = b.stop === "pend"
+    ? `<span class="b main pend"><svg class="i"><use href="#i-armed"/></svg><span class="t">Stop<small>cancel</small></span></span>`
+    : `<span class="b main"><svg class="i"><use href="#i-stop"/></svg><span class="t">Stop<small>at bar end</small></span></span>`;
+  const rowCls = t.state === "rec" ? " rec" : t.state === "dub" ? " dub" : "";
+  rows.insertAdjacentHTML("beforeend", `
+  <article class="row${rowCls}${t.sel ? " sel" : ""}">
+    <div class="lab">
+      <div class="l1"><span class="key">${t.n}</span><span class="emb" style="--c:${t.c}">${t.name}</span></div>
+      <div class="l2">${t.midi ? `<svg class="i" style="width:13px;height:13px"><use href="#i-midi"/></svg>` : ""}${t.src}${t.fx ? ` <span class="fx">${t.fx}</span>` : ""}</div>
+      <div class="st ${t.state}"><svg class="i"><use href="#i-${ICON[t.state]}"/></svg><div class="w"><b>${t.word}</b><span class="${t.next ? "next" : ""}">${t.sub}</span></div></div>
+      <div class="mt"><span>In</span><div class="hm" style="--v:${t.inV}"></div><span>Out</span><div class="hm" style="--v:${t.outV}"></div></div>
+    </div>
+    <div class="tape"><svg viewBox="0 0 730 110">${tapeSvg(t, i)}</svg></div>
+    <div class="ctl">
+      ${btn("rec", "rec", "Record", "R", b.rec ? " on" : "")}
+      ${btn("dub", "dub", "Overdub", "O", b.dub ? " on" : "")}
+      ${btn("play w2", "play", "Play", "P", b.play && !b.rec && !b.dub ? " on" : "")}
+      <span class="split">${stopMain}<span class="b now" title="Stop now · Shift+S"><svg class="i"><use href="#i-stop"/></svg></span></span>
+      ${btn("hear w4", "hear", "Monitor", "M", b.hear ? " on" : "")}
+      ${btn("sm", "undo", "Undo", "U")}
+      ${btn("mute sm", "mute", b.mute ? "Muted" : "Mute", "Q", b.mute ? " on" : "")}
+      <span class="b ico"><svg class="i"><use href="#i-trash"/></svg></span>
+      <span class="b ico"><svg class="i"><use href="#i-more"/></svg></span>
+    </div>
+  </article>`);
+});
+</script>
+</body></html>
