@@ -511,6 +511,9 @@ pub enum Target {
     /// song, 0..1. Nothing in the engine changes - the host hands it to the window. A knob sets
     /// sweeps it (10 to 100 %); a pad steps through 10, 50 and 100 %.
     TimelineZoom,
+    /// The sheet in a window of its own (`view.sheet_window`): a press opens it, the next one
+    /// closes it again. Nothing in the engine changes - the host opens and closes the window.
+    SheetWindow,
 
     // ---- per track -------------------------------------------------------------------------
     Record(TrackRef),
@@ -584,6 +587,7 @@ impl Target {
             | Target::Undo(_)
             | Target::UndoLast
             | Target::Panic
+            | Target::SheetWindow
             | Target::InstrumentPanic(_)
             | Target::LayerRemove(..)
             | Target::FxPreset(..)
@@ -671,6 +675,7 @@ impl Target {
             | Target::MonitorGain
             | Target::Panic
             | Target::TimelineZoom
+            | Target::SheetWindow
             | Target::Quantize(_) => None,
         }
     }
@@ -793,6 +798,7 @@ impl Target {
             Target::MonitorGain => "Monitoring volume".to_string(),
             Target::Panic => "All notes off".to_string(),
             Target::TimelineZoom => "Timeline zoom".to_string(),
+            Target::SheetWindow => "Sheet window".to_string(),
             Target::InstrumentPanic(t) => format!("{}: All notes off", track(t)),
             Target::Send(t, source, bus) => format!(
                 "{}: {} to {}",
@@ -857,6 +863,7 @@ impl Target {
             ["global", "monitor_gain"] => Ok(Target::MonitorGain),
             ["global", "panic"] => Ok(Target::Panic),
             ["view", "timeline_zoom"] => Ok(Target::TimelineZoom),
+            ["view", "sheet_window"] => Ok(Target::SheetWindow),
             ["global", "quantize", "bar"] => Ok(Target::Quantize(Quantize::Bar)),
             ["global", "quantize", "loop"] => Ok(Target::Quantize(Quantize::Loop)),
             ["global", "bus", name, "gain"] => match Bus::parse(name) {
@@ -1057,6 +1064,7 @@ impl fmt::Display for Target {
             Target::Tempo => f.write_str("global.tempo"),
             Target::TapTempo => f.write_str("global.tap_tempo"),
             Target::TimelineZoom => f.write_str("view.timeline_zoom"),
+            Target::SheetWindow => f.write_str("view.sheet_window"),
             Target::Quantize(Quantize::Bar) => f.write_str("global.quantize.bar"),
             Target::Quantize(Quantize::Loop) => f.write_str("global.quantize.loop"),
             Target::BusGain(bus) => write!(f, "global.bus.{}.gain", bus.name()),
@@ -1172,7 +1180,13 @@ pub fn catalogue(tracks: usize, layers: usize, sections: usize) -> Vec<Target> {
         Target::Quantize(Quantize::Loop),
     ]);
     out.extend(Bus::ALL.into_iter().map(Target::BusGain));
-    out.extend([Target::ClickGain, Target::MonitorGain, Target::Panic, Target::TimelineZoom]);
+    out.extend([
+        Target::ClickGain,
+        Target::MonitorGain,
+        Target::Panic,
+        Target::TimelineZoom,
+        Target::SheetWindow,
+    ]);
     for track in 0..tracks {
         let t = || TrackRef::Index(track);
         out.extend([

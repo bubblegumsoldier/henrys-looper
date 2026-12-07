@@ -1233,6 +1233,8 @@ enum MidiIntent {
     Plugin(MidiAction),
     /// Only the window's view (the timeline zoom): sent to the window as a [`ViewEvent`].
     View(ViewEvent),
+    /// Open or close the sheet window (`crate::sheetwin`).
+    SheetWindow,
 }
 
 /// A resolved MIDI action as the action a click produces.
@@ -1333,7 +1335,19 @@ fn intent_of(action: MidiAction, signature: TimeSignature, measured: Option<u32>
         MidiAction::TimelineZoom(share) => MidiIntent::View(ViewEvent {
             timeline_zoom: share,
         }),
+        MidiAction::SheetWindow => MidiIntent::SheetWindow,
     }
+}
+
+/// Open or close the sheet window, away from the host thread: building a web view takes a moment,
+/// and the audio commands must not wait for it.
+fn toggle_sheet_window(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = crate::sheetwin::toggle(&app) {
+            log!("MIDI: {e}");
+        }
+    });
 }
 
 /// The session as the MIDI status sees it: track names, and the sections of a loaded score.
@@ -1467,6 +1481,12 @@ fn pump_midi(
                     midi.report(link, &event, MidiOutcome::Action, target.as_ref(), None);
                     continue;
                 }
+                // Nor does the sheet window: the host opens and closes it itself.
+                if action == MidiAction::SheetWindow {
+                    toggle_sheet_window(app);
+                    midi.report(link, &event, MidiOutcome::Action, target.as_ref(), None);
+                    continue;
+                }
                 let Some(active) = session.as_mut() else {
                     midi.report(
                         link,
@@ -1493,6 +1513,10 @@ fn pump_midi(
                     MidiIntent::Plugin(what) => crate::plugins::apply_midi(&what).map(|()| None),
                     MidiIntent::View(view) => {
                         let _ = app.emit(VIEW_EVENT, view);
+                        Ok(None)
+                    }
+                    MidiIntent::SheetWindow => {
+                        toggle_sheet_window(app);
                         Ok(None)
                     }
                 };
@@ -5310,7 +5334,7 @@ mod tests {
                 }
                 // Plugin slots are mix, never transport.
                 MidiIntent::Plugin(what) => assert!(!what.moves_transport()),
-                MidiIntent::View(_) => {
+                MidiIntent::View(_) | MidiIntent::SheetWindow => {
                     panic!("keine dieser Absichten gehoert der Ansicht: {action:?}")
                 }
             }
@@ -5335,6 +5359,12 @@ mod tests {
             })
         );
         assert_eq!(view_event(MidiAction::ScoreNext), None);
+        // The sheet window is the host's own business, not an event for the window to handle.
+        assert_eq!(view_event(MidiAction::SheetWindow), None);
+        assert_eq!(
+            intent_of(MidiAction::SheetWindow, signature, None),
+            MidiIntent::SheetWindow
+        );
         let json = serde_json::to_string(&ViewEvent {
             timeline_zoom: None,
         })

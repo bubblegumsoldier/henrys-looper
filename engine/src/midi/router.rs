@@ -71,6 +71,9 @@ pub enum MidiAction {
     /// window maps it onto 10..100 %), `None` from a pad - one step on (10 → 50 → 100 → 10 %).
     /// Not an engine command and not the transport: it works the same while a score plays.
     TimelineZoom(Option<f32>),
+    /// Open the sheet window, or close it when it is open. Like the zoom: the window's business,
+    /// no engine command, fine while a score plays.
+    SheetWindow,
 
     // ---- per track ---------------------------------------------------------------------------
     Record { track: usize },
@@ -486,6 +489,7 @@ impl Router {
             Target::TapTempo => MidiAction::TapTempo,
             Target::UndoLast => MidiAction::UndoLast,
             Target::Panic => MidiAction::Panic { track: None },
+            Target::SheetWindow => MidiAction::SheetWindow,
             Target::InstrumentPanic(_) => MidiAction::Panic { track: Some(track) },
             Target::Quantize(quantize) => MidiAction::SetQuantize(*quantize),
             Target::Record(_) => MidiAction::Record { track },

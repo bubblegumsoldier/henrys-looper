@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "sheet-window",
+  "description": "The sheet in a window of its own: it may receive events (the status, the sheet) and call the app's commands. Full screen and focus go through the app's own commands, so nothing else is allowed.",
+  "windows": ["sheet"],
+  "permissions": ["core:event:default"]
+}

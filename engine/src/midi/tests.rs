@@ -1497,3 +1497,42 @@ fn the_timeline_zoom_works_while_the_score_runs() {
     assert_eq!(action.unwrap().command(), None);
     assert!(!action.unwrap().moves_transport());
 }
+
+// ---------------------------------------------------------------------------------------------
+// The view: the sheet in a window of its own
+// ---------------------------------------------------------------------------------------------
+
+/// `view.sheet_window` parses, prints back, has an English name, is a pad (a trigger) and is in
+/// the catalogue the learn list is built from.
+#[test]
+fn the_sheet_window_is_an_address() {
+    let target = Target::parse("view.sheet_window").expect("Adresse");
+    assert_eq!(target, Target::SheetWindow);
+    assert_eq!(target.to_string(), "view.sheet_window");
+    assert_eq!(target.label(), "Sheet window");
+    assert!(matches!(target.control(), Control::Trigger));
+    assert!(target.track().is_none());
+    assert!(!target.moves_transport(), "das Fenster ist keine Transportsache");
+    assert!(catalogue(1, 1, 1).contains(&Target::SheetWindow));
+}
+
+/// A press toggles the window, a release does nothing - also while the score runs, and it is no
+/// engine command.
+#[test]
+fn a_pad_toggles_the_sheet_window_even_while_the_score_runs() {
+    let mut router = router_with(vec![("ch1.note41", Binding::new(Target::SheetWindow))]);
+    let layout = layout();
+    let running = Context {
+        layout: &layout,
+        state: &(),
+        score_is_playing: true,
+    };
+    let action = router.resolve(&press(41), &running).action();
+    assert_eq!(action, Some(MidiAction::SheetWindow));
+    assert!(matches!(
+        router.resolve(&release(41), &running),
+        Resolution::Absorbed(_)
+    ));
+    assert_eq!(action.unwrap().command(), None);
+    assert!(!action.unwrap().moves_transport());
+}

@@ -29,6 +29,7 @@ mod plugins;
 mod proto;
 mod recording;
 mod scorestate;
+mod sheetwin;
 mod schedule;
 mod supervisor;
 
@@ -1196,6 +1197,60 @@ async fn recording_stop(engine: State<'_, EngineHandle>) -> Result<(), String> {
     offload(move || engine.recording_stop()).await
 }
 
+// ---------------------------------------------------------------------------------------------
+// The sheet in a window of its own (`sheetwin.rs`)
+// ---------------------------------------------------------------------------------------------
+
+/// Open the sheet window where it was last time - or bring it to the front.
+#[tauri::command]
+async fn sheet_window_open(app: tauri::AppHandle) -> Result<(), String> {
+    sheetwin::open(&app)
+}
+
+/// Close the sheet window: the sheet goes back into the main window.
+#[tauri::command]
+async fn sheet_window_close(app: tauri::AppHandle) -> Result<(), String> {
+    sheetwin::close(&app);
+    Ok(())
+}
+
+/// Open when closed, close when open (Shift+L).
+#[tauri::command]
+async fn sheet_window_toggle(app: tauri::AppHandle) -> Result<(), String> {
+    sheetwin::toggle(&app)
+}
+
+#[tauri::command]
+async fn sheet_window_is_open(app: tauri::AppHandle) -> Result<bool, String> {
+    Ok(sheetwin::is_open(&app))
+}
+
+/// Full screen on, off, or (without `on`) the other way round; answers the new state.
+#[tauri::command]
+async fn sheet_window_fullscreen(app: tauri::AppHandle, on: Option<bool>) -> Result<bool, String> {
+    sheetwin::fullscreen(&app, on)
+}
+
+/// Bring the main window to the front (from the sheet window).
+#[tauri::command]
+async fn sheet_window_focus_main(app: tauri::AppHandle) -> Result<(), String> {
+    sheetwin::focus_main(&app);
+    Ok(())
+}
+
+/// The sheet the stage shows, from the main window, for the sheet window.
+#[tauri::command]
+async fn sheet_publish(app: tauri::AppHandle, sheet: serde_json::Value) -> Result<(), String> {
+    sheetwin::publish(&app, sheet);
+    Ok(())
+}
+
+/// The newest sheet, for a sheet window that just opened.
+#[tauri::command]
+async fn sheet_current(app: tauri::AppHandle) -> Result<Option<sheetwin::Published>, String> {
+    Ok(sheetwin::current(&app))
+}
+
 fn main() {
     // The plugin scan starts this executable as a child to load one plugin at a time, so a plugin
     // that crashes takes the child down and not the program (`looper_engine::plugin::scan`).
@@ -1226,6 +1281,8 @@ fn main() {
             instruments::dev_check(app.handle().clone());
             // Recording to disk: settings from the config folder, recordings under Documents.
             recording::init(config_dir(app.handle()), app.path().document_dir().ok());
+            // The sheet in a window of its own: where it was last time, and the newest sheet.
+            app.manage(sheetwin::SheetWindow::new(config_dir(app.handle())));
 
             let info = host::app_info();
             log!(
@@ -1239,6 +1296,7 @@ fn main() {
             let _ = path;
             Ok(())
         })
+        .on_window_event(sheetwin::on_window_event)
         .invoke_handler(tauri::generate_handler![
             app_info,
             list_devices,
@@ -1347,6 +1405,14 @@ fn main() {
             recording_reveal,
             recording_delete,
             recording_stop,
+            sheet_window_open,
+            sheet_window_close,
+            sheet_window_toggle,
+            sheet_window_is_open,
+            sheet_window_fullscreen,
+            sheet_window_focus_main,
+            sheet_publish,
+            sheet_current,
             dev_snapshot,
             dev_dump
         ])
@@ -1375,6 +1441,7 @@ fn shut_down(app: &tauri::AppHandle) {
         return;
     }
     let started = std::time::Instant::now();
+    sheetwin::flush_on_exit(app);
     if let Some(engine) = app.try_state::<EngineHandle>() {
         let engine = engine.inner().clone();
         let (tx, rx) = std::sync::mpsc::channel();
